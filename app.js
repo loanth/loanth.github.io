@@ -2538,7 +2538,9 @@ function slowAsk(){const d=document.createElement('div');d.className='slow';d.se
  const b=(t,f,c)=>{const e=document.createElement('button');e.type='button';e.className='btn'+(c?' go':'');e.textContent=t;e.onclick=f;row.appendChild(e)};
  if(QL>0)b('Qualité basse',()=>{try{localStorage.setItem('lt-q','0')}catch(e){}location.reload()},true);b('Version roadbook',()=>window.ltMode&&window.ltMode('rb'),QL===0);b('Continuer',()=>d.remove());
  document.body.appendChild(d);setTimeout(()=>{const f=d.querySelector('button');f&&f.focus()},50)}
-function frame(now){requestAnimationFrame(frame);if(document.documentElement.classList.contains('lite-on')){last=now;return}const rdt=Math.min(.5,(now-last)/1000),dt=Math.min(.05,rdt);last=now;const t=now/1000;if(started)adapt(rdt);if(PRD.on){if(!prWarm)prFrame(dt,rdt,t);return}for(const f of ONF)try{f(dt,t)}catch(e){console.error(e);ONF.splice(ONF.indexOf(f),1)}
+/* au repos (aucune action depuis 6 s, moto arrêtée) : une image sur deux, la machine respire */
+let LACT=performance.now(),FSK=0;for(const ev of['scroll','pointermove','pointerdown','keydown','wheel','touchstart'])addEventListener(ev,()=>{LACT=performance.now()},{passive:true});
+function frame(now){requestAnimationFrame(frame);if(document.documentElement.classList.contains('lite-on')){last=now;return}const idl=started&&cine<0&&!PRD.on&&now-LACT>6000&&Math.abs(vel)<.5;if(idl&&(FSK^=1))return;const rdt=Math.min(.5,(now-last)/1000),dt=Math.min(.05,rdt);last=now;const t=now/1000;if(started&&!idl)adapt(rdt);if(PRD.on){if(!prWarm)prFrame(dt,rdt,t);return}for(const f of ONF)try{f(dt,t)}catch(e){console.error(e);ONF.splice(ONF.indexOf(f),1)}
  const mh=root.scrollHeight-innerHeight;
  if(keys.u)scrollBy(0,dt*innerHeight*1.5);if(keys.d)scrollBy(0,-dt*innerHeight*1.8);
  const tS=S0+(mh>0?scrollY/mh:0)*(S1-S0);
