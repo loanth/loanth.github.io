@@ -73,7 +73,7 @@ const closeSec=()=>{const S=SECTIONS[SECTIONS.length-1];S.k1=KM;S.cp.append(el('
 // projets
 const MAN=fetch('assets/proj/manifest.json').then(r=>r.json()).catch(()=>({}));
 {const s=section('projets','Projets',`${D.proj.length} réalisations, écrans à l’appui. Fais glisser les captures, touche pour agrandir.`);
- D.proj.forEach((p,i)=>{const gal=el('div',{class:'gal',role:'list','aria-label':'Captures de '+p.t});
+ D.proj.forEach((p,i)=>{const gal=el('div',{class:'gal',role:'group','aria-label':'Captures de '+p.t});
   const step=d=>()=>{const c=gal.querySelector('button');gal.scrollBy({left:d*((c?c.offsetWidth:400)+24),behavior:RM?'auto':'smooth'})};
   const gw=el('div',{class:'gw'},gal,el('button',{class:'ga pv',type:'button','aria-label':'Captures précédentes',html:ICO.go,onclick:step(-1)}),el('button',{class:'ga nx',type:'button','aria-label':'Captures suivantes',html:ICO.go,onclick:step(1)}));
   gal.addEventListener('keydown',e=>{if(e.key==='ArrowRight'){step(1)();e.preventDefault()}if(e.key==='ArrowLeft'){step(-1)();e.preventDefault()}});
@@ -105,7 +105,7 @@ const side=el('aside',{class:'rs','aria-label':'Progression'},
 m.append(el('div',{class:'lay'},side,rb));
 
 // trip master
-const tm=el('div',{class:'tm'},
+const tm=el('div',{class:'tm',role:'region','aria-label':'Trip master'},
  el('div',{class:'odo'},el('span',{text:'0,00'}),el('small',{text:'km'})),
  el('div',{class:'sec'},el('b',{text:'Parcours'}),el('span',{text:'0 km/h'})),
  el('div',{class:'tb'},el('button',{class:'mn to3d',type:'button','aria-label':'Passer à la version 3D',title:'Version 3D',text:'3D'}),el('button',{class:'mn mnu',type:'button','aria-label':'Ouvrir le menu',html:ICO.menu})),
@@ -147,7 +147,7 @@ async function shots(k){if(SHOTS[k])return SHOTS[k];const man=await MAN;let a=(m
  if(!a.length&&k==='kitar')a=['Tes accords en un coup d’œil','Mes chansons et leurs accords','Sauvegarde tes chansons','Diagramme d’accord détaillé','Transposer et capo','Kitar · React · PostgreSQL'].map((c,i)=>({src:`assets/m/kitar-${i}.webp`,c}));return SHOTS[k]=a}
 async function fillGal(r){if(r._done)return;r._done=true;const a=await shots(r.dataset.k);
  a.forEach((s,i)=>{const im=el('img',{alt:'',loading:i<2?'eager':'lazy',decoding:'async',src:s.src,width:'640',height:'400'});im.onload=()=>im.classList.add('ld');
-  r._gal.append(el('button',{type:'button',role:'listitem','aria-label':`Agrandir la capture ${i+1} : ${s.c}`,onclick:()=>openMV(r._p,a,i)},mock(im,r._p.href),el('span',{class:'cap',text:s.c})))});
+  r._gal.append(el('button',{type:'button','aria-label':`Agrandir la capture ${i+1} : ${s.c}`,onclick:()=>openMV(r._p,a,i)},mock(im,r._p.href),el('span',{class:'cap',text:s.c})))});
  if(!a.length)r._gal.remove()}
 const gio=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){fillGal(e.target);gio.unobserve(e.target)}}),{rootMargin:'900px 0px'});
 $$('.rw.pj').forEach(r=>gio.observe(r));

@@ -126,7 +126,7 @@ html.m :focus-visible{outline:2.5px solid var(--red);outline-offset:3px;border-r
 .sh nav a span{font:500 13px/1 Saira,sans-serif;font-style:normal;color:#a9a296;font-variant-numeric:tabular-nums;text-transform:none}
 .sh .mrow{margin-top:16px}
 .sh .mbtn{border-color:rgba(255,255,255,.3);color:#f6f1e7}
-.sh .mbtn.p{background:var(--red);border-color:var(--red);color:#fff!important}
+.sh .mbtn.p{background:#d02a0c;border-color:#d02a0c;color:#fff!important}
 
 /* visionneuse */
 dialog.mv{position:fixed;inset:0;width:100%;height:100%;max-width:none;max-height:none;margin:0;padding:0;border:0;background:#08090b;color:#f6f1e7}
@@ -205,7 +205,7 @@ dialog.mv::backdrop{background:#08090b}
  .rsn a:hover{color:#fff}
  .rsb{display:grid;gap:10px}
  .rsb .mbtn{border-color:rgba(255,255,255,.3);color:#f6f1e7;min-height:48px}
- .rsb .mbtn.p{background:var(--red);border-color:var(--red);color:#fff}
+ .rsb .mbtn.p{background:#d02a0c;border-color:#d02a0c;color:#fff}
  /* contenu */
  .st,.fin,.mft{max-width:none;margin:0;box-sizing:border-box}
  .mh img{will-change:auto}

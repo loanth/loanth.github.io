@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://loanth.github.io/sitemap.xml

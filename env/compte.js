@@ -21,7 +21,7 @@ export default function build(ctx){const {T,P,th,rr,Mt,lathe,SPIN,PI,V,W,NP,SPp,
  const goldM=std({color:0xffc258,metalness:1,roughness:1,roughnessMap:CT(gN.r,0,3,3),normalMap:CT(gN.n,0,3,3),normalScale:new T.Vector2(.35,.35),envMapIntensity:1.5,emissive:0x3a2200,emissiveIntensity:.35});
  const brN=noiseMaps(256,9000,2.5,.34,.35);
  const steel=std({color:0xaab4b0,metalness:1,roughness:1,roughnessMap:CT(brN.r,0,4,4),normalMap:CT(brN.n,0,4,4),normalScale:new T.Vector2(.25,.25),envMapIntensity:1.3});
- const PHM=(nm,rx,ry,col,o)=>std(Object.assign({map:LT('assets/ph/'+nm+'_diff.jpg',rx,ry,1),normalMap:LT('assets/ph/'+nm+'_nor_gl.jpg',rx,ry),roughnessMap:LT('assets/ph/'+nm+'_rough.jpg',rx,ry),color:col,roughness:1,envMapIntensity:.8},o||{}));
+ const PHM=(nm,rx,ry,col,o)=>std(Object.assign({map:LT('assets/ph/'+nm+'_diff.webp',rx,ry,1),normalMap:LT('assets/ph/'+nm+'_nor_gl.webp',rx,ry),roughnessMap:LT('assets/ph/'+nm+'_rough.webp',rx,ry),color:col,roughness:1,envMapIntensity:.8},o||{}));
  const marbleM=PHM('marble_01',1,1,0xf3e8d2,{envMapIntensity:1}),wallM=PHM('sandstone_blocks_05',1,1,0xeadcbc);
  // world-scaled UV box: tile = ts world units
  const ub=(w,h,d,x,y,z,ts)=>{const g=new T.BoxGeometry(w,h,d),uv=g.attributes.uv,dims=[[d,h],[d,h],[w,d],[w,d],[w,h],[w,h]];for(let f=0;f<6;f++)for(let k=0;k<4;k++){const q=f*4+k;uv.setXY(q,uv.getX(q)*dims[f][0]/ts,uv.getY(q)*dims[f][1]/ts)}return g.translate(x,y+h/2,z)};

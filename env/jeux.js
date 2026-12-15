@@ -36,7 +36,7 @@ const pools=(list)=>{if(!list.length)return;const m=I(new T.PlaneGeometry(2,2).r
 const neonPal=[[.2,1,1.3],[1.6,.2,1.3],[1.6,1.4,.3],[.3,1.5,.6],[1.6,.5,.2],[.7,.5,1.6]];
 
 // ---------- wet asphalt plaza with a glowing grid (replaces the flat canvas ground) ----------
-{const old=gnd.material,gt=LT('assets/asphalt_02_diffuse.jpg',[520,520],1),gn=LT('assets/asphalt_02_nor_gl.jpg',[520,520]),gr=LT('assets/asphalt_02_rough.jpg',[520,520]);
+{const old=gnd.material,gt=LT('assets/asphalt_02_diffuse.webp',[520,520],1),gn=LT('assets/asphalt_02_nor_gl.webp',[520,520]),gr=LT('assets/asphalt_02_rough.webp',[520,520]);
  const ge=tex(256,256,(x,w,h)=>{x.fillStyle='#000';x.fillRect(0,0,w,h);x.fillStyle='#1d9cf0';x.fillRect(0,0,w,3);x.fillRect(0,0,3,h);x.fillStyle='#a020c8';x.fillRect(w/2-1,0,2,h);x.fillRect(0,h/2-1,w,2)});ge.wrapS=ge.wrapT=T.RepeatWrapping;ge.repeat.set(140,140);ge.anisotropy=ANIs;
  gnd.material=new T.MeshStandardMaterial({map:gt,normalMap:gn,roughnessMap:gr,roughness:.8,color:0x3a3a62,metalness:.15,envMapIntensity:.8,emissive:0xffffff,emissiveMap:ge,emissiveIntensity:.5,normalScale:new T.Vector2(1.3,1.3)});
  old.map&&old.map.dispose();old.dispose()}

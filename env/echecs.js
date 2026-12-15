@@ -6,7 +6,7 @@ export default function build(ctx){const {T,P,th,rr,spot,at2,I,Mt,lathe,SPIN,SHw
  // ---------- textures: Poly Haven marble + walnut/boxwood ----------
  const TLd=new T.TextureLoader(),ANs=ctx.ANI||4;
  const LT=(u,rx,ry,srgb,rot)=>{const t=TLd.load(u);t.wrapS=t.wrapT=T.RepeatWrapping;t.repeat.set(rx,ry);t.anisotropy=ANs;if(srgb)t.colorSpace=T.SRGBColorSpace;if(rot){t.center.set(.5,.5);t.rotation=rot}return t};
- const WD=(rx,ry,m,ns)=>new T.MeshPhysicalMaterial(Object.assign({map:LT('assets/ph/e4_wood_table_001_diff.jpg',rx,ry,1,PI/2),normalMap:LT('assets/ph/e4_wood_table_001_nor_gl.jpg',rx,ry,0,PI/2),roughnessMap:LT('assets/ph/e4_wood_table_001_rough.jpg',rx,ry,0,PI/2),roughness:.9,normalScale:new T.Vector2(ns||.8,ns||.8),clearcoat:.65,clearcoatRoughness:.14,envMapIntensity:1.1},m||{}));
+ const WD=(rx,ry,m,ns)=>new T.MeshPhysicalMaterial(Object.assign({map:LT('assets/ph/e4_wood_table_001_diff.webp',rx,ry,1,PI/2),normalMap:LT('assets/ph/e4_wood_table_001_nor_gl.webp',rx,ry,0,PI/2),roughnessMap:LT('assets/ph/e4_wood_table_001_rough.webp',rx,ry,0,PI/2),roughness:.9,normalScale:new T.Vector2(ns||.8,ns||.8),clearcoat:.65,clearcoatRoughness:.14,envMapIntensity:1.1},m||{}));
  const matW=WD(1,1.5,{color:0xf2dcae}),matB=WD(1,1.5,{color:0x4a2c22,roughness:.75});
  // ---------- the board ----------
  {const N=2048,SQ=N/8,cvb=document.createElement('canvas');cvb.width=cvb.height=N;const bx=cvb.getContext('2d'),bt=new T.CanvasTexture(cvb);bt.colorSpace=T.SRGBColorSpace;bt.anisotropy=16;
@@ -20,7 +20,7 @@ export default function build(ctx){const {T,P,th,rr,spot,at2,I,Mt,lathe,SPIN,SHw
    bx.strokeStyle='#d6ac58';bx.lineWidth=16;bx.strokeRect(8,8,N-16,N-16);bt.needsUpdate=true};
   paint();
   const top=MB(new T.PlaneGeometry(HB*2,HB*2).rotateX(-PI/2),new T.MeshPhysicalMaterial({map:bt,roughness:.3,emissive:0xffffff,emissiveMap:bt,emissiveIntensity:.3,normalScale:new T.Vector2(.5,.5),clearcoat:.35,clearcoatRoughness:.1,envMapIntensity:.8}));top.receiveShadow=true;add(top);
-  const dk=WD(2,.2,{color:0x5a3626,roughness:.6}),slabM=new T.MeshStandardMaterial({map:LT('assets/ph/marble_01_diff.jpg',6,.5,1),normalMap:LT('assets/ph/marble_01_nor_gl.jpg',6,.5),roughnessMap:LT('assets/ph/marble_01_rough.jpg',6,.5),color:0x7a7888,roughness:.8,envMapIntensity:.8});
+  const dk=WD(2,.2,{color:0x5a3626,roughness:.6}),slabM=new T.MeshStandardMaterial({map:LT('assets/ph/marble_01_diff.webp',6,.5,1),normalMap:LT('assets/ph/marble_01_nor_gl.webp',6,.5),roughnessMap:LT('assets/ph/marble_01_rough.webp',6,.5),color:0x7a7888,roughness:.8,envMapIntensity:.8});
   const sl=MB(new T.BoxGeometry(HB*2+36,90,HB*2+36),slabM);sl.position.y=-45.3;sl.receiveShadow=true;add(sl);
   // gold edge trim under the frame
   const trim=MB(new T.BoxGeometry(HB*2+38,3,HB*2+38),new T.MeshStandardMaterial({color:0xd7a94c,metalness:.95,roughness:.28}));trim.position.y=-1.6;add(trim);

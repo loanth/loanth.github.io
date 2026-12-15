@@ -983,7 +983,7 @@ const domeH=(al,lt)=>{const r=Math.hypot(al-DCa,lt);let h=-20;
  return h};
 const EX=[{x:SP0.x-TG0.x*DCa,z:SP0.z-TG0.z*DCa,r:DR-4,flat:false}];
 /* ---------- limestone rock shading shared by the tunnel mountain and the gorge cliffs ---------- */
-const ROCKN={value:null};{const t=new T.DataTexture(new Uint8Array([128,128,255,255]),1,1);t.needsUpdate=true;ROCKN.value=t;new T.TextureLoader().load('assets/rock_face_nor_gl.jpg',tx=>{tx.wrapS=tx.wrapT=T.RepeatWrapping;tx.anisotropy=ANI;ROCKN.value=tx})}
+const ROCKN={value:null};{const t=new T.DataTexture(new Uint8Array([128,128,255,255]),1,1);t.needsUpdate=true;ROCKN.value=t;new T.TextureLoader().load('assets/rock_face_nor_gl.webp',tx=>{tx.wrapS=tx.wrapT=T.RepeatWrapping;tx.anisotropy=ANI;ROCKN.value=tx})}
 const LIME_GLSL=`uniform sampler2D nrmMap;
 vec3 triS(sampler2D t,vec3 p,vec3 w,float sc){return texture2D(t,p.zy*sc).rgb*w.x+texture2D(t,p.xz*sc).rgb*w.y+texture2D(t,p.xy*sc).rgb*w.z;}
 vec3 triN(vec3 wp,vec3 n,vec3 w,float sc){vec3 tx=texture2D(nrmMap,wp.zy*sc).xyz*2.-1.,ty=texture2D(nrmMap,wp.xz*sc).xyz*2.-1.,tz=texture2D(nrmMap,wp.xy*sc).xyz*2.-1.;
@@ -2651,7 +2651,7 @@ function frame(now){requestAnimationFrame(frame);if(document.documentElement.cla
 
 /* ---------- boot ---------- */
 const goB=$('#go'),muteB=$('#mute');
-const SFX=MOB?'_m.jpg':'.webp';
+const SFX=MOB?'_m.webp':'.webp';
 const opt=p=>p.catch(e=>{console.warn(e);return null});
 async function glb(GL,n){const j=await (await fetch('assets/'+n+'/'+n+'.json')).json();const b64=j.buffers[0].uri.split(',')[1];const bin=Uint8Array.from(atob(b64),c=>c.charCodeAt(0));delete j.buffers[0].uri;
  const js=new TextEncoder().encode(JSON.stringify(j));const jl=(js.length+3)&~3,bl=(bin.length+3)&~3,buf=new ArrayBuffer(12+8+jl+8+bl),dv=new DataView(buf),u8=new Uint8Array(buf);
@@ -2664,7 +2664,7 @@ async function boot(){
  const bg=f=>TL.loadAsync('assets/'+f).then(t=>{t.colorSpace=T.SRGBColorSpace;t.wrapS=T.RepeatWrapping;t.minFilter=T.LinearFilter;t.generateMipmaps=false;return t});
  const hd=f=>TL.loadAsync('assets/'+f).then(t=>{t.wrapS=T.RepeatWrapping;t.minFilter=t.magFilter=T.NearestFilter;t.generateMipmaps=false;return t});
  const fonts=Promise.race([document.fonts?Promise.all([document.fonts.load('800 80px "Saira Condensed"'),document.fonts.load('italic 900 80px "Saira Condensed"'),document.fonts.load('600 30px Saira')]):Promise.resolve(),new Promise(r=>setTimeout(r,2500))]);
- const r=await Promise.all([lt('aerial_grass_rock_diffuse.jpg'),lt('aerial_grass_rock_nor_gl.jpg',false),lt('rock_face_diffuse.jpg'),lt('asphalt_02_diffuse.jpg'),lt('asphalt_02_nor_gl.jpg',false),lt('asphalt_02_rough.jpg',false),lt('gravel_road_diffuse.jpg'),
+ const r=await Promise.all([lt('aerial_grass_rock_diffuse.webp'),lt('aerial_grass_rock_nor_gl.webp',false),lt('rock_face_diffuse.webp'),lt('asphalt_02_diffuse.webp'),lt('asphalt_02_nor_gl.webp',false),lt('asphalt_02_rough.webp',false),lt('gravel_road_diffuse.webp'),
   bg('alps_field_bg'+SFX),null,null,hd('alps_field_env.png'),null,null,
   opt(glb(GL,'grass_medium_01')),opt(glb(GL,'grass_medium_02')),opt(glb(GL,'celandine_01')),opt(glb(GL,'fern_02')),opt(glb(GL,'rock_moss_set_01')),
   lt('fir_imp_col.webp'),lt('fir_imp_nor.webp',false),opt(lt('grass_cards.webp')),opt(fetch('assets/helvetiker_bold.typeface.json').then(x=>x.json())),fonts]);
