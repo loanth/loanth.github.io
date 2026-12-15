@@ -2228,19 +2228,24 @@ sndB.onclick=()=>audio(!sound);
 /* parallel twin, 270° crank: two power pulses per 720°, spaced 270° then 450°.
    One cycle is rendered at 1000 rpm and looped; playbackRate follows the revs. */
 function twin(ac){const sr=ac.sampleRate,st={rT:1150,thr:0};let ph=0,rpm=1150,thr=0,env=0,nv=0,cyl=0;const P2=270/720;
- // combustion pulses at the real firing rate (270° crank: 270° then 450°), always through the same fixed exhaust filters
- const sp=ac.createScriptProcessor(1024,0,1);
+ // générateur sur le fil audio (AudioWorklet) ; repli ScriptProcessor si indisponible
+ const inN=ac.createGain();const legacy=()=>{
+ const sp=ac.createScriptProcessor(1024,0,1);sp.connect(inN);
  sp.onaudioprocess=e=>{const o=e.outputBuffer.getChannelData(0);for(let k=0;k<o.length;k++){rpm+=(st.rT-rpm)*(30/sr);thr+=(st.thr-thr)*(20/sr);const p0=ph;ph+=rpm/120/sr;let f=false;if(ph>=1){ph-=1;f=true;cyl=0}else if(p0<P2&&ph>=P2){f=true;cyl=1}
    if(f)env=(.75+Math.random()*.25)*(cyl?.92:1)*(.55+thr*.6);const dec=Math.exp(-1/(sr*lerp(.009,.0035,Math.min(1,rpm/9000))));env*=dec;
    nv=nv*.6+(Math.random()*2-1)*.4;o[k]=env*(1+nv*(.35+thr*.4))}};
+ };
+ if(ac.audioWorklet&&window.AudioWorkletNode){ac.audioWorklet.addModule('twin-worklet.js').then(()=>{const n=new AudioWorkletNode(ac,'twin',{numberOfInputs:0,outputChannelCount:[1]}),pr=n.parameters;
+   const set=(k,v)=>{st['_'+k]=v;const p=pr.get(k);if(p)p.value=v};st._rT=st.rT;st._thr=st.thr;delete st.rT;delete st.thr;
+   Object.defineProperty(st,'rT',{get:()=>st._rT,set:v=>set('rT',v)});Object.defineProperty(st,'thr',{get:()=>st._thr,set:v=>set('thr',v)});set('rT',st._rT);set('thr',st._thr);n.connect(inN)}).catch(legacy)}else legacy();
  const hp=ac.createBiquadFilter();hp.type='highpass';hp.frequency.value=35;
  const body=ac.createBiquadFilter();body.type='bandpass';body.frequency.value=105;body.Q.value=2.2;const bg=ac.createGain();bg.gain.value=2;
  const lp=ac.createBiquadFilter();lp.type='lowpass';lp.frequency.value=1100;lp.Q.value=.6;const lg=ac.createGain();lg.gain.value=.7;
  const pk=ac.createBiquadFilter();pk.type='peaking';pk.frequency.value=220;pk.gain.value=4;pk.Q.value=1.1;
  const ws=ac.createWaveShaper(),cv=new Float32Array(1024);for(let i=0;i<1024;i++){const x=i/511.5-1;cv[i]=Math.tanh(x*1.8)}ws.curve=cv;
  const g=ac.createGain();g.gain.value=0;
- sp.connect(hp);hp.connect(body);body.connect(bg);bg.connect(pk);hp.connect(lp);lp.connect(lg);lg.connect(pk);pk.connect(ws);ws.connect(g);g.connect(MG);
- return{sp,st,g,pop:0}}
+ inN.connect(hp);hp.connect(body);body.connect(bg);bg.connect(pk);hp.connect(lp);lp.connect(lg);lg.connect(pk);pk.connect(ws);ws.connect(g);g.connect(MG);
+ return{st,g,pop:0}}
 let nzB=null;function boom(d,v){if(!sound||!AC)return;try{if(!nzB){nzB=AC.createBuffer(1,AC.sampleRate*1.4|0,AC.sampleRate);const a=nzB.getChannelData(0);for(let i=0;i<a.length;i++)a[i]=(Math.random()*2-1)*Math.pow(1-i/a.length,4)}
  const b=AC.createBufferSource(),f=AC.createBiquadFilter(),g=AC.createGain();b.buffer=nzB;b.playbackRate.value=.7+Math.random()*.3;f.type='lowpass';f.frequency.value=520;g.gain.value=v;b.connect(f);f.connect(g);g.connect(MG);b.start(AC.currentTime+Math.min(d,.6))}catch(e){}}
 function beep(fq,du){if(!sound||!AC)return;try{const o=AC.createOscillator(),g=AC.createGain(),c=AC.currentTime;o.type='square';o.frequency.value=fq;g.gain.setValueAtTime(.0001,c);g.gain.exponentialRampToValueAtTime(.07,c+.01);g.gain.exponentialRampToValueAtTime(.0001,c+du);o.connect(g);g.connect(MG);o.start(c);o.stop(c+du+.05)}catch(e){}}
