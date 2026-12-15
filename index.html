@@ -15,9 +15,11 @@
 <meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="Loan Thomas — développeur web full-stack"><meta name="twitter:image" content="assets/og.jpg">
 <meta name="theme-color" content="#0d0e11">
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"Person","name":"Loan Thomas","jobTitle":"Développeur web full-stack","address":{"@type":"PostalAddress","addressRegion":"Ardèche","addressCountry":"FR"},"alumniOf":[{"@type":"CollegeOrUniversity","name":"IRUP Saint-Étienne"},{"@type":"HighSchool","name":"Lycée Saint-Denis, Annonay"}],"worksFor":{"@type":"Organization","name":"Iveco Bus"},"knowsAbout":["HTML","CSS","JavaScript","PHP","React","Next.js","React Native","Java","C#","Python","PostgreSQL","MySQL","SQL Server"]}</script>
-<script>/* téléphone : version roadbook (sans 3D). ?full force la 3D, ?m force le roadbook */
-(function(){var q=location.search,h=document.documentElement;if(/[?&]full\b/.test(q))return;try{if(sessionStorage.getItem('lt-full'))return}catch(e){}
-if(/[?&]m\b/.test(q)||(matchMedia('(pointer:coarse)').matches&&Math.min(screen.width,screen.height)<600)){h.classList.add('m');var l=document.createElement('link');l.rel='preload';l.as='image';l.href='assets/m/hero.webp';l.setAttribute('imagesrcset','assets/m/hero-600.webp 600w, assets/m/hero.webp 900w');l.setAttribute('imagesizes','100vw');document.head.appendChild(l)}})();</script>
+<script>/* deux versions : 3D (moto) et roadbook (sans 3D). Le choix vaut pour la session ; ?full et ?m le forcent ; téléphone = roadbook par défaut */
+(function(){var q=location.search,h=document.documentElement,M=null;try{M=sessionStorage.getItem('lt-mode')||(sessionStorage.getItem('lt-full')?'3d':null)}catch(e){}
+if(!M){if(/[?&]full\b/.test(q))M='3d';else if(/[?&](m|lite)\b/.test(q))M='rb';else if(matchMedia('(pointer:coarse)').matches&&Math.min(screen.width,screen.height)<600)M='rb'}
+window.ltMode=function(m){var ok=false;try{sessionStorage.setItem('lt-mode',m);ok=true}catch(e){}if(ok&&!/[?&](full|m|lite)\b/.test(location.search))location.reload();else location.href=location.pathname+(m==='rb'?'?m':'?full')};
+if(M==='rb'){h.classList.add('m');var l=document.createElement('link');l.rel='preload';l.as='image';var w=innerWidth>innerHeight&&innerWidth>900;l.href=w?'assets/m/hero-w.webp':'assets/m/hero.webp';if(!w){l.setAttribute('imagesrcset','assets/m/hero-600.webp 600w, assets/m/hero.webp 900w');l.setAttribute('imagesizes','100vw')}document.head.appendChild(l)}})();</script>
 <link rel="stylesheet" href="mobile.css">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Saira+Condensed:wght@600;800&family=Saira:wght@400;500;600&display=swap" rel="stylesheet">
@@ -159,6 +161,8 @@ body.pr-on .panel,body.pr-on .map,body.pr-on #mm,body.pr-on .egg,body.pr-on #got
 #start h1{font-size:clamp(54px,11vw,140px)}
 #start p{color:var(--lime);max-width:40ch;margin:12px auto 0}
 #start .row{justify-content:center}
+#start .pick{display:flex;flex-direction:column;align-items:center;gap:10px;margin-top:18px}#start .pick>span{font-size:13px;color:var(--mute);text-transform:lowercase}
+#start .rbk{display:inline-flex;align-items:center;gap:10px;background:#ece4d3;color:#17181c;border-color:#ece4d3}#start .rbk:hover{background:#fff}#start .rbk svg{width:20px;height:20px}
 .road{width:min(420px,80vw);height:6px;margin:26px auto 0;border-radius:4px;background:rgba(255,255,255,.12);overflow:hidden}
 .road i{display:block;height:100%;width:0;background:var(--lime);transition:width .3s}
 .flash{position:fixed;inset:0;pointer-events:none;z-index:1;background:radial-gradient(ellipse at center,transparent 55%,rgba(0,0,0,.45));}
@@ -220,7 +224,7 @@ body.pr-on .panel,body.pr-on .map,body.pr-on #mm,body.pr-on .egg,body.pr-on #got
   <p>Développeur web full-stack. Prends le guidon et traverse mon portfolio à moto.</p>
   <div class="road"><i id="bar"></i></div>
   <div class="row"><button class="btn go" id="go" disabled>Chargement du moteur…</button><button class="btn" id="mute" disabled>Rouler sans le son</button></div>
-  <p class="lite-l"><button type="button" class="linkb" id="lite-s">Pas le temps ? Version lecture rapide, sans 3D</button></p>
+  <div class="pick"><span>ou</span><button type="button" class="btn rbk" id="lite-s"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 21V9a4 4 0 0 1 4-4h6M14 2l3 3-3 3"/><circle cx="7" cy="21" r="0.6"/></svg>Version roadbook, sans 3D</button></div>
  </div>
 </div>
 
@@ -301,7 +305,7 @@ body.pr-on .panel,body.pr-on .map,body.pr-on #mm,body.pr-on .egg,body.pr-on #got
 
 <div class="goto" id="goto" hidden><p>Aller directement à…</p><div id="goto-l"></div></div>
 <canvas id="mm" width="264" height="264" aria-label="Mini-carte du parcours" title="Mini-carte : clique pour t'y rendre"></canvas>
-<button class="vw b3" id="lite-b" aria-label="Version lecture rapide, sans 3D" title="Lecture rapide (sans 3D)">Aa</button>
+<button class="vw b3" id="lite-b" aria-label="Passer à la version roadbook, sans 3D" title="Version roadbook (sans 3D)"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 21V9a4 4 0 0 1 4-4h6M14 2l3 3-3 3"/></svg></button>
 <button class="vw b4" id="goto-b" aria-label="Aller directement à une section" title="Aller directement à…">≡</button>
  <div class="map"><svg id="mapsvg" preserveAspectRatio="none"></svg><nav id="nav"></nav></div>
  <button class="vw" id="vw" aria-label="Vue : 3D. Changer de vue" title="Vue actuelle : 3D. Changer de vue (touche C)">3D</button>

@@ -3,6 +3,7 @@
 const $=(s,r=document)=>r.querySelector(s),$$=(s,r=document)=>[...r.querySelectorAll(s)];
 const RM=matchMedia('(prefers-reduced-motion: reduce)').matches;
 const txt=e=>e?e.textContent.trim():'';
+const WIDE=innerWidth>innerHeight&&innerWidth>900;
 function el(t,a={},...c){const e=document.createElement(t);for(const k in a){const v=a[k];if(v==null||v===false)continue;if(k==='class')e.className=v;else if(k==='text')e.textContent=v;else if(k==='html')e.innerHTML=v;else if(k.startsWith('on'))e.addEventListener(k.slice(2),v);else e.setAttribute(k,v===true?'':v)}for(const x of c.flat())if(x!=null&&x!==false)e.append(x);return e}
 const ICO={
  go:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg>',
@@ -47,7 +48,7 @@ function row(cls,tuSeed,notes,extra){const k=nextKm(),r=el('div',{class:'rw rv '
 /* ---------- construction ---------- */
 const m=el('div',{id:'m'});
 const hero=el('header',{class:'mh'},
- el('img',{src:'assets/m/hero.webp',srcset:'assets/m/hero-600.webp 600w, assets/m/hero.webp 900w',sizes:'100vw',alt:'Ma moto, une Suzuki GSX-8S noire, sur une route de montagne au coucher du soleil',fetchpriority:'high',decoding:'async'}),
+ el('img',{...(WIDE?{src:'assets/m/hero-w.webp'}:{src:'assets/m/hero.webp',srcset:'assets/m/hero-600.webp 600w, assets/m/hero.webp 900w',sizes:'100vw'}),alt:'Ma moto, une Suzuki GSX-8S noire, sur une route de montagne au coucher du soleil',fetchpriority:'high',decoding:'async'}),
  el('div',{class:'hx'},
   el('h1',{},el('span',{text:'Loan'}),el('span',{text:'Thomas'})),
   el('p',{class:'lead',text:D.lead}),
@@ -94,10 +95,10 @@ rb.append(el('footer',{class:'mft'},el('p',{},'Ce portfolio existe aussi en 3D, 
 m.append(rb);
 
 // trip master
-const tm=el('div',{class:'tm','aria-hidden':'true'},
+const tm=el('div',{class:'tm'},
  el('div',{class:'odo'},el('span',{text:'0,00'}),el('small',{text:'km'})),
  el('div',{class:'sec'},el('b',{text:'Parcours'}),el('span',{text:'0 km/h'})),
- el('button',{class:'mn',type:'button','aria-label':'Ouvrir le menu',html:ICO.menu,tabindex:'-1'}),
+ el('div',{class:'tb'},el('button',{class:'mn to3d',type:'button','aria-label':'Passer à la version 3D',title:'Version 3D',text:'3D'}),el('button',{class:'mn mnu',type:'button','aria-label':'Ouvrir le menu',html:ICO.menu})),
  el('div',{class:'bar'},el('i')));
 m.append(tm);
 const odoE=tm.querySelector('.odo span'),secE=tm.querySelector('.sec b'),spdE=tm.querySelector('.sec span'),barE=tm.querySelector('.bar i');
@@ -116,8 +117,12 @@ for(const n of document.body.children)if(n!==m&&n.tagName!=='SCRIPT'&&n.tagName!
 
 function fullURL(){const u=new URL(location.href);u.searchParams.delete('m');u.searchParams.set('full','');return u.pathname+u.search.replace('full=','full')+u.hash.replace(/#.*/,'')}
 
-// passer à la 3D : mémorisé pour la session (le cadre de l'artifact ne transmet pas ?full)
-m.addEventListener('click',e=>{const a=e.target.closest('a.to3d');if(!a)return;try{sessionStorage.setItem('lt-full','1');e.preventDefault();location.reload()}catch(_){}});
+// passer à la 3D : mémorisé pour la session (voir ltMode dans index.html)
+m.addEventListener('click',e=>{const a=e.target.closest('.to3d');if(!a||!window.ltMode)return;e.preventDefault();window.ltMode('3d')});
+
+/* ---------- le nom tient toujours sur la largeur ---------- */
+{const h=$('h1',hero);const fit=()=>{h.style.fontSize='';const W=h.clientWidth,f=parseFloat(getComputedStyle(h).fontSize);let mw=0;for(const sp of h.children){const st=getComputedStyle(sp);mw=Math.max(mw,sp.scrollWidth+parseFloat(st.marginLeft))}if(mw>W)h.style.fontSize=(f*W/mw*.97).toFixed(1)+'px'};
+ fit();if(document.fonts)document.fonts.ready.then(fit);addEventListener('resize',fit)}
 
 /* ---------- feux de départ ---------- */
 {const L=$$('.lights i',hero),go=$('.mgo',hero),lg=$('.lights',hero);
@@ -130,15 +135,19 @@ async function shots(k){if(SHOTS[k])return SHOTS[k];const man=await MAN;let a=(m
  if(!a.length&&k==='kitar')a=['Tes accords en un coup d’œil','Mes chansons et leurs accords','Sauvegarde tes chansons','Diagramme d’accord détaillé','Transposer et capo','Kitar · React · PostgreSQL'].map((c,i)=>({src:`assets/m/kitar-${i}.webp`,c}));return SHOTS[k]=a}
 async function fillGal(r){if(r._done)return;r._done=true;const a=await shots(r.dataset.k);
  a.forEach((s,i)=>{const im=el('img',{alt:'',loading:i<2?'eager':'lazy',decoding:'async',src:s.src,width:'640',height:'400'});im.onload=()=>im.classList.add('ld');
-  r._gal.append(el('button',{type:'button',role:'listitem','aria-label':`Agrandir la capture ${i+1} : ${s.c}`,onclick:()=>openMV(r._p,a,i)},im,el('span',{text:s.c})))});
+  r._gal.append(el('button',{type:'button',role:'listitem','aria-label':`Agrandir la capture ${i+1} : ${s.c}`,onclick:()=>openMV(r._p,a,i)},mock(im,r._p.href),el('span',{class:'cap',text:s.c})))});
  if(!a.length)r._gal.remove()}
 const gio=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){fillGal(e.target);gio.unobserve(e.target)}}),{rootMargin:'900px 0px'});
 $$('.rw.pj').forEach(r=>gio.observe(r));
 
+/* ---------- mockup d'ordinateur portable autour d'une capture ---------- */
+function mock(im,href){let host='';try{host=href?new URL(href).hostname.replace(/^www\./,''):''}catch(e){}
+ return el('div',{class:'mk'},el('div',{class:'scr'},el('div',{class:'bz'},el('i'),el('i'),el('i'),el('b',{text:host})),el('div',{class:'vp'},im)),el('div',{class:'base'}))}
+
 /* ---------- visionneuse plein écran ---------- */
 let mvSc=null;
 function openMV(p,a,i){mv.textContent='';const cnt=el('span',{text:''}),sc=el('div',{class:'sc'});
- a.forEach(s=>sc.append(el('figure',{},el('img',{src:s.src,alt:s.c,decoding:'async'}),el('figcaption',{text:s.c}))));
+ a.forEach(s=>sc.append(el('figure',{},mock(el('img',{src:s.src,alt:s.c,decoding:'async'}),p.href),el('figcaption',{text:s.c}))));
  const close=el('button',{class:'x',type:'button','aria-label':'Fermer',html:ICO.x,onclick:()=>mv.close()});
  mv.append(sc,el('div',{class:'tp'},el('h3',{text:p.t}),cnt,close));mvSc=sc;
  const upd=()=>{const k=Math.round(sc.scrollLeft/Math.max(1,sc.clientWidth));cnt.textContent=`${k+1} / ${a.length}`};sc.addEventListener('scroll',upd,{passive:true});
@@ -147,7 +156,7 @@ mv.addEventListener('close',()=>{document.documentElement.style.overflow='';mvSc
 mv.addEventListener('keydown',e=>{if(!mvSc)return;if(e.key==='ArrowRight')mvSc.scrollBy({left:mvSc.clientWidth,behavior:'smooth'});if(e.key==='ArrowLeft')mvSc.scrollBy({left:-mvSc.clientWidth,behavior:'smooth'})});
 
 /* ---------- menu ---------- */
-const mnB=$('.mn',tm);
+const mnB=$('.mnu',tm);
 function sheetOn(on){if(on){sheet.hidden=false;requestAnimationFrame(()=>sheet.classList.add('on'));setTimeout(()=>nav.querySelector('a').focus(),60)}else{sheet.classList.remove('on');setTimeout(()=>{if(!sheet.classList.contains('on'))sheet.hidden=true},400);mnB.focus({preventScroll:true})}}
 mnB.onclick=()=>sheetOn(true);
 sheet.addEventListener('click',e=>{if(e.target===sheet||e.target.closest('nav a'))sheetOn(false)});
