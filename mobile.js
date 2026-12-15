@@ -19,7 +19,7 @@ const D={
  parcours:$$('section:first-of-type .tl li',lite).map(li=>{const sp=li.querySelector('span'),sm=sp&&sp.querySelector('small');return{y:txt(li.querySelector('b')),t:sp?[...sp.childNodes].filter(n=>n.nodeType===3).map(n=>n.textContent).join('').trim():'',s:txt(sm)}}),
  comp:$$('#p-comp .grp').map(g=>({h:txt(g.querySelector('h3')),c:(g.querySelector('.chips').dataset.c||'').split(',').filter(Boolean)})),
  proj:$$('.cards article',lite).map((a,i)=>{const l=a.querySelector('a');return{k:KEYS[i],t:txt(a.querySelector('h3')),d:txt(a.querySelector('p:not(.tech)')),tech:txt(a.querySelector('.tech')),href:l&&!/loan-thomas\.com\/portfolio\//.test(l.href)?l.href:null}}),
- svc:$$('#p-services .svc div').map(txt),
+ svc:$$('#p-services .svc div').map(txt),svcD:$$('#p-services .svc div').map(d=>d.dataset.d||''),
  svcLead:txt($('#p-services p')),
  mail:($('#cf')&&$('#cf').dataset.to)||''};
 
@@ -80,7 +80,7 @@ const MAN=fetch('assets/proj/manifest.json').then(r=>r.json()).catch(()=>({}));
   const acts=el('div',{class:'acts'},p.href?el('a',{href:p.href,target:'_blank',rel:'noopener',html:'Ouvrir le site '+ICO.ext,'aria-label':'Ouvrir le site '+p.t+' (nouvel onglet)'}):null);
   const r=row('pj',50+i,[el('h3',{text:p.t}),el('p',{text:p.d}),el('p',{class:'tech',text:p.tech}),acts],gw);r.dataset.k=p.k;r._p=p;r._gal=gal;s.append(r)});closeSec()}
 // services
-{const s=section('services','Services',D.svcLead);D.svc.forEach((v,i)=>s.append(row('sv',80+i,el('h3',{text:v}))));closeSec()}
+{const s=section('services','Services',D.svcLead);D.svc.forEach((v,i)=>s.append(row('sv',80+i,[el('h3',{text:v}),D.svcD[i]?el('p',{text:D.svcD[i]}):null,el('button',{type:'button',class:'dv',text:'Demander un devis',onclick:()=>devis(v)})].filter(Boolean))));closeSec()}
 // arrivée
 const fin=el('section',{class:'fin',id:'contact','aria-labelledby':'contact-h'},
  el('div',{class:'flag',role:'presentation'}),
@@ -180,16 +180,16 @@ const rio=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){e.tar
 $$('.rv').forEach(r=>rio.observe(r));
 
 /* ---------- trip master : kilométrage, vitesse, section ---------- */
-const img=$('img',hero);let lastY=scrollY,lastT=performance.now(),spd=0,shown=-1,odoShown=-1,lineS='';
+const img=$('img',hero);let lastY=scrollY,lastT=performance.now(),spd=0,shown=-1,odoShown=-1,lineS='',spdShown=-1;
 const KMS=ROWS.map(r=>+r.dataset.km),TOT=KM;
 function tick(){const y=scrollY,t=performance.now(),dt=Math.max(16,t-lastT),vh=innerHeight;
  // vitesse : défilement en px/s, ramené à des km/h plausibles
- const v=Math.abs(y-lastY)/dt*1000;spd+=(Math.min(299,v*.11)-spd)*(v*.11>spd?.35:.08);lastY=y;lastT=t;
+ const v0=Math.abs(y-lastY)/dt*1000,v=v0<40?0:v0;spd+=(Math.min(299,v*.11)-spd)*(v*.11>spd?.35:.08);lastY=y;lastT=t;
  const line=vh*.55;let km=0;
  for(let i=0;i<ROWS.length;i++){const b=ROWS[i].getBoundingClientRect();if(b.top<line){const prev=i?KMS[i-1]:0;km=prev+(KMS[i]-prev)*Math.min(1,Math.max(0,(line-b.top)/Math.max(1,b.height)))}else break}
  const fb=fin.getBoundingClientRect();if(fb.top<line)km=TOT;
  const k=Math.round(km*100);if(k!==odoShown){odoShown=k;odoE.textContent=sOdo.textContent=kmFmt(km);}
- spdE.textContent=sSpd.textContent=Math.round(spd)+' km/h';barE.style.transform=`scaleX(${(km/TOT).toFixed(4)})`;
+ {const sv=spd<1.5?0:Math.round(spd);if(sv!==spdShown){spdShown=sv;spdE.textContent=sSpd.textContent=sv+' km/h'}}barE.style.transform=`scaleX(${(km/TOT).toFixed(4)})`;
  // barre latérale : la ligne rouge va d'un point d'étape au suivant selon la position dans la section
  const L2=vh*.12,end=y+vh>=document.documentElement.scrollHeight-4,tops=SECTIONS.map(S=>S.el.getBoundingClientRect().top).concat([fb.top]);
  let cur=0;tops.forEach((tp,i)=>{if(i<SECTIONS.length&&tp<L2)cur=i});const isFin=fb.top<L2||end;
@@ -222,8 +222,14 @@ for(const gw of $$('.gw',m)){const g=$('.gal',gw),pv=$('.pv',gw),nx=$('.nx',gw);
 
 /* ---------- liens d'étape : le contenu se charge en route, on recale la cible jusqu'à l'arrivée ---------- */
 document.addEventListener('click',e=>{const a=e.target.closest&&e.target.closest('a[href^="#"]');if(!a||e.defaultPrevented)return;const id=a.getAttribute('href').slice(1);const tg=id&&document.getElementById(id);if(!tg)return;
- e.preventDefault();try{history.replaceState(null,'','#'+id)}catch(_){}
+ e.preventDefault();try{history.replaceState(null,'','#'+id)}catch(_){}goEl(tg)});
+function goEl(tg,done){
  const top=()=>Math.round(tg.getBoundingClientRect().top+scrollY),bh=RM?'auto':'smooth';scrollTo({top:top(),behavior:bh});
  let last=-1,still=0,n=0;const iv=setInterval(()=>{n++;if(scrollY===last)still++;else still=0;last=scrollY;
   const atEnd=scrollY+innerHeight>=document.documentElement.scrollHeight-2,off=Math.abs(tg.getBoundingClientRect().top);
-  if(still>=2){if(off>3&&!atEnd)scrollTo({top:top(),behavior:bh});else clearInterval(iv)}if(n>40)clearInterval(iv)},120)});
+  if(still>=2){if(off>3&&!atEnd)scrollTo({top:top(),behavior:bh});else{clearInterval(iv);done&&done()}}if(n>40){clearInterval(iv);done&&done()}},120)}
+
+/* ---------- devis : préremplit le message et file au formulaire ---------- */
+function devis(v){const f=document.querySelector('#m form'),m=f&&f.querySelector('textarea[name=m]');if(!m)return;
+ const l='Bonjour, je voudrais un devis pour : '+v+'.';if(!m.value.includes(v))m.value=m.value?m.value.trim()+'\n'+l:l+'\n\n';
+ goEl(f.closest('section')||f,()=>{try{m.focus({preventScroll:true});m.setSelectionRange(m.value.length,m.value.length)}catch(_){}})}

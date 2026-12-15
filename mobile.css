@@ -253,3 +253,9 @@ dialog.mv::backdrop{background:#08090b}
  .rw.pj .gal>button{width:min(560px,calc(50% - 30px))}
  .fin{column-gap:96px}
 }
+#m .gw .ga{color:var(--paper)}
+.rw.sv .nt{flex-direction:column;align-items:flex-start;justify-content:center;gap:5px;padding-block:14px}
+.rw.sv .nt p{margin:0;font-size:14.5px;line-height:1.45;color:var(--ink2);max-width:46ch}
+#m .rw .dv{background:none;border:0;padding:6px 0;min-height:32px;font-weight:600;font-size:14px;color:var(--ink);text-decoration:underline;text-decoration-color:var(--red);text-decoration-thickness:2px;text-underline-offset:4px;cursor:pointer}
+#m .rw .dv:hover{color:var(--redk)}
+.fin h2{line-height:.98;padding-top:.14em}
