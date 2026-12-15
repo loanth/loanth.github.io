@@ -112,6 +112,7 @@ const tm=el('div',{class:'tm'},
  el('div',{class:'bar'},el('i')));
 m.append(tm);
 const sOdo=$('.rso b',side),sSpd=$('.rss',side),sLine=$('.rsl i',side),sLinks=$$('.rsn a',side);
+
 const odoE=tm.querySelector('.odo span'),secE=tm.querySelector('.sec b'),spdE=tm.querySelector('.sec span'),barE=tm.querySelector('.bar i');
 
 // menu
@@ -179,7 +180,7 @@ const rio=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){e.tar
 $$('.rv').forEach(r=>rio.observe(r));
 
 /* ---------- trip master : kilométrage, vitesse, section ---------- */
-const img=$('img',hero);let lastY=scrollY,lastT=performance.now(),spd=0,shown=-1,odoShown=-1;
+const img=$('img',hero);let lastY=scrollY,lastT=performance.now(),spd=0,shown=-1,odoShown=-1,lineS='';
 const KMS=ROWS.map(r=>+r.dataset.km),TOT=KM;
 function tick(){const y=scrollY,t=performance.now(),dt=Math.max(16,t-lastT),vh=innerHeight;
  // vitesse : défilement en px/s, ramené à des km/h plausibles
@@ -187,9 +188,15 @@ function tick(){const y=scrollY,t=performance.now(),dt=Math.max(16,t-lastT),vh=i
  const line=vh*.55;let km=0;
  for(let i=0;i<ROWS.length;i++){const b=ROWS[i].getBoundingClientRect();if(b.top<line){const prev=i?KMS[i-1]:0;km=prev+(KMS[i]-prev)*Math.min(1,Math.max(0,(line-b.top)/Math.max(1,b.height)))}else break}
  const fb=fin.getBoundingClientRect();if(fb.top<line)km=TOT;
- const k=Math.round(km*100);if(k!==odoShown){odoShown=k;odoE.textContent=sOdo.textContent=kmFmt(km);sLine.style.transform=`scaleY(${(km/TOT).toFixed(4)})`;sLinks.forEach(a=>a.classList.toggle('past',+a.dataset.k<=km+.001))}
+ const k=Math.round(km*100);if(k!==odoShown){odoShown=k;odoE.textContent=sOdo.textContent=kmFmt(km);}
  spdE.textContent=sSpd.textContent=Math.round(spd)+' km/h';barE.style.transform=`scaleX(${(km/TOT).toFixed(4)})`;
- let cur=0;SECTIONS.forEach((S,i)=>{if(S.el.getBoundingClientRect().top<line)cur=i});const isFin=fb.top<line;const lab=isFin?'Arrivée':SECTIONS[cur].title;if(lab!==shown){shown=lab;secE.textContent=lab;sLinks.forEach(a=>a.classList.toggle('cur',a.dataset.t===lab))}
+ // barre latérale : la ligne rouge va d'un point d'étape au suivant selon la position dans la section
+ const L2=vh*.12,end=y+vh>=document.documentElement.scrollHeight-4,tops=SECTIONS.map(S=>S.el.getBoundingClientRect().top).concat([fb.top]);
+ let cur=0;tops.forEach((tp,i)=>{if(i<SECTIONS.length&&tp<L2)cur=i});const isFin=fb.top<L2||end;
+ if(sLinks.length===tops.length){const Lh=sLine.parentNode.offsetHeight||1,yy=sLinks.map(a=>(a.offsetTop+15-sLine.parentNode.offsetTop)/Lh);let f=0,ip=-1;
+  if(isFin){f=yy[yy.length-1];ip=yy.length-1}else if(tops[0]<L2){ip=cur;f=yy[cur]+(yy[cur+1]-yy[cur])*Math.min(1,Math.max(0,-tops[cur]/Math.max(1,tops[cur+1]-tops[cur])))}
+  const fs=f.toFixed(4);if(fs!==lineS){lineS=fs;sLine.style.transform=`scaleY(${fs})`;sLinks.forEach((a,i)=>a.classList.toggle('past',i<=ip))}}
+ const lab=isFin?'Arrivée':SECTIONS[cur].title;if(lab!==shown){shown=lab;secE.textContent=lab;sLinks.forEach(a=>a.classList.toggle('cur',a.dataset.t===lab))}
  tm.classList.toggle('on',y>vh*.6);
  if(!RM&&y<vh*1.2)img.style.transform=`translate3d(0,${(y*.35).toFixed(1)}px,0) scale(${(1+y/vh*(WIDE?.04:.12)).toFixed(4)})`;
  requestAnimationFrame(tick)}
@@ -212,3 +219,11 @@ for(const b of $$('.cvdl',m))b.addEventListener('click',async()=>{const t0=b.tex
 
 /* flèches des galeries : masquées en bout de course */
 for(const gw of $$('.gw',m)){const g=$('.gal',gw),pv=$('.pv',gw),nx=$('.nx',gw);const u=()=>{pv.classList.toggle('off',g.scrollLeft<8);nx.classList.toggle('off',g.scrollLeft+g.clientWidth>=g.scrollWidth-8)};g.addEventListener('scroll',u,{passive:true});new ResizeObserver(u).observe(g);u()}
+
+/* ---------- liens d'étape : le contenu se charge en route, on recale la cible jusqu'à l'arrivée ---------- */
+document.addEventListener('click',e=>{const a=e.target.closest&&e.target.closest('a[href^="#"]');if(!a||e.defaultPrevented)return;const id=a.getAttribute('href').slice(1);const tg=id&&document.getElementById(id);if(!tg)return;
+ e.preventDefault();try{history.replaceState(null,'','#'+id)}catch(_){}
+ const top=()=>Math.round(tg.getBoundingClientRect().top+scrollY),bh=RM?'auto':'smooth';scrollTo({top:top(),behavior:bh});
+ let last=-1,still=0,n=0;const iv=setInterval(()=>{n++;if(scrollY===last)still++;else still=0;last=scrollY;
+  const atEnd=scrollY+innerHeight>=document.documentElement.scrollHeight-2,off=Math.abs(tg.getBoundingClientRect().top);
+  if(still>=2){if(off>3&&!atEnd)scrollTo({top:top(),behavior:bh});else clearInterval(iv)}if(n>40)clearInterval(iv)},120)});
