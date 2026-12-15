@@ -38,7 +38,7 @@ for(const c of document.querySelectorAll('.chips'))c.innerHTML=c.dataset.c.split
 
 /* ---------- renderer ---------- */
 const cv=$('#c');
-const R=new T.WebGLRenderer({canvas:cv,antialias:false,powerPreference:'high-performance'});R.useLegacyLights=true;
+const R=window.__R=new T.WebGLRenderer({canvas:cv,antialias:false,powerPreference:'high-performance'});R.useLegacyLights=true;
 const MOB=matchMedia('(pointer:coarse)').matches||Math.min(innerWidth,innerHeight)<700;const DPR=Math.min(devicePixelRatio,MOB?1.25:1.6);R.setPixelRatio(DPR);R.setSize(innerWidth,innerHeight);
 const HF=(R.capabilities.isWebGL2&&(R.extensions.has('EXT_color_buffer_float')||R.extensions.has('EXT_color_buffer_half_float')))||R.extensions.has('EXT_color_buffer_half_float')?T.HalfFloatType:T.UnsignedByteType;R.shadowMap.enabled=true;R.shadowMap.type=T.PCFSoftShadowMap;R.toneMapping=T.NoToneMapping;
 const S=new T.Scene();S.fog=new T.FogExp2(0xa9b6c4,.00085);
@@ -2124,8 +2124,8 @@ function decoUpd(dt,t,u,spd){if(!DECO.rain)return;const tt=RM?0:t;
  // rain streaks
  {const R0=DECO.rain,on=rk>.01;R0.o.visible=on;if(on){const cx=cam.position.x,cy=cam.position.y,cz=cam.position.z,bx=46,by=30,sl=.05+spd*.0015;R0.o.material.opacity=.42*rk;
    for(let k=0;k<R0.n;k++){const o=R0.ro,x=cx-bx/2+((o[k*3]*bx-cx)%bx+bx)%bx,y=cy+by/2-((o[k*3+1]*by+tt*24)%by),z=cz-bx/2+((o[k*3+2]*bx-cz)%bx+bx)%bx;R0.rp.set([x,y,z,x+sl,y+.75,z],k*6)}R0.o.geometry.attributes.position.needsUpdate=true}}
- if(sound&&AC){try{if(!rainN){const b=AC.createBuffer(1,AC.sampleRate*2,AC.sampleRate),d=b.getChannelData(0);for(let k=0;k<d.length;k++)d[k]=Math.random()*2-1;const sr=AC.createBufferSource(),f=AC.createBiquadFilter(),g=AC.createGain();sr.buffer=b;sr.loop=true;f.type='highpass';f.frequency.value=1400;g.gain.value=0;sr.connect(f);f.connect(g);g.connect(AC.destination);sr.start();rainN=g}
-  rainN.gain.setTargetAtTime(rk*.06,AC.currentTime,.3)}catch(e){}}else if(rainN&&AC)rainN.gain.setTargetAtTime(0,AC.currentTime,.1);
+ if(sound&&AC){try{if(!rainN){const b=AC.createBuffer(1,AC.sampleRate*2,AC.sampleRate),d=b.getChannelData(0);for(let k=0;k<d.length;k++)d[k]=Math.random()*2-1;const sr=AC.createBufferSource(),f=AC.createBiquadFilter(),g=AC.createGain();sr.buffer=b;sr.loop=true;f.type='bandpass';f.frequency.value=2200;f.Q.value=.35;g.gain.value=0;sr.connect(f);f.connect(g);g.connect(MG);sr.start();rainN=g}
+  rainN.gain.setTargetAtTime(rk*.014,AC.currentTime,.3)}catch(e){}}else if(rainN&&AC)rainN.gain.setTargetAtTime(0,AC.currentTime,.1);
  // snow
  {const S0_=DECO.snow,on=sk>.01;S0_.o.visible=on;if(on){S0_.o.material.opacity=.95*sk;const cx=cam.position.x,cy=cam.position.y,cz=cam.position.z,b=40,by=24;
    for(let k=0;k<S0_.n;k++){const o=S0_.so,ph=o[k*3]*6.28;const x=cx-b/2+((o[k*3]*b+Math.sin(tt*.6+ph)*1.2-cx)%b+b)%b,y=cy+by/2-((o[k*3+1]*by+tt*(1.1+o[k*3+2]))%by),z=cz-b/2+((o[k*3+2]*b-cz)%b+b)%b;S0_.sp.set([x,y,z],k*3)}S0_.o.geometry.attributes.position.needsUpdate=true}}
@@ -2200,9 +2200,15 @@ SECS.forEach(s=>{if(s.id==='intro')return;const b=document.createElement('button
 const mdone=$('#mdone');
 
 /* ---------- audio ---------- */
-let AC=null,eng=null,sound=false;const sndB=$('#snd');
+let AC=null,eng=null,sound=false,MG=null;const sndB=$('#snd'),volR=$('#volr'),volW=$('#vol');
+let VOL=(()=>{const v=parseFloat(localStorage.getItem('lt-vol'));return isFinite(v)?Math.max(0,Math.min(1,v)):.4})();
+const volG=()=>VOL*VOL*1.6;  // perceptual curve: default .4 → .26 of full level
+function setVol(v,save){VOL=v;if(volR){volR.value=Math.round(v*100);volR.style.setProperty('--v',Math.round(v*100)+'%')}if(MG)MG.gain.setTargetAtTime(volG(),AC.currentTime,.05);if(save)try{localStorage.setItem('lt-vol',String(v))}catch(e){}
+ if(v>0&&!sound&&save)audio(true);else if(v===0&&sound&&save)audio(false)}
+if(volR){setVol(VOL);volR.oninput=()=>setVol(volR.value/100,true)}
 function audio(on){sound=on;sndB.classList.toggle('off',!on);
- if(on&&!AC){try{AC=new (window.AudioContext||window.webkitAudioContext)();eng=twin(AC)}catch(e){sound=false;sndB.classList.add('off')}}
+ if(on&&!AC){try{AC=new (window.AudioContext||window.webkitAudioContext)();MG=AC.createGain();MG.gain.value=volG();MG.connect(AC.destination);eng=twin(AC)}catch(e){sound=false;sndB.classList.add('off')}}
+ if(on&&VOL<.02)setVol(.4,true);if(on&&volW){volW.classList.add('show');clearTimeout(volW._t);volW._t=setTimeout(()=>volW.classList.remove('show'),3500)}
  if(AC&&AC.state==='suspended')AC.resume().catch(()=>{})}
 sndB.onclick=()=>audio(!sound);
 /* parallel twin, 270° crank: two power pulses per 720°, spaced 270° then 450°.
@@ -2219,11 +2225,11 @@ function twin(ac){const sr=ac.sampleRate,st={rT:1150,thr:0};let ph=0,rpm=1150,th
  const pk=ac.createBiquadFilter();pk.type='peaking';pk.frequency.value=220;pk.gain.value=4;pk.Q.value=1.1;
  const ws=ac.createWaveShaper(),cv=new Float32Array(1024);for(let i=0;i<1024;i++){const x=i/511.5-1;cv[i]=Math.tanh(x*1.8)}ws.curve=cv;
  const g=ac.createGain();g.gain.value=0;
- sp.connect(hp);hp.connect(body);body.connect(bg);bg.connect(pk);hp.connect(lp);lp.connect(lg);lg.connect(pk);pk.connect(ws);ws.connect(g);g.connect(ac.destination);
+ sp.connect(hp);hp.connect(body);body.connect(bg);bg.connect(pk);hp.connect(lp);lp.connect(lg);lg.connect(pk);pk.connect(ws);ws.connect(g);g.connect(MG);
  return{sp,st,g,pop:0}}
 let nzB=null;function boom(d,v){if(!sound||!AC)return;try{if(!nzB){nzB=AC.createBuffer(1,AC.sampleRate*1.4|0,AC.sampleRate);const a=nzB.getChannelData(0);for(let i=0;i<a.length;i++)a[i]=(Math.random()*2-1)*Math.pow(1-i/a.length,4)}
- const b=AC.createBufferSource(),f=AC.createBiquadFilter(),g=AC.createGain();b.buffer=nzB;b.playbackRate.value=.7+Math.random()*.3;f.type='lowpass';f.frequency.value=520;g.gain.value=v;b.connect(f);f.connect(g);g.connect(AC.destination);b.start(AC.currentTime+Math.min(d,.6))}catch(e){}}
-function beep(fq,du){if(!sound||!AC)return;try{const o=AC.createOscillator(),g=AC.createGain(),c=AC.currentTime;o.type='square';o.frequency.value=fq;g.gain.setValueAtTime(.0001,c);g.gain.exponentialRampToValueAtTime(.07,c+.01);g.gain.exponentialRampToValueAtTime(.0001,c+du);o.connect(g);g.connect(AC.destination);o.start(c);o.stop(c+du+.05)}catch(e){}}
+ const b=AC.createBufferSource(),f=AC.createBiquadFilter(),g=AC.createGain();b.buffer=nzB;b.playbackRate.value=.7+Math.random()*.3;f.type='lowpass';f.frequency.value=520;g.gain.value=v;b.connect(f);f.connect(g);g.connect(MG);b.start(AC.currentTime+Math.min(d,.6))}catch(e){}}
+function beep(fq,du){if(!sound||!AC)return;try{const o=AC.createOscillator(),g=AC.createGain(),c=AC.currentTime;o.type='square';o.frequency.value=fq;g.gain.setValueAtTime(.0001,c);g.gain.exponentialRampToValueAtTime(.07,c+.01);g.gain.exponentialRampToValueAtTime(.0001,c+du);o.connect(g);g.connect(MG);o.start(c);o.stop(c+du+.05)}catch(e){}}
 
 /* ---------- input ---------- */
 const keys={};let mx=0,my=0;
@@ -2442,20 +2448,26 @@ function buildPR(j){const th=Object.assign({},PRJ[j],(PRD.mod&&PRD.mod.theme)||{
  const mod=PRD.mod||{},c={T,P,th,rr,spot,at2,I,Mt,lathe,SPIN,SHw,tex,puffT,PI,V,UP,W,NP,SPp,SDp,cv,upd:[],sky,sun,hemi,gnd,scrPos,far,RM,MOB,mergeGeometries,TX,ANI,groundTex,road,j};
  try{mod.default&&mod.default(c)}catch(e){console.error(e)}PRD.upd=c.upd;
  PRD.dir=sun;return P}
-function prDispose(P){if(P.userData.envRT){P.userData.envRT.dispose();P.userData.envRT=null}const keep=new Set(Object.values(TX).concat(Object.values(PRT),[puffT]));P.traverse(o=>{if(o===bike)return;if(o.geometry&&o.geometry!==puffT)o.geometry.dispose();const m=o.material;if(m)(Array.isArray(m)?m:[m]).forEach(x=>{for(const k of['map','emissiveMap','normalMap','roughnessMap','alphaMap'])if(x[k]&&!keep.has(x[k]))x[k].dispose();x.dispose()})})}
-const ONF=[];const PMOD={};let PMAN=null,prBusy=false;const slp=ms=>new Promise(r=>setTimeout(r,ms));
-async function loadPR(j){const k=PRJ[j].k;if(!PMOD[k])PMOD[k]=await import('./env/'+k+'.js').catch(e=>{console.error(e);return{}});
- if(!PMAN)PMAN=await fetch('assets/proj/manifest.json').then(r=>r.json()).catch(()=>({}));
- const TL=new T.TextureLoader(),sh=await Promise.all((PMAN[k]||[]).map(([f,c])=>new Promise(res=>TL.load('assets/proj/'+f,t=>{t.colorSpace=T.SRGBColorSpace;t.anisotropy=ANI;res({t,c})},undefined,()=>res(null)))));
+function prDispose(P){if(P.userData.envRT){P.userData.envRT.dispose();P.userData.envRT=null}const keep=new Set(Object.values(TX).concat(Object.values(PRT),[puffT]));P.traverse(o=>{if(o===bike)return;if(o.geometry&&o.geometry!==puffT)o.geometry.dispose();const m=o.material;if(m)(Array.isArray(m)?m:[m]).forEach(x=>{for(const k of['map','emissiveMap','normalMap','roughnessMap','alphaMap'])if(x[k]&&!keep.has(x[k]))x[k].dispose()})})}
+const ONF=[];const PMOD={};let PMAN=null,prBusy=false,prWarm=false;const slp=ms=>new Promise(r=>setTimeout(r,ms));
+const PIMG={};let PMANP=null;
+// fetch a project's decor module and screenshots once (decoded images kept), so entering it later is instant
+function prefPR(j){j=(j+PROJ.length)%PROJ.length;const k=PRJ[j].k;if(PIMG[k])return PIMG[k];
+ if(!PMANP)PMANP=fetch('assets/proj/manifest.json').then(r=>r.json()).catch(()=>({})).then(m=>PMAN=m);
+ const md=PMOD[k]?Promise.resolve(PMOD[k]):import('./env/'+k+'.js').catch(e=>{console.error(e);return{}}).then(m=>PMOD[k]=m);
+ return PIMG[k]=Promise.all([md,PMANP.then(m=>Promise.all((m[k]||[]).map(([f,c])=>new Promise(res=>{const im=new Image();im.decoding='async';im.onload=()=>(im.decode?im.decode().catch(()=>{}):Promise.resolve()).then(()=>res({im,c}));im.onerror=()=>res(null);im.src='assets/proj/'+f}))))]).then(r=>r[1])}
+window.__prefPR=prefPR;
+async function loadPR(j){const k=PRJ[j].k,ims=await prefPR(j);
+ const sh=ims.filter(Boolean).map(({im,c})=>{const t=new T.Texture(im);t.colorSpace=T.SRGBColorSpace;t.anisotropy=ANI;t.needsUpdate=true;return{t,c}});
  let ex=[];try{ex=PMOD[k].screens?PMOD[k].screens({T,tex}):[]}catch(e){console.error(e)}return{mod:PMOD[k],shots:sh.filter(Boolean).concat(ex)}}
 async function enterPR(j){if(prBusy||j<0)return;prBusy=true;if(!PRD.on){PRD.j0=(j+PROJ.length)%PROJ.length;PRD.fb=[FOGU.fogSunD.value.clone(),FOGU.fogSunC.value.clone(),FOGU.fogHg.value.clone()]}j=(j+PROJ.length)%PROJ.length;fadeE.classList.add('on');document.body.classList.add('pr-load');
  const [d]=await Promise.all([loadPR(j),slp(380)]);
  if(PRD.on){PRS.remove(bike);const P=PRS;PRS=null;prDispose(P)}else S.remove(bike);
- PRD.mod=d.mod;PRD.shots=d.shots;PRD.on=true;PRD.j=j;PRD.u=0;PRD.v=12;PRD.man=0;PRD.lane=1.6;PRD.near=-1;PRD.capOn=false;PRD.capI=-1;capE.classList.remove('on');PRD.intro=RM?1:0;PRS=buildPR(j);PRS.add(bike);document.body.classList.add('pr-on');document.body.classList.remove('pr-load');document.documentElement.classList.add('pr-lock');
+ PRD.mod=d.mod;PRD.shots=d.shots;PRD.on=true;PRD.j=j;PRD.u=0;PRD.v=12;PRD.man=0;PRD.lane=1.6;PRD.near=-1;PRD.capOn=false;PRD.capI=-1;capE.classList.remove('on');PRD.intro=RM?1:0;PRS=buildPR(j);PRS.add(bike);prWarm=true;{const r0=R.getRenderTarget();R.setRenderTarget(rtM);let pc=null;try{pc=R.compileAsync(PRS,cam)}catch(e){}R.setRenderTarget(r0);if(pc)await Promise.race([pc,slp(3000)]);warm(PRS,cam)}prWarm=false;document.body.classList.add('pr-on');document.body.classList.remove('pr-load');document.documentElement.classList.add('pr-lock');
  const p=PROJ[j];$('#pr-n').textContent='Projet '+(j+1)+' sur '+PROJ.length;$('#pr-t').textContent=p[0];$('#pr-d').textContent=p[1];$('#pr-s').textContent=p[2];const A=$('#pr-a'),old=/loan-thomas\.com\/portfolio\//.test(p[3]);A.hidden=old;A.href=old?'#':p[3];
  const dots=$('#pr-dots');dots.textContent='';PRD.shots.forEach((s,i)=>{const b=document.createElement('button');b.type='button';b.title=(i+1)+' · '+(s.c||'');b.setAttribute('aria-label','Capture '+(i+1)+(s.c?' : '+s.c:''));b.onclick=()=>openLB(i);dots.appendChild(b)});
  $('#pr-g').hidden=!PRD.shots.length;$('#pr-g').textContent='Voir les captures ('+PRD.shots.length+')';
- prE.hidden=false;prE.classList.remove('mini');clearTimeout(PRD.mt);PRD.mt=setTimeout(()=>prE.classList.add('mini'),9000);cam.position.set(0,0,0);PRD.cam=null;setTimeout(()=>fadeE.classList.remove('on'),120);$('#pr-x').focus();prBusy=false}
+ prE.hidden=false;prE.classList.remove('mini');clearTimeout(PRD.mt);PRD.mt=setTimeout(()=>prE.classList.add('mini'),9000);cam.position.set(0,0,0);PRD.cam=null;setTimeout(()=>fadeE.classList.remove('on'),120);$('#pr-x').focus();prBusy=false;setTimeout(()=>{if(PRD.on){prefPR(j+1);prefPR(j-1)}},1500)}
 window.__pr=j=>enterPR(j);window.__prU=u=>{PRD.u=u;PRD.cam=null};window.__prYaw=a=>{yawT=yaw=a;yawIdle=-1e9};window.__prV=v=>{PRD.v=v;PRD.man=1e9};window.__prx=()=>exitPR();
 function exitPR(){if(!PRD.on||prBusy)return;closeLB();fadeE.classList.add('on');setTimeout(()=>{PRS.remove(bike);S.add(bike);const P=PRS;PRS=null;PRD.on=false;prDispose(P);if(PRD.fb){FOGU.fogSunD.value.copy(PRD.fb[0]);FOGU.fogSunC.value.copy(PRD.fb[1]);FOGU.fogHg.value.copy(PRD.fb[2])}prE.hidden=true;document.body.classList.remove('pr-on');document.documentElement.classList.remove('pr-lock');if(PRD.j!==PRD.j0)window.__to(PF[PRD.j]-.015);window.__snap=1;setTimeout(()=>fadeE.classList.remove('on'),150)},380)}
 // lightbox for the screens
@@ -2497,11 +2509,11 @@ let yaw=0,yawT=0,yawIdle=9,drag=null,dragMv=0,hovB=-1,tlOn='',batOpen=-1,cine=-1
 let dive=0,hd=0,dirT=1,hold=0,dashL=0,s=S0,vel=0,acc=0,lane=1.8,laneV=0,leanA=0,wh=0,smx=0,smy=0,curPj=-2,last=performance.now(),spawn=0,started=false;
 const fpQ=new T.Quaternion(),fpL=new T.Quaternion().setFromEuler(new T.Euler(-.3,PI,0,'YXZ'));let VIEW=0,vT=1;const vP=new T.Vector3(),vL=new T.Vector3();const vwB=$('#vw'),VN=['3D','2D','FPS'];const sP=new T.Vector3(),sL=new T.Vector3();const setView=m=>{VIEW=m;vT=0;document.body.classList.toggle('fps',m===2);cam.getWorldDirection(sL).multiplyScalar(8).add(cam.position).sub(bike.position);sP.copy(cam.position).sub(bike.position);vwB.textContent=VN[m];vwB.setAttribute('aria-label','Vue : '+VN[m]+'. Changer de vue');vwB.title='Vue actuelle : '+VN[m]+'. Changer de vue (touche C)'};vwB.onclick=()=>setView((VIEW+1)%3);addEventListener('keydown',e=>{if(e.target.closest&&e.target.closest('input,textarea'))return;if(e.code==='KeyC'&&!e.repeat)setView((VIEW+1)%3)});
 const camLook=new T.Vector3(),v1=new T.Vector3(),v2=new T.Vector3(),side=new T.Vector3(),root=document.documentElement;
-function setPj(j){curPj=j;pj.classList.remove('on','open');if(j<0)return;const p=PROJ[j];
+function setPj(j){curPj=j;pj.classList.remove('on','open');if(j<0)return;setTimeout(()=>{if(curPj===j)prefPR(j)},400);const p=PROJ[j];
  $('#pj-n').textContent=(j+1)+' sur '+PROJ.length;$('#pj-t').textContent=p[0];$('#pj-d').textContent=p[1];$('#pj-s').textContent=p[2];
  const ib=$('#pj-ib'),im=$('#pj-i'),k=PRJ[j].k;ib.hidden=true;const show=()=>{const f=PMAN&&PMAN[k]&&PMAN[k][0];if(f&&curPj===j){im.src='assets/proj/'+f[0];im.alt=PROJ[j][0]+' : '+f[1];ib.hidden=false}};if(PMAN)show();else if(!MOB)fetch('assets/proj/manifest.json').then(r=>r.json()).then(m=>{PMAN=PMAN||m;show()}).catch(()=>{});
  void pj.offsetWidth;pj.classList.add('on')}
-function frame(now){requestAnimationFrame(frame);if(document.documentElement.classList.contains('lite-on')){last=now;return}const rdt=Math.min(.5,(now-last)/1000),dt=Math.min(.05,rdt);last=now;const t=now/1000;if(PRD.on){prFrame(dt,rdt,t);return}for(const f of ONF)try{f(dt,t)}catch(e){console.error(e);ONF.splice(ONF.indexOf(f),1)}
+function frame(now){requestAnimationFrame(frame);if(document.documentElement.classList.contains('lite-on')){last=now;return}const rdt=Math.min(.5,(now-last)/1000),dt=Math.min(.05,rdt);last=now;const t=now/1000;if(PRD.on){if(!prWarm)prFrame(dt,rdt,t);return}for(const f of ONF)try{f(dt,t)}catch(e){console.error(e);ONF.splice(ONF.indexOf(f),1)}
  const mh=root.scrollHeight-innerHeight;
  if(keys.u)scrollBy(0,dt*innerHeight*1.5);if(keys.d)scrollBy(0,-dt*innerHeight*1.8);
  const tS=S0+(mh>0?scrollY/mh:0)*(S1-S0);
@@ -2637,14 +2649,22 @@ async function boot(){
  const sc_=i=>r[i]&&r[i].scene;Object.assign(MODELS,{grass:sc_(13),grass2:sc_(14),flower:sc_(15),fern:sc_(16),rocks:sc_(17)});Object.assign(TX,{imp:r[18],impN:r[19],gcard:r[20]});if(r[20])r[20].wrapS=r[20].wrapT=T.ClampToEdgeWrapping;for(const q of[r[18],r[19]])q.wrapS=q.wrapT=T.ClampToEdgeWrapping;
  ['d0','d1','d2'].forEach((k,i)=>{skyMat.uniforms[k].value=r[7+i];envMat.uniforms[k].value=r[10+i]});envMat.uniforms.rg.value=1;
  prog(88);await new Promise(res=>setTimeout(res,30));
- build();gates();startGate();billboards();tunnel();campus();balloons();pitlane();finale(r[21]?new Font(r[21]):null);eggBuild();radBuild();deco();prog(100);
- import('./interact.js').then(m=>m.default({T,S,R,cam,PI,V,UP,W,SP,SD,TG,N,L,at,tex,emis,graph,BAL,PIT,PICK,ACT,ONF,FACE2D,PROJ,PF,enterPR,goF,toast,RM,MOB,$,state:()=>({s,u:s/L,started,view:VIEW,pr:PRD.on,bike:bike.position,lane})})).catch(e=>console.warn('interact',e));
+ build();gates();startGate();billboards();tunnel();campus();balloons();pitlane();finale(r[21]?new Font(r[21]):null);eggBuild();radBuild();deco();warm();prog(100);
+ import('./interact.js').then(m=>m.default({T,S,R,cam,PI,V,UP,W,SP,SD,TG,N,L,at,tex,emis,graph,BAL,PIT,PICK,ACT,ONF,FACE2D,PROJ,PF,enterPR,goF,toast,RM,MOB,$,state:()=>({s,u:s/L,started,view:VIEW,pr:PRD.on,bike:bike.position,lane})})).then(()=>warm()).catch(e=>console.warn('interact',e));
  day(0);updEnv(0,true);cam.position.copy(SP[0]).add(V(-3,1.2,-5));camLook.copy(SP[0]);
  scrollTo(0,0);requestAnimationFrame(frame);
  goB.disabled=muteB.disabled=false;goB.textContent='Démarrer le moteur';goB.focus();
+ const idle=window.requestIdleCallback||(f=>setTimeout(f,1));setTimeout(()=>idle(()=>PRJ.forEach((p,j)=>{if(!PMOD[p.k])import('./env/'+p.k+'.js').then(m=>PMOD[p.k]=PMOD[p.k]||m).catch(()=>{})})),9000);
  const go=snd=>{audio(snd);started=true;document.body.classList.add('go');if(!RM)cine=0;$('#start').classList.add('off')};
  goB.onclick=()=>go(true);muteB.onclick=()=>go(false)}
 const MODELS={};
+/* shader warm-up: compile every program and upload every texture during loading, so the launch does not stall */
+function warm(sc=S,c=cam){const hid=[],seen=new Set();sc.traverse(o=>{if(!o.visible){hid.push(o);o.visible=true}});
+ const rt=R.getRenderTarget();R.setRenderTarget(rtM);try{R.compile(sc,c);R.render(sc,c)}catch(e){}R.setRenderTarget(rt);
+ const tx=v=>{if(v&&v.isTexture&&!v.isRenderTargetTexture&&!seen.has(v)&&v.image){seen.add(v);try{R.initTexture(v)}catch(e){}}};
+ sc.traverse(o=>{const ms=o.material?(Array.isArray(o.material)?o.material:[o.material]):[];for(const m of ms){for(const k in m)tx(m[k]);if(m.uniforms)for(const k in m.uniforms)tx(m.uniforms[k].value)}});
+ hid.forEach(o=>o.visible=false)}
+window.__warm=warm;
 boot().catch(e=>{goB.textContent='Erreur de chargement 3D';const p=document.createElement('p');p.textContent=String(e&&e.message||e).slice(0,160);p.style.cssText='font-size:13px;opacity:.7';goB.parentNode.after(p);console.error(e)});
 }
 }
