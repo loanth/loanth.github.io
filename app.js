@@ -2674,7 +2674,7 @@ async function boot(){
  const r=await Promise.all([lt('aerial_grass_rock_diffuse.webp'),lt('aerial_grass_rock_nor_gl.webp',false),lt('rock_face_diffuse.webp'),lt('asphalt_02_diffuse.webp'),lt('asphalt_02_nor_gl.webp',false),lt('asphalt_02_rough.webp',false),lt('gravel_road_diffuse.webp'),
   bg('alps_field_bg'+SFX),null,null,hd('alps_field_env'+ESFX),null,null,
   opt(glb(GL,'grass_medium_01')),opt(glb(GL,'grass_medium_02')),opt(glb(GL,'celandine_01')),opt(glb(GL,'fern_02')),opt(glb(GL,'rock_moss_set_01')),
-  lt('fir_imp_col.webp'),lt('fir_imp_nor.webp',false),opt(lt('grass_cards.webp')),opt(fetch('assets/helvetiker_bold.typeface.json').then(x=>x.json())),fonts]);
+  lt('fir_imp_col'+(QL<2?'_s':'')+'.webp'),lt('fir_imp_nor'+(QL<2?'_s':'')+'.webp',false),opt(lt('grass_cards.webp')),opt(fetch('assets/helvetiker_bold.typeface.json').then(x=>x.json())),fonts]);
  Object.assign(TX,{grass:r[0],grassN:r[1],rock:r[2],asph:r[3],asphN:r[4],asphR:r[5],grav:r[6]});
  const sc_=i=>r[i]&&r[i].scene;Object.assign(MODELS,{grass:sc_(13),grass2:sc_(14),flower:sc_(15),fern:sc_(16),rocks:sc_(17)});Object.assign(TX,{imp:r[18],impN:r[19],gcard:r[20]});if(r[20])r[20].wrapS=r[20].wrapT=T.ClampToEdgeWrapping;for(const q of[r[18],r[19]])q.wrapS=q.wrapT=T.ClampToEdgeWrapping;
  ['d0','d1','d2'].forEach((k,i)=>{skyMat.uniforms[k].value=r[7];envMat.uniforms[k].value=r[10]});envMat.uniforms.rg.value=1;
