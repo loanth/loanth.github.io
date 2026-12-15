@@ -1802,7 +1802,7 @@ let dsE=0;function dustUpd(dt,rate,at_,tan){dsE+=dt*rate;while(dsE>1){dsE--;cons
 const EGGS=[{u:.052,l:1.8},{u:.118,l:-3.4},{u:.205,l:3.6},{u:.31,l:-3.6},{u:.47,l:3.6},{u:.6,l:-3.6},{u:.73,l:3.6},{u:.905,l:-3.6}];
 let eggGot=[];try{eggGot=JSON.parse(localStorage.getItem('lt-eggs')||'[]')}catch(e){}
 const eggSave=()=>{try{localStorage.setItem('lt-eggs',JSON.stringify(eggGot))}catch(e){}};
-const eggTxt=()=>{eggE.innerHTML='<b>★</b> '+eggGot.length+'/'+EGGS.length;eggE.setAttribute('aria-label','Objets cachés trouvés : '+eggGot.length+' sur '+EGGS.length);eggE.title='Pièces cachées sur la route : '+eggGot.length+' sur '+EGGS.length};
+const eggTxt=()=>{eggE.innerHTML='<b aria-hidden="true">★</b> '+eggGot.length+'/'+EGGS.length;eggE.setAttribute('aria-label',eggGot.length+'/'+EGGS.length+' pièces cachées trouvées');eggE.title='Pièces cachées sur la route : '+eggGot.length+' sur '+EGGS.length};
 eggE.onclick=()=>toast(eggGot.length>=EGGS.length?'Tous les objets sont trouvés. Ta moto est en finition or.':'<b>'+(EGGS.length-eggGot.length)+' objets cachés</b> brillent sur la route. Déporte-toi avec <kbd>←</kbd> <kbd>→</kbd> pour les attraper.',4.5);
 const coinT=tex(256,256,(x,w,h)=>{const g=x.createRadialGradient(110,100,10,128,128,128);g.addColorStop(0,'#fff3b0');g.addColorStop(.55,'#f2b51e');g.addColorStop(1,'#9a6408');x.fillStyle=g;x.fillRect(0,0,w,h);
  x.strokeStyle='rgba(120,70,0,.7)';x.lineWidth=10;x.beginPath();x.arc(128,128,104,0,7);x.stroke();x.fillStyle='#7a4a00';x.textAlign='center';x.textBaseline='middle';x.font='italic 900 150px "Saira Condensed",sans-serif';x.fillText('L',128,136)});

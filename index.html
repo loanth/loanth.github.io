@@ -239,13 +239,13 @@ body.pr-on .panel,body.pr-on .map,body.pr-on #mm,body.pr-on .egg,body.pr-on #got
 <div class="flash"></div>
 
 <div class="ui">
- <section class="panel hero" id="p-intro">
+ <section class="panel hero" id="p-intro" aria-label="Présentation">
   <h1><span>Loan</span> <span style="animation-delay:.1s">Thomas</span></h1>
   <p class="lead">Développeur web full-stack en Ardèche. Freelance, et alternant en informatique.</p>
   <div class="keys"><span>Scrolle</span><span class="k">ou tiens <kbd aria-label="flèche haut"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" style="transform:rotate(0deg)"><path d="M12 19V5M6 11l6-6 6 6"/></svg></kbd> pour accélérer, <kbd aria-label="flèche bas"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" style="transform:rotate(180deg)"><path d="M12 19V5M6 11l6-6 6 6"/></svg></kbd> pour freiner, <kbd aria-label="flèche gauche"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" style="transform:rotate(-90deg)"><path d="M12 19V5M6 11l6-6 6 6"/></svg></kbd><kbd aria-label="flèche droite"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" style="transform:rotate(90deg)"><path d="M12 19V5M6 11l6-6 6 6"/></svg></kbd> pour te déporter, glisse ou <kbd>Q</kbd><kbd>E</kbd> pour tourner la caméra</span></div>
  </section>
 
- <section class="panel sec" id="p-parcours">
+ <section class="panel sec" id="p-parcours" aria-label="Parcours">
   <h2>Parcours</h2>
   <p>Du bac technologique au master, toujours dans le développement.</p>
   <ol class="tl">
@@ -258,14 +258,14 @@ body.pr-on .panel,body.pr-on .map,body.pr-on #mm,body.pr-on .egg,body.pr-on #got
   <p class="meta">Clique sur les bâtiments au bord de la route pour en savoir plus.</p>
  </section>
 
- <section class="panel bat" id="p-bat" aria-live="polite">
+ <section class="panel bat" id="p-bat" aria-live="polite" aria-label="Bâtiment">
   <button class="x" id="bt-x" aria-label="Fermer">×</button>
   <p class="meta" id="bt-y"></p>
   <h2 id="bt-t"></h2>
   <p id="bt-d"></p>
  </section>
 
- <section class="panel sec" id="p-comp">
+ <section class="panel sec" id="p-comp" aria-label="Compétences">
   <h2>Compétences</h2>
   <div class="grp"><h3>Développement</h3><div class="chips" data-c="HTML,CSS,JavaScript,PHP,React,Next.js,React Native,Java,C#,WPF,Python,VB.NET"></div></div>
   <div class="grp"><h3>Bases de données</h3><div class="chips" data-c="PostgreSQL,MySQL,SQL Server"></div></div>
@@ -273,13 +273,13 @@ body.pr-on .panel,body.pr-on .map,body.pr-on #mm,body.pr-on .egg,body.pr-on #got
   <div class="grp"><h3>Réseau</h3><div class="chips" data-c="Optimisation des requêtes API,HTTP et WebSockets,Diffusion de contenu,Reprise sur erreur réseau"></div></div>
  </section>
 
- <section class="panel sec" id="p-projets">
+ <section class="panel sec" id="p-projets" aria-label="Projets">
   <h2>Projets</h2>
   <p>Treize réalisations t'attendent en bord de route. Chaque panneau est un projet.</p>
   <p class="meta">Continue de rouler pour les découvrir un par un.</p>
  </section>
 
- <section class="panel sec" id="p-proj">
+ <section class="panel sec" id="p-proj" aria-label="Projet">
   <button type="button" class="pj-i" id="pj-ib" hidden aria-label="Voir le projet"><img id="pj-i" alt="" decoding="async"></button>
   <h2 id="pj-t"></h2>
   <p id="pj-d"></p>
@@ -287,13 +287,13 @@ body.pr-on .panel,body.pr-on .map,body.pr-on #mm,body.pr-on .egg,body.pr-on #got
   <div class="row keep"><button class="btn go" type="button" id="pj-a">Voir le projet</button><span class="meta cnt" id="pj-n"></span></div>
  </section>
 
- <section class="panel sec" id="p-services">
+ <section class="panel sec" id="p-services" aria-label="Services">
   <h2>Services</h2>
   <p>Disponible en freelance pour des projets web, du site vitrine à l'application.</p>
   <div class="svc"><div data-d="Une vitrine claire pour présenter ton activité et te faire contacter.">Site vitrine</div><div data-d="Un site qui vit : comptes, contenus modifiables, rendez-vous, données.">Site dynamique</div><div data-d="Ton site est vieux ou lent ? On garde l&#39;utile et on refait le reste.">Refonte de site</div><div data-d="Des outils sur mesure, sur le web, le mobile ou le bureau.">Applications</div><div data-d="Un avis clair avant de te lancer, ou quand ça bloque.">Conseil informatique</div><div data-d="Pour que ton site soit trouvé, en commençant par de bonnes bases.">Référencement SEO</div></div>
  </section>
 
- <section class="panel" id="p-contact">
+ <section class="panel" id="p-contact" aria-label="Contact">
   <h2>Fin de route. On en parle&nbsp;?</h2>
   <p>Un projet, une alternance, une balade ? Écris-moi, je réponds vite.</p>
   <form class="cf" id="cf" data-to="loanthomas07@gmail.com" novalidate>

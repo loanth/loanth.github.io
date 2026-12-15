@@ -187,7 +187,7 @@ function pitUpd(dt,t){for(let k=0;k<PB.length;k++){const p=PB[k],bx=PIT.boxes[k]
 /* ---------- panneaux HTML ---------- */
 function bindChips(){const root=$('#p-comp');if(!root)return;const grps=[...root.querySelectorAll('.grp')];
  grps.forEach((gp,gi)=>{const q=BAL[gi];gp.querySelectorAll('.chips span').forEach(sp=>{const name=sp.textContent.trim(),n=projFor(name).length;
-  sp.setAttribute('role','button');sp.tabIndex=0;sp.setAttribute('aria-label',name+(n?' : '+n+' projet'+(n>1?'s':''):''));if(n)sp.append(el('i','ia-n',String(n)));
+  sp.setAttribute('role','button');sp.tabIndex=0;sp.setAttribute('aria-label',name+(n?' '+n+' projet'+(n>1?'s':''):''));if(n)sp.append(' ',el('i','ia-n',String(n)));
   const on=v=>{if(q){q.chipHot=v?1:0}sp.classList.toggle('ia-hl',false)};
   sp.addEventListener('pointerenter',()=>on(1));sp.addEventListener('pointerleave',()=>on(0));sp.addEventListener('focus',()=>on(1));sp.addEventListener('blur',()=>on(0));
   const act=e=>{e.stopPropagation();if(q)pickBal(gi,name)};sp.addEventListener('click',act);sp.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();act(e)}})})});
