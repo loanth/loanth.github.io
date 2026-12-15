@@ -38,7 +38,7 @@ for(const c of document.querySelectorAll('.chips'))c.innerHTML=c.dataset.c.split
 
 /* ---------- renderer ---------- */
 const cv=$('#c');
-const R=window.__R=new T.WebGLRenderer({canvas:cv,antialias:false,powerPreference:'high-performance'});R.useLegacyLights=true;
+const R=window.__R=new T.WebGLRenderer({canvas:cv,antialias:false,powerPreference:'high-performance'});R.debug.checkShaderErrors=/[?&]debug\b/.test(location.search);R.useLegacyLights=true;
 const MOBUI=matchMedia('(pointer:coarse)').matches||Math.min(innerWidth,innerHeight)<700;
 /* niveau de qualité : 2 haute, 1 moyenne, 0 basse. Choix manuel (localStorage lt-q) ou détection : carte graphique, cœurs, mémoire */
 const QL=window.__QL=(()=>{let o=null;try{o=localStorage.getItem('lt-q')}catch(e){}if(o==='0'||o==='1'||o==='2')return +o;

@@ -19,6 +19,8 @@
 <script>/* deux versions : 3D (moto) et roadbook (sans 3D). Le choix vaut pour la session ; ?full et ?m le forcent ; téléphone = roadbook par défaut */
 (function(){var q=location.search,h=document.documentElement,M=null;try{M=sessionStorage.getItem('lt-mode')||(sessionStorage.getItem('lt-full')?'3d':null)}catch(e){}
 if(!M){if(/[?&]full\b/.test(q))M='3d';else if(/[?&](m|lite)\b/.test(q))M='rb';else if(matchMedia('(pointer:coarse)').matches&&Math.min(screen.width,screen.height)<600)M='rb'}
+/* pas de WebGL, ou WebGL logiciel (très lent) : roadbook par défaut, la 3D reste au choix */
+if(!M){try{var c=document.createElement('canvas'),g=c.getContext('webgl2',{failIfMajorPerformanceCaveat:true})||c.getContext('webgl',{failIfMajorPerformanceCaveat:true});if(!g)M='rb';else{var x=g.getExtension('WEBGL_lose_context');x&&x.loseContext()}}catch(e){M='rb'}}
 window.ltMode=function(m){var ok=false;try{sessionStorage.setItem('lt-mode',m);ok=true}catch(e){}if(ok&&!/[?&](full|m|lite)\b/.test(location.search))location.reload();else location.href=location.pathname+(m==='rb'?'?m':'?full')};
 if(M==='rb'){h.classList.add('m');var l=document.createElement('link');l.rel='preload';l.as='image';var w=innerWidth>innerHeight&&innerWidth>900;l.href=w?'assets/m/hero-w.webp':'assets/m/hero.webp';l.setAttribute('imagesrcset',w?'assets/m/hero-w1600.webp 1600w, assets/m/hero-w.webp 2400w':'assets/m/hero-600.webp 600w, assets/m/hero.webp 900w');l.setAttribute('imagesizes','100vw');document.head.appendChild(l)}else{var p=document.createElement('link');p.rel='preconnect';p.href='https://cdn.jsdelivr.net';p.crossOrigin='anonymous';document.head.appendChild(p)}})();</script>
 <link rel="stylesheet" href="mobile.css">
@@ -316,10 +318,11 @@ body.pr-on .panel,body.pr-on .map,body.pr-on #mm,body.pr-on .egg,body.pr-on #got
  <div class="gauge" aria-hidden="true"><svg viewBox="0 0 190 150" id="gsvg"></svg><div class="g" id="gear" title="Rapport engagé">N</div><div class="v" id="kmh">0</div><div class="u">km/h</div><div class="o" id="odo">0,00 km</div></div>
 </div>
 
+<noscript><style>#lite{display:block!important;position:static}body>*:not(#lite):not(noscript){display:none!important}#lite header .row{display:none!important}</style></noscript>
 <div id="lite" hidden role="dialog" aria-label="Portfolio, version lecture rapide">
  <div class="lw">
   <header><div><h1>Loan <span>Thomas</span></h1><p>Développeur web full-stack en Ardèche. Freelance, et alternant en Master EISI chez Iveco Bus.</p></div>
-   <div class="row"><button class="btn go cvdl" type="button">Télécharger mon CV</button><button class="btn" type="button" id="lite-x">Revenir à la balade 3D</button></div></header>
+   <noscript><a class="btn go" href="assets/cv.pdf" download>Télécharger mon CV</a></noscript><div class="row"><button class="btn go cvdl" type="button">Télécharger mon CV</button><button class="btn" type="button" id="lite-x">Revenir à la balade 3D</button></div></header>
   <section><h2>Parcours</h2><ol class="tl">
    <li><b>2019</b><span>Collège Sacré-Cœur<small>Annonay · stage de 3e au service informatique de Yesss Électrique</small></span></li>
    <li><b>2022</b><span>Bac STI2D, mention assez bien<small>Lycée Saint-Denis, Annonay</small></span></li>
