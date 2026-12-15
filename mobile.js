@@ -235,6 +235,9 @@ for(const gw of $$('.gw',m)){const g=$('.gal',gw),pv=$('.pv',gw),nx=$('.nx',gw);
 /* ---------- liens d'étape : le contenu se charge en route, on recale la cible jusqu'à l'arrivée ---------- */
 document.addEventListener('click',e=>{const a=e.target.closest&&e.target.closest('a[href^="#"]');if(!a||e.defaultPrevented)return;const id=a.getAttribute('href').slice(1);const tg=id&&document.getElementById(id);if(!tg)return;
  e.preventDefault();try{history.replaceState(null,'','#'+id)}catch(_){}goEl(tg)});
+/* basculer 3D <-> roadbook garde la section : ltMode lit ltHash */
+window.ltHash=()=>{const L2=innerHeight*.12;let id='';for(const S of SECTIONS)if(S.el.getBoundingClientRect().top<L2)id=S.id;const c=document.getElementById('contact');if(c&&c.getBoundingClientRect().top<L2)id='contact';return id?'#'+id:''};
+{const h=location.hash.slice(1),t=h&&/^[a-z-]+$/.test(h)&&document.getElementById(h);if(t&&t.closest('#m'))requestAnimationFrame(()=>goEl(t))}
 function goEl(tg,done){
  const top=()=>Math.round(tg.getBoundingClientRect().top+scrollY),bh=RM?'auto':'smooth';scrollTo({top:top(),behavior:bh});
  let last=-1,still=0,n=0;const iv=setInterval(()=>{n++;if(scrollY===last)still++;else still=0;last=scrollY;

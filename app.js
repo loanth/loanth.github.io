@@ -2649,7 +2649,7 @@ function frame(now){requestAnimationFrame(frame);if(document.documentElement.cla
  smx+=(mx-smx)*Math.min(1,dt*3);smy+=(my-smy)*Math.min(1,dt*3);root.style.setProperty('--mx',(-smx*14).toFixed(1)+'px');root.style.setProperty('--my',(-smy*10).toFixed(1)+'px');
  const uf=s/L;let act=null;for(const sc of SECS){const on=uf>=sc.a&&uf<sc.b;panels[sc.id].classList.toggle('on',on&&started&&!(cine>=0&&cine<3.6));if(!on)panels[sc.id].classList.remove('open');if(on)act=sc.id}
  let j=-1;for(let k=0;k<PF.length;k++)if(uf>PF[k]-.0285&&uf<PF[k]+.0085){j=k;break}if(!started)j=-1;if(j!==curPj)setPj(j);
- if(j>=0)act='projets';navB.forEach(b=>b.classList.toggle('on',b.dataset.id===act));
+ if(j>=0)act='projets';navB.forEach(b=>b.classList.toggle('on',b.dataset.id===act));window.__act=act;
  const kmh=Math.min(299,Math.round(spd*1.15));kmhE.textContent=kmh;garc.setAttribute('stroke-dasharray',(kmh/299*100).toFixed(1)+' 100');ndl.setAttribute('transform',`rotate(${-120+kmh/299*240} 95 85)`);
  gearE.textContent=kmh<2?'N':Math.min(6,1+Math.floor(kmh/48));if(t-dashL>.1){dashL=t;drawDash(kmh,gearE.textContent,Math.max(kmh<2?.08:((kmh%48)/48)*.8+.2,burn*(.6+.38*Math.abs(Math.sin(t*3.7)))),brk>.3)}odoE.textContent=((s-S0)/1000*4).toFixed(2).replace('.',',')+' km';
  MM(t,uf,hd);mdone.setAttribute('stroke-dasharray',(Math.max(0,(s-S0)/(S1-S0))*100).toFixed(2)+' 100');
@@ -2698,7 +2698,10 @@ async function boot(){
  scrollTo(0,0);requestAnimationFrame(frame);
  goB.disabled=muteB.disabled=false;goB.textContent='Démarrer le moteur';goB.focus();
  const idle=window.requestIdleCallback||(f=>setTimeout(f,1));setTimeout(()=>idle(()=>PRJ.forEach((p,j)=>{if(!PMOD[p.k])import('./env/'+p.k+'.js').then(m=>PMOD[p.k]=PMOD[p.k]||m).catch(()=>{})})),9000);
- const go=snd=>{audio(snd);started=true;document.body.classList.add('go');if(!RM)cine=0;$('#start').classList.add('off')};
+/* lien direct vers une section (#parcours, #competences…) : on y va sans la cinématique de départ */
+ const HS={parcours:'parcours',competences:'comp',projets:'projets',services:'services',contact:'contact'},HR=Object.fromEntries(Object.entries(HS).map(([k,v])=>[v,k]));
+ window.ltHash=()=>HR[window.__act]?'#'+HR[window.__act]:'';
+ const go=snd=>{audio(snd);started=true;document.body.classList.add('go');const S=SECS.find(x=>x.id===HS[location.hash.slice(1)]);if(S){cine=-1;setTimeout(()=>window.__to(S.a+.006),30)}else if(!RM)cine=0;$('#start').classList.add('off')};
  goB.onclick=()=>go(true);muteB.onclick=()=>go(false)}
 const MODELS={};
 /* shader warm-up: compile every program and upload every texture during loading, so the launch does not stall */
