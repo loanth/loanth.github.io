@@ -48,7 +48,7 @@ function row(cls,tuSeed,notes,extra){const k=nextKm(),r=el('div',{class:'rw rv '
 /* ---------- construction ---------- */
 const m=el('div',{id:'m'});
 const hero=el('header',{class:'mh'},
- el('img',{...(WIDE?{src:'assets/m/hero-w.webp'}:{src:'assets/m/hero.webp',srcset:'assets/m/hero-600.webp 600w, assets/m/hero.webp 900w',sizes:'100vw'}),alt:'Ma moto, une Suzuki GSX-8S noire, sur une route de montagne au coucher du soleil',fetchpriority:'high',decoding:'async'}),
+ el('img',{...(WIDE?{src:'assets/m/hero-w.webp',srcset:'assets/m/hero-w1600.webp 1600w, assets/m/hero-w.webp 2400w',sizes:'100vw'}:{src:'assets/m/hero.webp',srcset:'assets/m/hero-600.webp 600w, assets/m/hero.webp 900w',sizes:'100vw'}),alt:'Ma moto, une Suzuki GSX-8S noire, sur une route de montagne au coucher du soleil',fetchpriority:'high',decoding:'async'}),
  el('div',{class:'hx'},
   el('h1',{},el('span',{text:'Loan'}),el('span',{text:'Thomas'})),
   el('p',{class:'lead',text:D.lead}),
@@ -191,7 +191,7 @@ function tick(){const y=scrollY,t=performance.now(),dt=Math.max(16,t-lastT),vh=i
  spdE.textContent=sSpd.textContent=Math.round(spd)+' km/h';barE.style.transform=`scaleX(${(km/TOT).toFixed(4)})`;
  let cur=0;SECTIONS.forEach((S,i)=>{if(S.el.getBoundingClientRect().top<line)cur=i});const isFin=fb.top<line;const lab=isFin?'Arrivée':SECTIONS[cur].title;if(lab!==shown){shown=lab;secE.textContent=lab;sLinks.forEach(a=>a.classList.toggle('cur',a.dataset.t===lab))}
  tm.classList.toggle('on',y>vh*.6);
- if(!RM&&y<vh*1.2)img.style.transform=`translate3d(0,${(y*.35).toFixed(1)}px,0) scale(${(1+y/vh*.12).toFixed(4)})`;
+ if(!RM&&y<vh*1.2)img.style.transform=`translate3d(0,${(y*.35).toFixed(1)}px,0) scale(${(1+y/vh*(WIDE?.04:.12)).toFixed(4)})`;
  requestAnimationFrame(tick)}
 requestAnimationFrame(tick);
 

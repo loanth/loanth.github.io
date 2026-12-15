@@ -19,7 +19,7 @@
 (function(){var q=location.search,h=document.documentElement,M=null;try{M=sessionStorage.getItem('lt-mode')||(sessionStorage.getItem('lt-full')?'3d':null)}catch(e){}
 if(!M){if(/[?&]full\b/.test(q))M='3d';else if(/[?&](m|lite)\b/.test(q))M='rb';else if(matchMedia('(pointer:coarse)').matches&&Math.min(screen.width,screen.height)<600)M='rb'}
 window.ltMode=function(m){var ok=false;try{sessionStorage.setItem('lt-mode',m);ok=true}catch(e){}if(ok&&!/[?&](full|m|lite)\b/.test(location.search))location.reload();else location.href=location.pathname+(m==='rb'?'?m':'?full')};
-if(M==='rb'){h.classList.add('m');var l=document.createElement('link');l.rel='preload';l.as='image';var w=innerWidth>innerHeight&&innerWidth>900;l.href=w?'assets/m/hero-w.webp':'assets/m/hero.webp';if(!w){l.setAttribute('imagesrcset','assets/m/hero-600.webp 600w, assets/m/hero.webp 900w');l.setAttribute('imagesizes','100vw')}document.head.appendChild(l)}})();</script>
+if(M==='rb'){h.classList.add('m');var l=document.createElement('link');l.rel='preload';l.as='image';var w=innerWidth>innerHeight&&innerWidth>900;l.href=w?'assets/m/hero-w.webp':'assets/m/hero.webp';l.setAttribute('imagesrcset',w?'assets/m/hero-w1600.webp 1600w, assets/m/hero-w.webp 2400w':'assets/m/hero-600.webp 600w, assets/m/hero.webp 900w');l.setAttribute('imagesizes','100vw');document.head.appendChild(l)}})();</script>
 <link rel="stylesheet" href="mobile.css">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Saira+Condensed:wght@600;800&family=Saira:wght@400;500;600&display=swap" rel="stylesheet">
