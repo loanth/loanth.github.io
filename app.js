@@ -2482,7 +2482,7 @@ window.__prefPR=prefPR;
 async function loadPR(j){const k=PRJ[j].k,ims=await prefPR(j);
  const sh=ims.filter(Boolean).map(({im,c})=>{const t=new T.Texture(im);t.colorSpace=T.SRGBColorSpace;t.anisotropy=ANI;t.needsUpdate=true;return{t,c}});
  let ex=[];try{ex=PMOD[k].screens?PMOD[k].screens({T,tex}):[]}catch(e){console.error(e)}return{mod:PMOD[k],shots:sh.filter(Boolean).concat(ex)}}
-async function enterPR(j){if(prBusy||j<0)return;prBusy=true;if(!PRD.on){PRD.j0=(j+PROJ.length)%PROJ.length;PRD.fb=[FOGU.fogSunD.value.clone(),FOGU.fogSunC.value.clone(),FOGU.fogHg.value.clone()]}j=(j+PROJ.length)%PROJ.length;fadeE.classList.add('on');document.body.classList.add('pr-load');
+async function enterPR(j){if(prBusy||j<0)return;prBusy=true;VOF=VOFa=0;cam.clearViewOffset();if(!PRD.on){PRD.j0=(j+PROJ.length)%PROJ.length;PRD.fb=[FOGU.fogSunD.value.clone(),FOGU.fogSunC.value.clone(),FOGU.fogHg.value.clone()]}j=(j+PROJ.length)%PROJ.length;fadeE.classList.add('on');document.body.classList.add('pr-load');
  const [d]=await Promise.all([loadPR(j),slp(380)]);
  if(PRD.on){PRS.remove(bike);const P=PRS;PRS=null;prDispose(P)}else S.remove(bike);
  PRD.mod=d.mod;PRD.shots=d.shots;PRD.on=true;PRD.j=j;PRD.u=0;PRD.v=12;PRD.man=0;PRD.lane=1.6;PRD.near=-1;PRD.capOn=false;PRD.capI=-1;capE.classList.remove('on');PRD.intro=RM?1:0;PRS=buildPR(j);PRS.add(bike);prWarm=true;{const r0=R.getRenderTarget();R.setRenderTarget(rtM);let pc=null;try{pc=R.compileAsync(PRS,cam)}catch(e){}R.setRenderTarget(r0);if(pc)await Promise.race([pc,slp(3000)]);warm(PRS,cam)}prWarm=false;document.body.classList.add('pr-on');document.body.classList.remove('pr-load');document.documentElement.classList.add('pr-lock');
@@ -2553,7 +2553,7 @@ R.domElement.addEventListener('webglcontextlost',e=>{e.preventDefault();R.domEle
  b('Recharger en qualité basse',()=>{try{localStorage.setItem('lt-q','0')}catch(_){}location.reload()},true);b('Version roadbook',()=>window.ltMode&&window.ltMode('rb'));
  document.body.appendChild(d);setTimeout(()=>{const f=d.querySelector('button');f&&f.focus()},50)},false);
 /* au repos (aucune action depuis 6 s, moto arrêtée) : une image sur deux, la machine respire */
-let LACT=performance.now(),FSK=0;for(const ev of['scroll','pointermove','pointerdown','keydown','wheel','touchstart'])addEventListener(ev,()=>{LACT=performance.now()},{passive:true});
+let LACT=performance.now(),FSK=0;let PNL=0,VOF=0,VOFa=0;for(const ev of['scroll','pointermove','pointerdown','keydown','wheel','touchstart'])addEventListener(ev,()=>{LACT=performance.now()},{passive:true});
 function frame(now){requestAnimationFrame(frame);if(document.documentElement.classList.contains('lite-on')){last=now;return}const idl=started&&cine<0&&!PRD.on&&now-LACT>6000&&Math.abs(vel)<.5;if(idl&&(FSK^=1))return;const rdt=Math.min(.5,(now-last)/1000),dt=Math.min(.05,rdt);last=now;const t=now/1000;if(started&&!idl)adapt(rdt);if(PRD.on){if(!prWarm)prFrame(dt,rdt,t);return}for(const f of ONF)try{f(dt,t)}catch(e){console.error(e);ONF.splice(ONF.indexOf(f),1)}
  const mh=root.scrollHeight-innerHeight;
  if(keys.u)scrollBy(0,dt*innerHeight*1.5);if(keys.d)scrollBy(0,-dt*innerHeight*1.8);
@@ -2597,6 +2597,8 @@ function frame(now){requestAnimationFrame(frame);if(document.documentElement.cla
  if(window.__cine!=null){cine=window.__cine;if(!window.__hold)window.__cine=null}
  
  const fov=window.__side!=null?38:VIEW===1?(cam.aspect<1?40:24):VIEW===2?(cam.aspect<1?90:78)+sf*6:(cam.aspect<1?70:50)+sf*10;if(Math.abs(cam.fov-fov)>.05){cam.fov+=(fov-cam.fov)*Math.min(1,dt*3);cam.updateProjectionMatrix()}
+ {/* panneau ouvert à gauche : on décale l'image pour garder la moto au centre de la zone libre */const W=innerWidth,H=innerHeight,pr=Math.max(W*.04,16)+Math.min(470,W-32),tg=W>=760&&PNL&&VIEW!==2&&finK<.05&&window.__side==null?Math.min(pr/2,W*.22):0;
+  VOF+=(tg-VOF)*Math.min(1,dt*(RM?60:2.2));const v=Math.round(VOF*2)/2;if(v!==VOFa){VOFa=v;if(v<.5)cam.clearViewOffset();else cam.setViewOffset(W,H,-v,0,W,H)}}
  vT=Math.min(1,vT+rdt*1.4);const vk=vT*vT*(3-2*vT);ub.visible=VIEW!==2;
  if(VIEW===1&&window.__side==null){const D=lerp(cam.aspect<1?15:18,cam.aspect<1?34:30,finK);v2.copy(bike.position).addScaledVector(UP,1.8).addScaledVector(tan,cam.aspect<1?.6:2.2);
   if(finK>.001){v1.copy(PE).addScaledVector(TE,(cam.aspect<1?0:7.5)-1).addScaledVector(UP,5.5);v1.y=PC.y+5.5;v2.lerp(v1,finK)}v1.copy(v2).addScaledVector(side,-D).addScaledVector(UP,2.8*D/18*(1-finK)+4.6*finK);
@@ -2654,7 +2656,7 @@ function frame(now){requestAnimationFrame(frame);if(document.documentElement.cla
  smx+=(mx-smx)*Math.min(1,dt*3);smy+=(my-smy)*Math.min(1,dt*3);root.style.setProperty('--mx',(-smx*14).toFixed(1)+'px');root.style.setProperty('--my',(-smy*10).toFixed(1)+'px');
  const uf=s/L;let act=null;for(const sc of SECS){const on=uf>=sc.a&&uf<sc.b;panels[sc.id].classList.toggle('on',on&&started&&!(cine>=0&&cine<3.6));if(!on)panels[sc.id].classList.remove('open');if(on)act=sc.id}
  let j=-1;for(let k=0;k<PF.length;k++)if(uf>PF[k]-.0285&&uf<PF[k]+.0085){j=k;break}if(!started)j=-1;if(j!==curPj)setPj(j);
- if(j>=0)act='projets';navB.forEach(b=>b.classList.toggle('on',b.dataset.id===act));window.__act=act;
+ if(j>=0)act='projets';navB.forEach(b=>b.classList.toggle('on',b.dataset.id===act));window.__act=act;PNL=started&&(act||j>=0)&&!(cine>=0&&cine<3.6)?1:0;
  const kmh=Math.min(299,Math.round(spd*1.15));kmhE.textContent=kmh;garc.setAttribute('stroke-dasharray',(kmh/299*100).toFixed(1)+' 100');ndl.setAttribute('transform',`rotate(${-120+kmh/299*240} 95 85)`);
  gearE.textContent=kmh<2?'N':Math.min(6,1+Math.floor(kmh/48));if(t-dashL>.1){dashL=t;drawDash(kmh,gearE.textContent,Math.max(kmh<2?.08:((kmh%48)/48)*.8+.2,burn*(.6+.38*Math.abs(Math.sin(t*3.7)))),brk>.3)}odoE.textContent=((s-S0)/1000*4).toFixed(2).replace('.',',')+' km';
  MM(t,uf,hd);mdone.setAttribute('stroke-dasharray',(Math.max(0,(s-S0)/(S1-S0))*100).toFixed(2)+' 100');
