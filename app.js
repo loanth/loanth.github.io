@@ -39,9 +39,17 @@ for(const c of document.querySelectorAll('.chips'))c.innerHTML=c.dataset.c.split
 /* ---------- renderer ---------- */
 const cv=$('#c');
 const R=window.__R=new T.WebGLRenderer({canvas:cv,antialias:false,powerPreference:'high-performance'});R.useLegacyLights=true;
-const MOB=matchMedia('(pointer:coarse)').matches||Math.min(innerWidth,innerHeight)<700;const DPR=Math.min(devicePixelRatio,MOB?1.25:1.6);R.setPixelRatio(DPR);R.setSize(innerWidth,innerHeight);
-const HF=(R.capabilities.isWebGL2&&(R.extensions.has('EXT_color_buffer_float')||R.extensions.has('EXT_color_buffer_half_float')))||R.extensions.has('EXT_color_buffer_half_float')?T.HalfFloatType:T.UnsignedByteType;R.shadowMap.enabled=true;R.shadowMap.type=T.PCFSoftShadowMap;R.toneMapping=T.NoToneMapping;
-const S=new T.Scene();S.fog=new T.FogExp2(0xa9b6c4,.00085);
+const MOBUI=matchMedia('(pointer:coarse)').matches||Math.min(innerWidth,innerHeight)<700;
+/* niveau de qualité : 2 haute, 1 moyenne, 0 basse. Choix manuel (localStorage lt-q) ou détection : carte graphique, cœurs, mémoire */
+const QL=window.__QL=(()=>{let o=null;try{o=localStorage.getItem('lt-q')}catch(e){}if(o==='0'||o==='1'||o==='2')return +o;
+ let g='';try{const x=R.getContext(),d=x.getExtension('WEBGL_debug_renderer_info');g=String(d?x.getParameter(d.UNMASKED_RENDERER_WEBGL):x.getParameter(x.RENDERER))}catch(e){}window.__GPU=g;
+ const c=navigator.hardwareConcurrency||4,m=navigator.deviceMemory||8;
+ if(/swiftshader|llvmpipe|software|basic render|mali|adreno|powervr|gma|intel.*\b(hd|uhd) graphics/i.test(g)||c<=2||m<=2)return 0;
+ if(/intel|iris|radeon(\(tm\))? graphics|vega \d\b|geforce (mx|gt )|mx\d{3}/i.test(g)||c<=4||m<=4||MOBUI)return 1;return 2})();
+const QAUTO=(()=>{try{return !localStorage.getItem('lt-q')}catch(e){return true}})();
+const MOB=MOBUI||QL===0;const DPR0=Math.min(devicePixelRatio,QL===2?1.6:QL===1?1.25:1);let DPR=DPR0;R.setPixelRatio(DPR);R.setSize(innerWidth,innerHeight);
+const HF=(R.capabilities.isWebGL2&&(R.extensions.has('EXT_color_buffer_float')||R.extensions.has('EXT_color_buffer_half_float')))||R.extensions.has('EXT_color_buffer_half_float')?T.HalfFloatType:T.UnsignedByteType;R.shadowMap.enabled=QL>0;R.shadowMap.type=QL===2?T.PCFSoftShadowMap:T.PCFShadowMap;R.toneMapping=T.NoToneMapping;
+const S=window.__S=new T.Scene();S.fog=new T.FogExp2(0xa9b6c4,.00085);
 /* aerial perspective: exponential height fog + sun in-scattering (main scene only; project rides keep linear Fog) */
 const FOGU={fogSunD:{value:new T.Vector3(0,1,0)},fogSunC:{value:new T.Color(0,0,0)},fogHg:{value:new T.Vector3(.0032,0,110)}};
 {const SC=T.ShaderChunk;
@@ -104,7 +112,7 @@ const grM=new T.ShaderMaterial({uniforms:{t:{value:null},sp:{value:new T.Vector2
  fragmentShader:'uniform sampler2D t;uniform vec2 sp;varying vec2 vUv;void main(){vec2 d=(vUv-sp)/36.;vec2 uv=vUv;float w=1.;vec3 c=vec3(0.);for(int i=0;i<36;i++){c+=texture2D(t,uv).rgb*w;w*=.95;uv-=d;}gl_FragColor=vec4(c/36.,1.);}'});
 let rtM,rtA,rtB,rtC,rtD;
 function makeRT(){const w=Math.floor(innerWidth*DPR),h=Math.floor(innerHeight*DPR);[rtM,rtA,rtB,rtC,rtD].forEach(r=>r&&r.dispose());
- rtM=new T.WebGLRenderTarget(w,h,{type:HF,samples:R.capabilities.isWebGL2&&!MOB?4:0});
+ rtM=new T.WebGLRenderTarget(w,h,{type:HF,samples:R.capabilities.isWebGL2&&!MOB?(QL===2?4:2):0});
  const o={type:HF,depthBuffer:false};rtA=new T.WebGLRenderTarget(w>>1,h>>1,o);rtB=new T.WebGLRenderTarget(w>>1,h>>1,o);rtC=new T.WebGLRenderTarget(w>>3,h>>3,o);rtD=new T.WebGLRenderTarget(w>>3,h>>3,o);
  finM.uniforms.res.value.set(w,h)}
 makeRT();
@@ -114,7 +122,7 @@ const RI=window.__ri={c:0,t:0};function render(){if(VIEW===2&&!PRS){R.setRenderT
  blurM.uniforms.d.value.set(1/rtA.width,0);pass(blurM,rtA.texture,rtB);blurM.uniforms.d.value.set(0,1/rtA.height);pass(blurM,rtB.texture,rtA);
  blurM.uniforms.d.value.set(1/rtC.width,0);pass(blurM,rtA.texture,rtC);blurM.uniforms.d.value.set(0,1/rtC.height);pass(blurM,rtC.texture,rtD);
  blurM.uniforms.d.value.set(2/rtC.width,0);pass(blurM,rtD.texture,rtC);blurM.uniforms.d.value.set(0,2/rtC.height);pass(blurM,rtC.texture,rtD);
- pass(grM,rtA.texture,rtB);finM.uniforms.gr.value=rtB.texture;
+ if(finM.uniforms.grK.value>.005){const gt=QL===2?rtB:rtC;pass(grM,rtA.texture,gt);finM.uniforms.gr.value=gt.texture}else finM.uniforms.gr.value=rtD.texture;
  finM.uniforms.b1.value=rtA.texture;finM.uniforms.b2.value=rtD.texture;pass(finM,rtM.texture,null)}
 
 /* ---------- road & world (photo textures) ---------- */
@@ -271,11 +279,13 @@ float rWt(){float a=(vRu-.25)/.075,b=(vRu-.75)/.075;return exp(-a*a)+exp(-b*b);}
   for(let iz=0;iz<GHt;iz++)for(let ix=0;ix<GW;ix++){const k=(iz*GW+ix)*4;dat[k]=hAt(gx0+ix*cx,gz0+iz*cz)}
   const ht=new T.DataTexture(dat,GW,GHt,T.RGBAFormat,T.FloatType);ht.minFilter=ht.magFilter=T.NearestFilter;ht.needsUpdate=true;
   Object.assign(GF,{uHT:{value:ht},uO:{value:new T.Vector2(gx0,gz0)},uCs:{value:new T.Vector2(cx,cz)},uSz:{value:new T.Vector2(GW,GHt)}})}
- const field=(list,total,s0,s1,amp,dmin)=>{list=list.filter(o=>o.geometry.attributes.position.count<1100);if(!list.length)return;const cnt=Math.round(total/list.length);
+ const field=(list,total,s0,s1,amp,dmin)=>{list=list.filter(o=>o.geometry.attributes.position.count<1100);if(!list.length)return;
+  // densité selon la qualité ; en dessous de « haute », seules les touffes les plus légères
+  if(QL<2){const lt=list.filter(o=>o.geometry.attributes.position.count<520);if(lt.length)list=lt}const cnt=Math.round(total*(MOB?(QL===0?.6:1):QL===1?.3:.6)/list.length);
   list.forEach(o=>{const g=new T.InstancedBufferGeometry();g.index=o.geometry.index;for(const a of['position','normal','uv'])g.setAttribute(a,o.geometry.attributes[a]);g.instanceCount=cnt;
    o.geometry.computeBoundingBox();const H=Math.max(.05,o.geometry.boundingBox.max.y);
    const a=new Float32Array(cnt*4);for(let j=0;j<cnt;j++)a.set([(rnd()-.5)*GT,(rnd()-.5)*GT,rnd()*6.283,s0+rnd()*(s1-s0)],j*4);g.setAttribute('ofs',new T.InstancedBufferAttribute(a,4));
-   const mt=o.material.clone();prep(mt);mt.normalMap=null;mt.alphaTest=.38;mt.alphaToCoverage=!MOB;mt.color.setRGB(1.4,1.45,1.1);mt.onBeforeCompile=sh=>{Object.assign(sh.uniforms,GF);sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nvarying float vGy,vGh;').replace('#include <normal_fragment_begin>','float faceDirection=1.0;vec3 normal=normalize(vNormal);vec3 nonPerturbedNormal=normal;').replace('#include <color_fragment>','#include <color_fragment>\ndiffuseColor.rgb*=mix(.38,1.,smoothstep(0.,.4,vGy))*mix(vec3(.82,.98,.78),vec3(1.25,1.08,.7),vGh);');
+   const mt=o.material.clone();prep(mt);mt.normalMap=null;mt.alphaTest=.38;mt.alphaToCoverage=!MOB&&QL===2;mt.color.setRGB(1.4,1.45,1.1);mt.onBeforeCompile=sh=>{Object.assign(sh.uniforms,GF);sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nvarying float vGy,vGh;').replace('#include <normal_fragment_begin>','float faceDirection=1.0;vec3 normal=normalize(vNormal);vec3 nonPerturbedNormal=normal;').replace('#include <color_fragment>','#include <color_fragment>\ndiffuseColor.rgb*=mix(.38,1.,smoothstep(0.,.4,vGy))*mix(vec3(.82,.98,.78),vec3(1.25,1.08,.7),vGh);');
     sh.vertexShader=sh.vertexShader.replace('#include <common>',`#include <common>
 attribute vec4 ofs;varying float vGy,vGh;uniform vec2 uC,uO,uCs,uSz;uniform sampler2D uHT;uniform float uW;
 vec2 hs(vec2 w){vec2 g=(w-uO)/uCs,i=floor(g),f=g-i,t=(i+.5)/uSz,d=1./uSz;vec2 a=texture2D(uHT,t).rg,b=texture2D(uHT,t+vec2(d.x,0.)).rg,c=texture2D(uHT,t+vec2(0.,d.y)).rg,e=texture2D(uHT,t+d).rg;return mix(mix(a,b,f.x),mix(c,e,f.x),f.y);}`)
@@ -289,7 +299,7 @@ vec2 hs(vec2 w){vec2 g=(w-uO)/uCs,i=floor(g),f=g-i,t=(i+.5)/uSz,d=1./uSz;vec2 a=
    mt.customProgramCacheKey=()=>'gf'+H+amp+dmin;
    const fm=new T.Mesh(g,mt);fm.frustumCulled=false;fm.receiveShadow=true;S.add(fm);window.__fm=fm})};
  field(meshesOf(MODELS.grass,/small_a|small_b|tall_a|tall_b|tall_c|mid_b/),MOB?3000:8500,4,6.5,.06,W+1.7);
- field(meshesOf(MODELS.grass2),MOB?2000:6000,4,6,.05,W+1.8);
+ field(meshesOf(MODELS.grass2),(MOB?2000:6000)*(QL===2?.6:.35),4,6,.05,W+1.8);
  field(meshesOf(MODELS.flower),MOB?350:1100,2.6,3.6,.04,W+2.2);
  // far grass: photo clump cards (from the same scan) extend the meadow to the horizon around the camera
  if(TX.gcard){const G2=MOB?110:170,cnt=MOB?9000:24000,qa=[];for(const r of[0,PI/2]){const q=new T.PlaneGeometry(1,.36);q.translate(0,.17,0);q.rotateY(r);qa.push(q)}
@@ -309,8 +319,8 @@ vec2 hs(vec2 w){vec2 g=(w-uO)/uCs,i=floor(g),f=g-i,t=(i+.5)/uSz,d=1./uSz;vec2 a=
  vec3 transformed=position*kk;transformed.xz=rot2*transformed.xz;float ph=uW*1.7+wq.x*.06+wq.y*.045;transformed.x+=sin(ph)*.06*position.y*kk*2.;
  transformed+=vec3(wq.x,hd.x-.05,wq.y);`)};
   mt.customProgramCacheKey=()=>'gcard';const fm=new T.Mesh(g,mt);fm.frustumCulled=false;fm.receiveShadow=true;S.add(fm);window.__fm=fm}
- scatter(meshesOf(MODELS.fern),MOB?50:140,grove,1.5,2.5,{wind:.05,H:.45});
- scatter(meshesOf(MODELS.rocks),MOB?10:22,()=>place(W+3.2,45,1.4,W+2.8),.45,1.5,{shadow:true,dy:-.18});
+ scatter(meshesOf(MODELS.fern),Math.round((MOB?50:140)*(QL===2?1:.5)),grove,1.5,2.5,{wind:.05,H:.45});
+ scatter(meshesOf(MODELS.rocks),Math.round((MOB?10:22)*(QL===2?1:.6)),()=>place(W+3.2,45,1.4,W+2.8),.45,1.5,{shadow:QL===2,dy:-.18});
  // posts with reflectors
  const NP=Math.floor(N/9)*2,posts=new T.InstancedMesh(new T.BoxGeometry(.14,1,.14),new T.MeshStandardMaterial({color:0xf2efe8,roughness:.6}),NP);
  const reflM=new T.MeshStandardMaterial({color:0xff5a1f,emissive:0xff3b1f,emissiveIntensity:.4}),refl=new T.InstancedMesh(new T.BoxGeometry(.16,.2,.16),reflM,NP);emis.push([reflM,.4,3]);
@@ -348,12 +358,12 @@ const mkSky=(ex,maxV)=>new T.ShaderMaterial({uniforms:{d0:{value:null},d1:{value
 const skyMat=mkSky(1.35,10),envMat=mkSky(1,300);
 const sky=new T.Mesh(new T.SphereGeometry(4500,48,24),skyMat);sky.renderOrder=-1;sky.frustumCulled=false;S.add(sky);
 const pmrem=new T.PMREMGenerator(R),envS=new T.Scene();envS.add(new T.Mesh(new T.SphereGeometry(10,48,24),envMat));
-let envRT=null,envK=-1;function updEnv(u,force){const k=Math.round(u*40);if(k===envK&&!force)return;envK=k;const o=envRT;envRT=pmrem.fromScene(envS,0);S.environment=envRT.texture;if(o)o.dispose()}
+let envRT=null,envK=-1;function updEnv(u,force){const k=Math.round(u*(QL===2?40:QL===1?20:10));if(k===envK&&!force)return;envK=k;const o=envRT;envRT=pmrem.fromScene(envS,0);S.environment=envRT.texture;if(o)o.dispose()}
 const clouds=new T.Group();
 
 /* ---------- lights ---------- */
 const hemi=new T.HemisphereLight(0xcfe3ff,0x6b5a3a,.35);S.add(hemi);
-const sunL=new T.DirectionalLight(0xfff0d8,2.6);sunL.castShadow=true;sunL.shadow.mapSize.set(MOB?1024:2048,MOB?1024:2048);
+const sunL=new T.DirectionalLight(0xfff0d8,2.6);sunL.castShadow=true;sunL.shadow.mapSize.set(QL<2?1024:2048,QL<2?1024:2048);
 Object.assign(sunL.shadow.camera,{left:-24,right:24,top:24,bottom:-24,near:1,far:160});sunL.shadow.bias=-.0003;sunL.shadow.normalBias=.04;S.add(sunL,sunL.target);
 
 /* ---------- bike: GSX-8S-like naked, full black, built to real dimensions ---------- */
@@ -2264,7 +2274,9 @@ $('#again').onclick=()=>scrollTo({top:0,behavior:RM?'auto':'smooth'});
  h+='<div class="h">Sections</div>'+SECS.map(s=>it(s.id==='intro'?0:s.a+.006,s.n)).join('');
  h+='<div class="h">Études et entreprise</div>'+CAMPUS.map(b=>it(b.u-.015,b.t)).join('');
  h+='<div class="h">Projets</div>'+PROJ.map((p,j)=>it(PF[j]-.02,p[0])).join('');
+ const QN=['Basse','Moyenne','Haute'];h+='<div class="h">Qualité graphique</div><div class="qsel" role="group" aria-label="Qualité graphique">'+[['a','Auto ('+QN[QL].toLowerCase()+')'],['2','Haute'],['1','Moyenne'],['0','Basse']].map(([k,t])=>`<button type="button" data-q="${k}" aria-pressed="${QAUTO?k==='a':k===String(QL)}">${t}</button>`).join('')+'</div>';
  gl.innerHTML=h;const tog=o=>{gp.hidden=!o;gb.setAttribute('aria-expanded',o)};
+ gl.addEventListener('click',e=>{const q=e.target.closest('[data-q]');if(!q)return;e.stopPropagation();try{if(q.dataset.q==='a')localStorage.removeItem('lt-q');else localStorage.setItem('lt-q',q.dataset.q)}catch(_){}location.reload()},true);
  gb.onclick=()=>tog(gp.hidden);gl.onclick=e=>{const b=e.target.closest('button');if(!b)return;const f=+b.dataset.f;f?goF(f):scrollTo({top:0,behavior:RM?'auto':'smooth'});tog(false)};
  addEventListener('keydown',e=>{if(e.key==='Escape')tog(false)});addEventListener('pointerdown',e=>{if(!gp.hidden&&!e.target.closest('#goto,#goto-b'))tog(false)})}
 /* ---------- mini-carte ---------- */
@@ -2513,7 +2525,18 @@ function setPj(j){curPj=j;pj.classList.remove('on','open');if(j<0)return;setTime
  $('#pj-n').textContent=(j+1)+' sur '+PROJ.length;$('#pj-t').textContent=p[0];$('#pj-d').textContent=p[1];$('#pj-s').textContent=p[2];
  const ib=$('#pj-ib'),im=$('#pj-i'),k=PRJ[j].k;ib.hidden=true;const show=()=>{const f=PMAN&&PMAN[k]&&PMAN[k][0];if(f&&curPj===j){im.src='assets/proj/'+f[0];im.alt=PROJ[j][0]+' : '+f[1];ib.hidden=false}};if(PMAN)show();else if(!MOB)fetch('assets/proj/manifest.json').then(r=>r.json()).then(m=>{PMAN=PMAN||m;show()}).catch(()=>{});
  void pj.offsetWidth;pj.classList.add('on')}
-function frame(now){requestAnimationFrame(frame);if(document.documentElement.classList.contains('lite-on')){last=now;return}const rdt=Math.min(.5,(now-last)/1000),dt=Math.min(.05,rdt);last=now;const t=now/1000;if(PRD.on){if(!prWarm)prFrame(dt,rdt,t);return}for(const f of ONF)try{f(dt,t)}catch(e){console.error(e);ONF.splice(ONF.indexOf(f),1)}
+/* résolution adaptative : baisse si les images/s chutent, remonte quand ça va mieux ; au pire, propose la qualité basse ou le roadbook */
+const AD={ema:1/60,t:0,ok:0,bad:0,asked:false,hold:3};window.__AD=AD;
+function setDPR(d){d=Math.round(d*100)/100;if(Math.abs(d-DPR)<.01)return;DPR=d;R.setPixelRatio(DPR);R.setSize(innerWidth,innerHeight);makeRT()}
+function adapt(rdt){if(document.hidden||prWarm||rdt>.5)return;AD.ema+=(rdt-AD.ema)*.06;AD.hold-=rdt;AD.t+=rdt;if(AD.hold>0||AD.t<1.2)return;AD.t=0;const fps=1/AD.ema,lo=DPR0*(QL===0?.6:.55);
+ if(fps<42&&DPR>lo+.01){setDPR(Math.max(lo,DPR*.84));AD.hold=1.5;AD.ok=0}else if(fps>57){if(++AD.ok>=3&&DPR<DPR0){setDPR(Math.min(DPR0,DPR*1.1));AD.ok=0;AD.hold=2}}else AD.ok=0;
+ if(fps<24&&DPR<=lo+.01){if(++AD.bad>=3&&!AD.asked){AD.asked=true;slowAsk()}}else AD.bad=0}
+function slowAsk(){const d=document.createElement('div');d.className='slow';d.setAttribute('role','alertdialog');d.setAttribute('aria-label','Affichage lent');
+ d.innerHTML='<p><b>Ton ordinateur a du mal avec la 3D.</b> Tu peux passer en qualité basse ou lire la version roadbook.</p><div class="row"></div>';const row=d.querySelector('.row');
+ const b=(t,f,c)=>{const e=document.createElement('button');e.type='button';e.className='btn'+(c?' go':'');e.textContent=t;e.onclick=f;row.appendChild(e)};
+ if(QL>0)b('Qualité basse',()=>{try{localStorage.setItem('lt-q','0')}catch(e){}location.reload()},true);b('Version roadbook',()=>window.ltMode&&window.ltMode('rb'),QL===0);b('Continuer',()=>d.remove());
+ document.body.appendChild(d);setTimeout(()=>{const f=d.querySelector('button');f&&f.focus()},50)}
+function frame(now){requestAnimationFrame(frame);if(document.documentElement.classList.contains('lite-on')){last=now;return}const rdt=Math.min(.5,(now-last)/1000),dt=Math.min(.05,rdt);last=now;const t=now/1000;if(started)adapt(rdt);if(PRD.on){if(!prWarm)prFrame(dt,rdt,t);return}for(const f of ONF)try{f(dt,t)}catch(e){console.error(e);ONF.splice(ONF.indexOf(f),1)}
  const mh=root.scrollHeight-innerHeight;
  if(keys.u)scrollBy(0,dt*innerHeight*1.5);if(keys.d)scrollBy(0,-dt*innerHeight*1.8);
  const tS=S0+(mh>0?scrollY/mh:0)*(S1-S0);
@@ -2650,7 +2673,7 @@ async function boot(){
  ['d0','d1','d2'].forEach((k,i)=>{skyMat.uniforms[k].value=r[7+i];envMat.uniforms[k].value=r[10+i]});envMat.uniforms.rg.value=1;
  prog(88);await new Promise(res=>setTimeout(res,30));
  build();gates();startGate();billboards();tunnel();campus();balloons();pitlane();finale(r[21]?new Font(r[21]):null);eggBuild();radBuild();deco();warm();prog(100);
- import('./interact.js').then(m=>m.default({T,S,R,cam,PI,V,UP,W,SP,SD,TG,N,L,at,tex,emis,graph,BAL,PIT,PICK,ACT,ONF,FACE2D,PROJ,PF,enterPR,goF,toast,RM,MOB,$,state:()=>({s,u:s/L,started,view:VIEW,pr:PRD.on,bike:bike.position,lane})})).then(()=>warm()).catch(e=>console.warn('interact',e));
+ import('./interact.js').then(m=>m.default({T,S,R,cam,PI,V,UP,W,SP,SD,TG,N,L,at,tex,emis,graph,BAL,PIT,PICK,ACT,ONF,FACE2D,PROJ,PF,enterPR,goF,toast,RM,MOB:MOBUI,$,state:()=>({s,u:s/L,started,view:VIEW,pr:PRD.on,bike:bike.position,lane})})).then(()=>warm()).catch(e=>console.warn('interact',e));
  day(0);updEnv(0,true);cam.position.copy(SP[0]).add(V(-3,1.2,-5));camLook.copy(SP[0]);
  scrollTo(0,0);requestAnimationFrame(frame);
  goB.disabled=muteB.disabled=false;goB.textContent='Démarrer le moteur';goB.focus();
