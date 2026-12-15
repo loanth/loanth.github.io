@@ -1846,6 +1846,8 @@ function dzBag(){const L_=[];return{L:L_,add(g,m,c){g=g.index?g.toNonIndexed():g
 // box whose uv follow world metres (ut metres per texture repeat)
 function dzBox(w,h,d,ut,sg){sg=sg||1;const g=new T.BoxGeometry(w,h,d,1,sg,1),uv=g.attributes.uv,sc=[[d,h],[d,h],[w,d],[w,d],[w,h],[w,h]],cnt=[2*(sg+1),2*(sg+1),4,4,2*(sg+1),2*(sg+1)],ox=Math.random(),oy=Math.random();let i=0;
  for(let f=0;f<6;f++)for(let k=0;k<cnt[f];k++,i++)uv.setXY(i,uv.getX(i)*sc[f][0]/ut+ox,uv.getY(i)*sc[f][1]/ut+oy);return g}
+/* flou appliqué une seule fois (et raccordé en mosaïque) au lieu d'un filtre sur chaque tracé : bien plus rapide */
+function blurT(x,w,h,r){const t=document.createElement('canvas');t.width=w;t.height=h;t.getContext('2d').drawImage(x.canvas,0,0);x.filter=`blur(${r}px)`;for(const dx of[-w,0,w])for(const dy of[-h,0,h])x.drawImage(t,dx,dy);x.filter='none'}
 function dzNrm(w,h,draw,str){const c=document.createElement('canvas');c.width=w;c.height=h;const x=c.getContext('2d');draw(x,w,h);const d=x.getImageData(0,0,w,h).data,o=x.createImageData(w,h),H_=(i,j)=>d[(((j+h)%h)*w+((i+w)%w))*4]/255;
  for(let j=0;j<h;j++)for(let i=0;i<w;i++){const dx=(H_(i+1,j)-H_(i-1,j))*str,dy=(H_(i,j+1)-H_(i,j-1))*str,l=Math.hypot(dx,dy,1),k=(j*w+i)*4;o.data[k]=(-dx/l*.5+.5)*255;o.data[k+1]=(dy/l*.5+.5)*255;o.data[k+2]=(1/l*.5+.5)*255;o.data[k+3]=255}
  x.putImageData(o,0,0);const t=new T.CanvasTexture(c);t.anisotropy=ANI;t.wrapS=t.wrapT=T.RepeatWrapping;return t}
@@ -1915,7 +1917,7 @@ function deco(){
   const nh=Math.floor((GHW*2+3)/2.2),hg=new T.InstancedMesh(new T.CylinderGeometry(.04,.04,1,5).translate(0,.5,0),steel,nh*2);let k=0;const m=new T.Matrix4();
   for(const P of cab){const c0=P[0],c1=P[P.length-1],cv=new T.CatmullRomCurve3(P);for(let j=1;j<nh;j++){const f=j/nh,cp=cv.getPointAt(f),lo=c0.clone().lerp(c1,f);lo.y=ry+.05;const h=cp.y-lo.y;if(h<.3)continue;m.makeScale(1,h,1).setPosition(lo.x,lo.y,lo.z);hg.setMatrixAt(k++,m)}}hg.count=k;g.add(hg);
   // river in the gorge (two levels, normal-mapped flowing water with bank foam) and the waterfall between them
-  const rvN=dzNrm(256,256,(x,w,h)=>{x.fillStyle='#808080';x.fillRect(0,0,w,h);x.filter='blur(1.4px)';for(let i=0;i<340;i++){const px=Math.random()*w,py=Math.random()*h,v=Math.random()<.5?40+Math.random()*60|0:170+Math.random()*80|0,rw=2+Math.random()*7,rl=10+Math.random()*44;x.fillStyle=`rgb(${v},${v},${v})`;for(const dx of[-w,0,w])for(const dy of[-h,0,h]){x.beginPath();x.ellipse(px+dx,py+dy,rw,rl,0,0,7);x.fill()}}x.filter='none'},4.2);
+  const rvN=dzNrm(256,256,(x,w,h)=>{x.fillStyle='#808080';x.fillRect(0,0,w,h);for(let i=0;i<340;i++){const px=Math.random()*w,py=Math.random()*h,v=Math.random()<.5?40+Math.random()*60|0:170+Math.random()*80|0,rw=2+Math.random()*7,rl=10+Math.random()*44;x.fillStyle=`rgb(${v},${v},${v})`;for(const dx of[-w,0,w])for(const dy of[-h,0,h]){x.beginPath();x.ellipse(px+dx,py+dy,rw,rl,0,0,7);x.fill()}}blurT(x,w,h,1.4)},4.2);
   const fT=tex(256,256,(x,w,h)=>{x.fillStyle='#000';x.fillRect(0,0,w,h);for(const side of[0,1])for(let i=0;i<220;i++){const e=Math.pow(Math.random(),2.2)*.2,px=(side?1-e:e)*w,py=Math.random()*h;x.fillStyle=`rgba(255,255,255,${.12+Math.random()*.5})`;x.beginPath();x.ellipse(px,py,2+Math.random()*7,4+Math.random()*14,0,0,7);x.fill()}
    for(let i=0;i<150;i++){x.fillStyle=`rgba(255,255,255,${.05+Math.random()*.2})`;x.fillRect(Math.random()*w,Math.random()*h,1+Math.random()*2,8+Math.random()*34)}});fT.wrapS=fT.wrapT=T.RepeatWrapping;
   const rvM=new T.MeshStandardMaterial({color:0x1d4048,roughness:.07,metalness:.15,normalMap:rvN,normalScale:new T.Vector2(.8,.8),emissive:0xe8f4f4,emissiveMap:fT,emissiveIntensity:.22,envMapIntensity:.8});
@@ -1930,7 +1932,7 @@ function deco(){
   {const NM=MOB?40:90,mp=new Float32Array(NM*3),mg=new T.BufferGeometry();mg.setAttribute('position',new T.BufferAttribute(mp,3));const mo=new Float32Array(NM*4);for(let j=0;j<NM*4;j++)mo[j]=Math.random();
    const pts=new T.Points(mg,new T.PointsMaterial({map:puffT,color:0xf2f6f8,size:7.5,transparent:true,opacity:.3,depthWrite:false}));pts.frustumCulled=false;g.add(pts);DECO.mist={o:pts,mp,mo,n:NM,c:GBR.clone().addScaledVector(GS_,GFALL-8.4).setY(ry-33.5),A:GA_.clone(),S:GS_.clone()}}}
  /* --- lake: fresnel + ripple normals + shore foam, pontoon, reeds --- */
- {const geo=new T.CircleGeometry(LK.r+3.5,72),lkN=dzNrm(512,512,(x,w,h)=>{x.fillStyle='#808080';x.fillRect(0,0,w,h);x.filter='blur(1.2px)';for(let i=0;i<900;i++){const px=Math.random()*w,py=Math.random()*h,v=Math.random()<.5?60+Math.random()*50|0:150+Math.random()*80|0,rw=2+Math.random()*9;x.fillStyle=`rgb(${v},${v},${v})`;for(const dx of[-w,0,w])for(const dy of[-h,0,h]){x.beginPath();x.ellipse(px+dx,py+dy,rw,rw*(.35+Math.random()*.5),Math.random()*3,0,7);x.fill()}}x.filter='none'},3.2);let lake;
+ {const geo=new T.CircleGeometry(LK.r+3.5,72),lkN=dzNrm(512,512,(x,w,h)=>{x.fillStyle='#808080';x.fillRect(0,0,w,h);for(let i=0;i<900;i++){const px=Math.random()*w,py=Math.random()*h,v=Math.random()<.5?60+Math.random()*50|0:150+Math.random()*80|0,rw=2+Math.random()*9;x.fillStyle=`rgb(${v},${v},${v})`;for(const dx of[-w,0,w])for(const dy of[-h,0,h]){x.beginPath();x.ellipse(px+dx,py+dy,rw,rw*(.35+Math.random()*.5),Math.random()*3,0,7);x.fill()}}blurT(x,w,h,1.2)},3.2);let lake;
   if(!MOB&&Reflector){lake=new Reflector(geo,{textureWidth:Math.round(innerWidth*.4),textureHeight:Math.round(innerHeight*.4),clipBias:.003,shader:{
     uniforms:{color:{value:null},tDiffuse:{value:null},textureMatrix:{value:null},time:WU,deep:{value:new T.Color(0x0b2229)},nmap:{value:lkN},R:{value:LK.r},C:{value:new T.Vector2(LK.x,LK.z)}},
     vertexShader:'uniform mat4 textureMatrix;varying vec4 vUv;varying vec3 vW;void main(){vUv=textureMatrix*vec4(position,1.);vW=(modelMatrix*vec4(position,1.)).xyz;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
@@ -2673,7 +2675,7 @@ async function boot(){
  ['d0','d1','d2'].forEach((k,i)=>{skyMat.uniforms[k].value=r[7];envMat.uniforms[k].value=r[10]});envMat.uniforms.rg.value=1;
  setTimeout(()=>{[['d1','goegap_road'],['d2','dikhololo_night']].forEach(([k,n])=>{const L2=new T.TextureLoader();Promise.all([L2.loadAsync('assets/'+n+'_bg'+SFX),L2.loadAsync('assets/'+n+'_env.png')]).then(([b,e])=>{b.colorSpace=T.SRGBColorSpace;b.wrapS=T.RepeatWrapping;b.minFilter=T.LinearFilter;b.generateMipmaps=false;e.wrapS=T.RepeatWrapping;e.minFilter=e.magFilter=T.NearestFilter;e.generateMipmaps=false;try{R.initTexture(b);R.initTexture(e)}catch(_){}skyMat.uniforms[k].value=b;envMat.uniforms[k].value=e;envK=-1}).catch(()=>{})})},1200);
  prog(88);await new Promise(res=>setTimeout(res,30));
- build();gates();startGate();billboards();tunnel();campus();balloons();pitlane();finale(r[21]?new Font(r[21]):null);eggBuild();radBuild();deco();warm();prog(100);
+ build();gates();startGate();billboards();tunnel();campus();balloons();pitlane();finale(r[21]?new Font(r[21]):null);eggBuild();radBuild();deco();prog(92);await warmA();warm();prog(100);
  import('./interact.js').then(m=>m.default({T,S,R,cam,PI,V,UP,W,SP,SD,TG,N,L,at,tex,emis,graph,BAL,PIT,PICK,ACT,ONF,FACE2D,PROJ,PF,enterPR,goF,toast,RM,MOB:MOBUI,$,state:()=>({s,u:s/L,started,view:VIEW,pr:PRD.on,bike:bike.position,lane})})).then(()=>warm()).catch(e=>console.warn('interact',e));
  day(0);updEnv(0,true);cam.position.copy(SP[0]).add(V(-3,1.2,-5));camLook.copy(SP[0]);
  scrollTo(0,0);requestAnimationFrame(frame);
@@ -2689,6 +2691,10 @@ function warm(sc=S,c=cam){const hid=[],seen=new Set();sc.traverse(o=>{if(!o.visi
  sc.traverse(o=>{const ms=o.material?(Array.isArray(o.material)?o.material:[o.material]):[];for(const m of ms){for(const k in m)tx(m[k]);if(m.uniforms)for(const k in m.uniforms)tx(m.uniforms[k].value)}});
  hid.forEach(o=>o.visible=false)}
 window.__warm=warm;
+/* compilation parallèle (KHR_parallel_shader_compile) : le navigateur reste fluide pendant le chargement */
+async function warmA(sc=S,c=cam){const hid=[];sc.traverse(o=>{if(!o.visible){hid.push(o);o.visible=true}});
+ const rt=R.getRenderTarget();R.setRenderTarget(rtM);let p=null;try{p=R.compileAsync&&R.compileAsync(sc,c)}catch(e){}R.setRenderTarget(rt);hid.forEach(o=>o.visible=false);
+ if(p)try{await Promise.race([p,new Promise(r=>setTimeout(r,20000))])}catch(e){}}
 boot().catch(e=>{goB.textContent='Erreur de chargement 3D';const p=document.createElement('p');p.textContent=String(e&&e.message||e).slice(0,160);p.style.cssText='font-size:13px;opacity:.7';goB.parentNode.after(p);console.error(e)});
 }
 }

@@ -20,7 +20,7 @@
 (function(){var q=location.search,h=document.documentElement,M=null;try{M=sessionStorage.getItem('lt-mode')||(sessionStorage.getItem('lt-full')?'3d':null)}catch(e){}
 if(!M){if(/[?&]full\b/.test(q))M='3d';else if(/[?&](m|lite)\b/.test(q))M='rb';else if(matchMedia('(pointer:coarse)').matches&&Math.min(screen.width,screen.height)<600)M='rb'}
 window.ltMode=function(m){var ok=false;try{sessionStorage.setItem('lt-mode',m);ok=true}catch(e){}if(ok&&!/[?&](full|m|lite)\b/.test(location.search))location.reload();else location.href=location.pathname+(m==='rb'?'?m':'?full')};
-if(M==='rb'){h.classList.add('m');var l=document.createElement('link');l.rel='preload';l.as='image';var w=innerWidth>innerHeight&&innerWidth>900;l.href=w?'assets/m/hero-w.webp':'assets/m/hero.webp';l.setAttribute('imagesrcset',w?'assets/m/hero-w1600.webp 1600w, assets/m/hero-w.webp 2400w':'assets/m/hero-600.webp 600w, assets/m/hero.webp 900w');l.setAttribute('imagesizes','100vw');document.head.appendChild(l)}})();</script>
+if(M==='rb'){h.classList.add('m');var l=document.createElement('link');l.rel='preload';l.as='image';var w=innerWidth>innerHeight&&innerWidth>900;l.href=w?'assets/m/hero-w.webp':'assets/m/hero.webp';l.setAttribute('imagesrcset',w?'assets/m/hero-w1600.webp 1600w, assets/m/hero-w.webp 2400w':'assets/m/hero-600.webp 600w, assets/m/hero.webp 900w');l.setAttribute('imagesizes','100vw');document.head.appendChild(l)}else{var p=document.createElement('link');p.rel='preconnect';p.href='https://cdn.jsdelivr.net';p.crossOrigin='anonymous';document.head.appendChild(p)}})();</script>
 <link rel="stylesheet" href="mobile.css">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Saira+Condensed:wght@600;800&family=Saira:wght@400;500;600&display=swap" rel="stylesheet">
@@ -347,7 +347,7 @@ body.pr-on .panel,body.pr-on .map,body.pr-on #mm,body.pr-on .egg,body.pr-on #got
  <button type="button" class="lbn" id="lb-p" aria-label="Capture précédente">‹</button><button type="button" class="lbn" id="lb-nx" aria-label="Capture suivante">›</button><button type="button" id="lb-x" aria-label="Fermer">×</button>
 </div>
 <script src="lite.js"></script>
-<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.158.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.158.0/examples/jsm/"}}</script>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.158.0/build/three.module.min.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.158.0/examples/jsm/"}}</script>
 <script type="module">import(document.documentElement.classList.contains('m')?'./mobile.js':'./app.js')</script>
 </body>
 </html>
