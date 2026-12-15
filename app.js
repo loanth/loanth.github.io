@@ -2541,6 +2541,12 @@ function slowAsk(){const d=document.createElement('div');d.className='slow';d.se
  const b=(t,f,c)=>{const e=document.createElement('button');e.type='button';e.className='btn'+(c?' go':'');e.textContent=t;e.onclick=f;row.appendChild(e)};
  if(QL>0)b('Qualité basse',()=>{try{localStorage.setItem('lt-q','0')}catch(e){}location.reload()},true);b('Version roadbook',()=>window.ltMode&&window.ltMode('rb'),QL===0);b('Continuer',()=>d.remove());
  document.body.appendChild(d);setTimeout(()=>{const f=d.querySelector('button');f&&f.focus()},50)}
+/* contexte WebGL perdu (carte graphique saturée, pilote relancé) : proposer une sortie */
+R.domElement.addEventListener('webglcontextlost',e=>{e.preventDefault();R.domElement.style.background='#16171b';if(document.querySelector('.slow.lost'))return;document.querySelectorAll('.slow').forEach(x=>x.remove());const d=document.createElement('div');d.className='slow lost';d.setAttribute('role','alertdialog');d.setAttribute('aria-label','3D interrompue');
+ d.innerHTML='<p><b>La 3D s\u2019est arrêtée.</b> La carte graphique a lâché. Recharge en qualité basse ou lis la version roadbook.</p><div class="row"></div>';const row=d.querySelector('.row');
+ const b=(t,f,c)=>{const x=document.createElement('button');x.type='button';x.className='btn'+(c?' go':'');x.textContent=t;x.onclick=f;row.appendChild(x)};
+ b('Recharger en qualité basse',()=>{try{localStorage.setItem('lt-q','0')}catch(_){}location.reload()},true);b('Version roadbook',()=>window.ltMode&&window.ltMode('rb'));
+ document.body.appendChild(d);setTimeout(()=>{const f=d.querySelector('button');f&&f.focus()},50)},false);
 /* au repos (aucune action depuis 6 s, moto arrêtée) : une image sur deux, la machine respire */
 let LACT=performance.now(),FSK=0;for(const ev of['scroll','pointermove','pointerdown','keydown','wheel','touchstart'])addEventListener(ev,()=>{LACT=performance.now()},{passive:true});
 function frame(now){requestAnimationFrame(frame);if(document.documentElement.classList.contains('lite-on')){last=now;return}const idl=started&&cine<0&&!PRD.on&&now-LACT>6000&&Math.abs(vel)<.5;if(idl&&(FSK^=1))return;const rdt=Math.min(.5,(now-last)/1000),dt=Math.min(.05,rdt);last=now;const t=now/1000;if(started&&!idl)adapt(rdt);if(PRD.on){if(!prWarm)prFrame(dt,rdt,t);return}for(const f of ONF)try{f(dt,t)}catch(e){console.error(e);ONF.splice(ONF.indexOf(f),1)}
