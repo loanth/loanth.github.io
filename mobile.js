@@ -207,7 +207,11 @@ function tick(){const y=scrollY,t=performance.now(),dt=Math.max(16,t-lastT),vh=i
  const lab=isFin?'Arrivée':SECTIONS[cur].title;if(lab!==shown){shown=lab;secE.textContent=lab;sLinks.forEach(a=>a.classList.toggle('cur',a.dataset.t===lab))}
  tm.classList.toggle('on',y>vh*.6);
  if(!RM&&y<vh*1.2)img.style.transform=`translate3d(0,${(y*.35).toFixed(1)}px,0) scale(${(1+y/vh*(WIDE?.04:.12)).toFixed(4)})`;
- requestAnimationFrame(tick)}
+ if(y!==tkY||spd>=1.5){tkY=y;tkIdle=0}else tkIdle++;
+ if(tkIdle<20)requestAnimationFrame(tick);else tkOn=false}
+/* la boucle s'endort quand rien ne bouge (batterie) et repart au défilement */
+let tkOn=true,tkIdle=0,tkY=-1;const wake=()=>{tkIdle=0;if(!tkOn){tkOn=true;lastT=performance.now();requestAnimationFrame(tick)}};
+addEventListener('scroll',wake,{passive:true});addEventListener('resize',wake);
 requestAnimationFrame(tick);
 
 /* ---------- formulaire : mailto, comme sur la version 3D ---------- */
