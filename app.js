@@ -2666,7 +2666,13 @@ function frame(now){requestAnimationFrame(frame);if(document.documentElement.cla
 const goB=$('#go'),muteB=$('#mute');
 const SFX=MOB?'_m.webp':'.webp';const ESFX=QL<2?'_s.png':'.png';
 const opt=p=>p.catch(e=>{console.warn(e);return null});
-async function glb(GL,n){const j=await (await fetch('assets/'+n+'/'+n+'.json')).json();const b64=j.buffers[0].uri.split(',')[1];const bin=Uint8Array.from(atob(b64),c=>c.charCodeAt(0));delete j.buffers[0].uri;
+/* modèles allégés : sommets quantifiés (positions/UV en 16 bits, normales en 8 bits), remis en flottants ici */
+function unq(j){const q=Uint8Array.from(atob(j._qb),c=>c.charCodeAt(0)),bin=new Uint8Array(j.buffers[0].byteLength),qb=q.buffer;
+ for(const e of j._q){if(e.t==='raw'){bin.set(q.subarray(e.s,e.s+e.n),e.o);continue}const f=new Float32Array(bin.buffer,e.o,e.n/4),c=e.c,m=f.length/c;
+  if(e.t==='u16'){const u=new Uint16Array(qb,e.s,f.length);for(let i=0;i<m;i++)for(let k=0;k<c;k++)f[i*c+k]=e.mn[k]+u[i*c+k]/65535*e.r[k]}
+  else{const u=new Int8Array(qb,e.s,f.length);for(let i=0;i<m;i++){const x=u[i*3]/127,y=u[i*3+1]/127,z=u[i*3+2]/127,l=Math.hypot(x,y,z)||1;f[i*3]=x/l;f[i*3+1]=y/l;f[i*3+2]=z/l}}}
+ delete j._q;delete j._qb;return bin}
+async function glb(GL,n){const j=await (await fetch('assets/'+n+'/'+n+'.q.json')).json();const bin=unq(j);delete j.buffers[0].uri;
  const js=new TextEncoder().encode(JSON.stringify(j));const jl=(js.length+3)&~3,bl=(bin.length+3)&~3,buf=new ArrayBuffer(12+8+jl+8+bl),dv=new DataView(buf),u8=new Uint8Array(buf);
  dv.setUint32(0,0x46546C67,true);dv.setUint32(4,2,true);dv.setUint32(8,buf.byteLength,true);dv.setUint32(12,jl,true);dv.setUint32(16,0x4E4F534A,true);u8.fill(32,20,20+jl);u8.set(js,20);
  dv.setUint32(20+jl,bl,true);dv.setUint32(24+jl,0x004E4942,true);u8.set(bin,28+jl);return GL.parseAsync(buf,'assets/'+n+'/')}
