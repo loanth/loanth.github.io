@@ -74,8 +74,11 @@ const closeSec=()=>{const S=SECTIONS[SECTIONS.length-1];S.k1=KM;S.cp.append(el('
 const MAN=fetch('assets/proj/manifest.json').then(r=>r.json()).catch(()=>({}));
 {const s=section('projets','Projets',`${D.proj.length} réalisations, écrans à l’appui. Fais glisser les captures, touche pour agrandir.`);
  D.proj.forEach((p,i)=>{const gal=el('div',{class:'gal',role:'list','aria-label':'Captures de '+p.t});
+  const step=d=>()=>{const c=gal.querySelector('button');gal.scrollBy({left:d*((c?c.offsetWidth:400)+24),behavior:RM?'auto':'smooth'})};
+  const gw=el('div',{class:'gw'},gal,el('button',{class:'ga pv',type:'button','aria-label':'Captures précédentes',html:ICO.go,onclick:step(-1)}),el('button',{class:'ga nx',type:'button','aria-label':'Captures suivantes',html:ICO.go,onclick:step(1)}));
+  gal.addEventListener('keydown',e=>{if(e.key==='ArrowRight'){step(1)();e.preventDefault()}if(e.key==='ArrowLeft'){step(-1)();e.preventDefault()}});
   const acts=el('div',{class:'acts'},p.href?el('a',{href:p.href,target:'_blank',rel:'noopener',html:'Ouvrir le site '+ICO.ext,'aria-label':'Ouvrir le site '+p.t+' (nouvel onglet)'}):null);
-  const r=row('pj',50+i,[el('h3',{text:p.t}),el('p',{text:p.d}),el('p',{class:'tech',text:p.tech}),acts],gal);r.dataset.k=p.k;r._p=p;r._gal=gal;s.append(r)});closeSec()}
+  const r=row('pj',50+i,[el('h3',{text:p.t}),el('p',{text:p.d}),el('p',{class:'tech',text:p.tech}),acts],gw);r.dataset.k=p.k;r._p=p;r._gal=gal;s.append(r)});closeSec()}
 // services
 {const s=section('services','Services',D.svcLead);D.svc.forEach((v,i)=>s.append(row('sv',80+i,el('h3',{text:v}))));closeSec()}
 // arrivée
@@ -92,7 +95,14 @@ const form=el('form',{class:'mf',novalidate:true},
  el('div',{class:'mrow'},el('button',{class:'mbtn cvdl',type:'button',text:'Mon CV (PDF)'}),el('button',{class:'mbtn',type:'button',id:'mcp',text:'Copier l’e-mail'})));
 fin.append(form,el('p',{class:'mail'},'Ou écris directement à ',el('a',{href:'mailto:'+D.mail,text:D.mail}),'.'));rb.append(fin);
 rb.append(el('footer',{class:'mft'},el('p',{},'Ce portfolio existe aussi en 3D, à parcourir à moto. ',el('a',{href:fullURL(),class:'to3d',text:'Lancer la version 3D'}),' (plus à l’aise sur ordinateur).')));
-m.append(rb);
+// barre latérale (ordinateur) : la route, les étapes, le compteur
+const stops=SECTIONS.concat([{id:'contact',title:'Arrivée',k0:KM}]);
+const side=el('aside',{class:'rs','aria-label':'Progression'},
+ el('div',{class:'rso'},el('b',{text:'0,00'}),el('small',{text:'km'})),
+ el('div',{class:'rss',text:'0 km/h'}),
+ el('nav',{class:'rsn','aria-label':'Étapes'},el('div',{class:'rsl'},el('i')),...stops.map(S=>el('a',{href:'#'+S.id,'data-k':String(S.k0),'data-t':S.title},el('span',{text:S.title}),el('small',{text:'km '+kmFmt(S.k0)})))),
+ el('div',{class:'rsb'},el('button',{class:'mbtn p to3d',type:'button',text:'Passer en 3D'}),el('button',{class:'mbtn cvdl',type:'button',text:'Mon CV (PDF)'})));
+m.append(el('div',{class:'lay'},side,rb));
 
 // trip master
 const tm=el('div',{class:'tm'},
@@ -101,6 +111,7 @@ const tm=el('div',{class:'tm'},
  el('div',{class:'tb'},el('button',{class:'mn to3d',type:'button','aria-label':'Passer à la version 3D',title:'Version 3D',text:'3D'}),el('button',{class:'mn mnu',type:'button','aria-label':'Ouvrir le menu',html:ICO.menu})),
  el('div',{class:'bar'},el('i')));
 m.append(tm);
+const sOdo=$('.rso b',side),sSpd=$('.rss',side),sLine=$('.rsl i',side),sLinks=$$('.rsn a',side);
 const odoE=tm.querySelector('.odo span'),secE=tm.querySelector('.sec b'),spdE=tm.querySelector('.sec span'),barE=tm.querySelector('.bar i');
 
 // menu
@@ -176,9 +187,9 @@ function tick(){const y=scrollY,t=performance.now(),dt=Math.max(16,t-lastT),vh=i
  const line=vh*.55;let km=0;
  for(let i=0;i<ROWS.length;i++){const b=ROWS[i].getBoundingClientRect();if(b.top<line){const prev=i?KMS[i-1]:0;km=prev+(KMS[i]-prev)*Math.min(1,Math.max(0,(line-b.top)/Math.max(1,b.height)))}else break}
  const fb=fin.getBoundingClientRect();if(fb.top<line)km=TOT;
- const k=Math.round(km*100);if(k!==odoShown){odoShown=k;odoE.textContent=kmFmt(km)}
- spdE.textContent=Math.round(spd)+' km/h';barE.style.transform=`scaleX(${(km/TOT).toFixed(4)})`;
- let cur=0;SECTIONS.forEach((S,i)=>{if(S.el.getBoundingClientRect().top<line)cur=i});const isFin=fb.top<line;const lab=isFin?'Arrivée':SECTIONS[cur].title;if(lab!==shown){shown=lab;secE.textContent=lab}
+ const k=Math.round(km*100);if(k!==odoShown){odoShown=k;odoE.textContent=sOdo.textContent=kmFmt(km);sLine.style.transform=`scaleY(${(km/TOT).toFixed(4)})`;sLinks.forEach(a=>a.classList.toggle('past',+a.dataset.k<=km+.001))}
+ spdE.textContent=sSpd.textContent=Math.round(spd)+' km/h';barE.style.transform=`scaleX(${(km/TOT).toFixed(4)})`;
+ let cur=0;SECTIONS.forEach((S,i)=>{if(S.el.getBoundingClientRect().top<line)cur=i});const isFin=fb.top<line;const lab=isFin?'Arrivée':SECTIONS[cur].title;if(lab!==shown){shown=lab;secE.textContent=lab;sLinks.forEach(a=>a.classList.toggle('cur',a.dataset.t===lab))}
  tm.classList.toggle('on',y>vh*.6);
  if(!RM&&y<vh*1.2)img.style.transform=`translate3d(0,${(y*.35).toFixed(1)}px,0) scale(${(1+y/vh*.12).toFixed(4)})`;
  requestAnimationFrame(tick)}
@@ -198,3 +209,6 @@ async function cvBlob(){try{const r=await fetch('assets/cv.pdf');if(r.ok&&/pdf/.
 for(const b of $$('.cvdl',m))b.addEventListener('click',async()=>{const t0=b.textContent;b.textContent='Préparation…';b.disabled=true;
  try{const u=URL.createObjectURL(await cvBlob()),a=document.createElement('a');a.href=u;a.download='Loan_Thomas_CV.pdf';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),6e4);b.textContent='CV téléchargé'}
  catch(e){b.textContent='Échec, réessaie'}setTimeout(()=>{b.textContent=t0;b.disabled=false},2500)});
+
+/* flèches des galeries : masquées en bout de course */
+for(const gw of $$('.gw',m)){const g=$('.gal',gw),pv=$('.pv',gw),nx=$('.nx',gw);const u=()=>{pv.classList.toggle('off',g.scrollLeft<8);nx.classList.toggle('off',g.scrollLeft+g.clientWidth>=g.scrollWidth-8)};g.addEventListener('scroll',u,{passive:true});new ResizeObserver(u).observe(g);u()}
