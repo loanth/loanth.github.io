@@ -47,6 +47,7 @@ const PF={bar:null};
 function projOf(skill){const s=skill.toLowerCase().trim(),out=[];D.proj.forEach((p,j)=>{const ts=String(p.tech||'').toLowerCase().split('·').map(t=>t.trim());if(ts.some(t=>t===s||(s!=='react'&&(' '+t+' ').includes(' '+s+' '))))out.push(j)});return out}
 function row(cls,tuSeed,notes,extra){const k=nextKm(),r=el('div',{class:'rw rv '+(cls||''),'data-km':k.t.toFixed(3)},kmCell(k),el('div',{class:'tu',html:tulip(tuSeed,cls!=='sv')}),el('div',{class:'nt'},notes),extra||null);ROWS.push(r);return r}
 
+const FINE=matchMedia('(pointer:fine)').matches;
 /* ---------- construction ---------- */
 const m=el('div',{id:'m'});
 const hero=el('header',{class:'mh'},
@@ -80,7 +81,7 @@ const MAN=fetch('assets/proj/manifest.json').then(r=>r.json()).catch(()=>({}));
   const step=d=>()=>{const c=gal.querySelector('button');gal.scrollBy({left:d*((c?c.offsetWidth:400)+24),behavior:RM?'auto':'smooth'})};
   const gw=el('div',{class:'gw'},gal,el('button',{class:'ga pv',type:'button','aria-label':'Captures précédentes',html:ICO.go,onclick:step(-1)}),el('button',{class:'ga nx',type:'button','aria-label':'Captures suivantes',html:ICO.go,onclick:step(1)}));
   gal.addEventListener('keydown',e=>{if(e.key==='ArrowRight'){step(1)();e.preventDefault()}if(e.key==='ArrowLeft'){step(-1)();e.preventDefault()}});
-  const acts=el('div',{class:'acts'},p.href?el('a',{href:p.href,target:'_blank',rel:'noopener',html:'Ouvrir le site '+ICO.ext,'aria-label':'Ouvrir le site '+p.t+' (nouvel onglet)'}):null);
+  const acts=el('div',{class:'acts'},p.href?el('a',{href:p.href,target:'_blank',rel:'noopener',html:'Ouvrir le site '+ICO.ext,'aria-label':'Ouvrir le site '+p.t+' (nouvel onglet)'}):null,FINE?el('a',{href:fullURL()+'#projet-'+(i+1),class:'to3d v3',text:'Visite en 3D','data-h':'#projet-'+(i+1),'aria-label':'Visiter '+p.t+' en 3D, à moto'}):null);
   const r=row('pj',50+i,[el('h3',{text:p.t}),el('p',{text:p.d}),el('p',{class:'tech',text:p.tech}),acts],gw);r.dataset.k=p.k;r._p=p;r._gal=gal;s.append(r)});closeSec()}
 // filtre des projets par compétence (comme les ballons de la version 3D)
 function filt(c){const rows=$$('.rw.pj'),bar=PF.bar;let k=0;
@@ -138,7 +139,7 @@ for(const n of document.body.children)if(n!==m&&n.tagName!=='SCRIPT'&&n.tagName!
 function fullURL(){const u=new URL(location.href);u.searchParams.delete('m');u.searchParams.set('full','');return u.pathname+u.search.replace('full=','full')+u.hash.replace(/#.*/,'')}
 
 // passer à la 3D : mémorisé pour la session (voir ltMode dans index.html)
-m.addEventListener('click',e=>{const a=e.target.closest('.to3d');if(!a||!window.ltMode)return;e.preventDefault();window.ltMode('3d')});
+m.addEventListener('click',e=>{const a=e.target.closest('.to3d');if(!a||!window.ltMode)return;e.preventDefault();if(a.dataset.h){const h=a.dataset.h;window.ltHash=()=>h}window.ltMode('3d')});
 
 /* ---------- le nom tient toujours sur la largeur ---------- */
 {const h=$('h1',hero);const fit=()=>{h.style.fontSize='';const W=h.clientWidth,f=parseFloat(getComputedStyle(h).fontSize);let mw=0;for(const sp of h.children){const st=getComputedStyle(sp);mw=Math.max(mw,sp.scrollWidth+parseFloat(st.marginLeft))}if(mw>W)h.style.fontSize=(f*W/mw*.97).toFixed(1)+'px'};

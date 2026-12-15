@@ -2701,7 +2701,7 @@ async function boot(){
 /* lien direct vers une section (#parcours, #competences…) : on y va sans la cinématique de départ */
  const HS={parcours:'parcours',competences:'comp',projets:'projets',services:'services',contact:'contact'},HR=Object.fromEntries(Object.entries(HS).map(([k,v])=>[v,k]));
  window.ltHash=()=>HR[window.__act]?'#'+HR[window.__act]:'';
- const go=snd=>{audio(snd);started=true;document.body.classList.add('go');const S=SECS.find(x=>x.id===HS[location.hash.slice(1)]);if(S){cine=-1;setTimeout(()=>window.__to(S.a+.006),30)}else if(!RM)cine=0;$('#start').classList.add('off')};
+ const go=snd=>{audio(snd);started=true;document.body.classList.add('go');const S=SECS.find(x=>x.id===HS[location.hash.slice(1)]);if(S){cine=-1;setTimeout(()=>window.__to(S.a+.006),30)}else if(/^#projet-\d+$/.test(location.hash)){const j=+location.hash.slice(8)-1;if(j>=0&&j<PROJ.length){cine=-1;setTimeout(()=>{window.__to(PF[j]-.02);setTimeout(()=>enterPR(j),300)},30)}}else if(!RM)cine=0;$('#start').classList.add('off')};
  goB.onclick=()=>go(true);muteB.onclick=()=>go(false)}
 const MODELS={};
 /* shader warm-up: compile every program and upload every texture during loading, so the launch does not stall */

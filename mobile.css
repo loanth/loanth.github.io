@@ -291,3 +291,4 @@ dialog.mv::backdrop{background:#08090b}
 #m .pf b{font-weight:700}
 #m .rw.pj.off{display:none}
 #m .mk .bz b::before{content:attr(data-h)}
+@media print{.acts .v3{display:none!important}}
