@@ -126,7 +126,7 @@ html.m :focus-visible{outline:2.5px solid var(--red);outline-offset:3px;border-r
 .sh nav a span{font:500 13px/1 Saira,sans-serif;font-style:normal;color:#a9a296;font-variant-numeric:tabular-nums;text-transform:none}
 .sh .mrow{margin-top:16px}
 .sh .mbtn{border-color:rgba(255,255,255,.3);color:#f6f1e7}
-.sh .mbtn.p{background:#d02a0c;border-color:#d02a0c;color:#fff!important}
+.sh .mbtn.p{background:#b8240b;border-color:#b8240b;color:#fff!important}
 
 /* visionneuse */
 dialog.mv{position:fixed;inset:0;width:100%;height:100%;max-width:none;max-height:none;margin:0;padding:0;border:0;background:#08090b;color:#f6f1e7}
@@ -205,7 +205,7 @@ dialog.mv::backdrop{background:#08090b}
  .rsn a:hover{color:#fff}
  .rsb{display:grid;gap:10px}
  .rsb .mbtn{border-color:rgba(255,255,255,.3);color:#f6f1e7;min-height:48px}
- .rsb .mbtn.p{background:#d02a0c;border-color:#d02a0c;color:#fff}
+ .rsb .mbtn.p{background:#b8240b;border-color:#b8240b;color:#fff}
  /* contenu */
  .st,.fin,.mft{max-width:none;margin:0;box-sizing:border-box}
  .mh img{will-change:auto}
@@ -256,8 +256,8 @@ dialog.mv::backdrop{background:#08090b}
 #m .gw .ga{color:var(--paper)}
 .rw.sv .nt{flex-direction:column;align-items:flex-start;justify-content:center;gap:5px;padding-block:14px}
 .rw.sv .nt p{margin:0;font-size:14.5px;line-height:1.45;color:var(--ink2);max-width:46ch}
-#m .rw .dv{background:none;border:0;padding:6px 0;min-height:32px;font-weight:600;font-size:14px;color:var(--ink);text-decoration:underline;text-decoration-color:var(--red);text-decoration-thickness:2px;text-underline-offset:4px;cursor:pointer}
-#m .rw .dv:hover{color:var(--redk)}
+#m .rw .dv,#m .pf .dv{background:none;border:0;padding:6px 0;min-height:32px;font-weight:600;font-size:14px;color:var(--ink);text-decoration:underline;text-decoration-color:var(--red);text-decoration-thickness:2px;text-underline-offset:4px;cursor:pointer}
+#m .rw .dv:hover,#m .pf .dv:hover{color:var(--redk)}
 .fin h2{line-height:.98;padding-top:.14em}
 
 /* impression : le roadbook devient un CV lisible sur papier */
@@ -281,3 +281,13 @@ dialog.mv::backdrop{background:#08090b}
  html.m .lay,html.m .lay>*,html.m #m{background:#fff!important}
  html.m .rw .acts a[href^="http"]::after{content:" (" attr(href) ")";font-size:11px;color:#555}
 }
+/* compétences cliquables : filtrent les projets */
+#m .chips .ck{display:inline-flex;align-items:center;gap:6px;font-size:13.5px;line-height:1;padding:6px 6px 6px 10px;min-height:30px;border-radius:999px;background:var(--paper2);border:1px solid var(--rule);cursor:pointer;transition:background .2s,border-color .2s,color .2s}
+#m .chips .ck i{font-style:normal;font-size:11px;font-weight:700;min-width:18px;height:18px;display:grid;place-items:center;border-radius:999px;background:var(--ink);color:var(--paper)}
+#m .chips .ck:hover,#m .chips .ck[aria-pressed=true]{border-color:var(--ink);background:#fff}
+#m .chips .ck[aria-pressed=true] i{background:#d02a0c}
+#m .pf{display:flex;flex-wrap:wrap;align-items:center;gap:6px 16px;margin:14px 0 6px;padding:10px 16px;border:1.5px solid var(--ink);border-radius:12px;background:#fff;font-size:15px}
+#m .pf[hidden]{display:none}
+#m .pf b{font-weight:700}
+#m .rw.pj.off{display:none}
+#m .mk .bz b::before{content:attr(data-h)}

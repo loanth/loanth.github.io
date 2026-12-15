@@ -43,6 +43,8 @@ let KM=0,seed=3;const kmFmt=v=>v.toFixed(2).replace('.',',');
 function nextKm(){const R=rng(seed++);const p=.6+R()*2.9;KM+=p;return{t:KM,p}}
 const kmCell=k=>el('div',{class:'km'},el('b',{text:kmFmt(k.t)}),el('small',{text:'+'+kmFmt(k.p)}));
 const ROWS=[];
+const PF={bar:null};
+function projOf(skill){const s=skill.toLowerCase().trim(),out=[];D.proj.forEach((p,j)=>{const ts=String(p.tech||'').toLowerCase().split('·').map(t=>t.trim());if(ts.some(t=>t===s||(s!=='react'&&(' '+t+' ').includes(' '+s+' '))))out.push(j)});return out}
 function row(cls,tuSeed,notes,extra){const k=nextKm(),r=el('div',{class:'rw rv '+(cls||''),'data-km':k.t.toFixed(3)},kmCell(k),el('div',{class:'tu',html:tulip(tuSeed,cls!=='sv')}),el('div',{class:'nt'},notes),extra||null);ROWS.push(r);return r}
 
 /* ---------- construction ---------- */
@@ -68,17 +70,23 @@ const closeSec=()=>{const S=SECTIONS[SECTIONS.length-1];S.k1=KM;S.cp.append(el('
 {const s=section('parcours','Parcours','Du bac technologique au master, toujours dans le développement.');
  D.parcours.forEach((p,i)=>s.append(row('',10+i,[el('div',{class:'yr',text:p.y==='Auj.'?'Aujourd’hui':p.y}),el('h3',{text:p.t}),p.s?el('p',{class:'s',text:p.s}):null])));closeSec()}
 // compétences
-{const s=section('competences','Compétences','Ce que j’utilise au quotidien, du front à la base de données.');
- D.comp.forEach((g,i)=>s.append(row('',30+i,[el('h3',{text:g.h}),el('div',{class:'chips'},...g.c.map(c=>el('span',{text:c})))])));closeSec()}
+{const s=section('competences','Compétences','Ce que j’utilise au quotidien, du front à la base de données. Touche une compétence pour voir les projets où je l’ai utilisée.');
+ D.comp.forEach((g,i)=>s.append(row('',30+i,[el('h3',{text:g.h}),el('div',{class:'chips'},...g.c.map(c=>{const n=projOf(c).length;return n?el('button',{type:'button',class:'ck',text:c,'aria-label':c+' '+n+' projet'+(n>1?'s':'')+', filtrer',title:n>1?n+' projets':'1 projet',onclick:()=>filt(c)},' ',el('i',{text:String(n)})):el('span',{text:c})}))])));closeSec()}
 // projets
 const MAN=fetch('assets/proj/manifest.json').then(r=>r.json()).catch(()=>({}));
 {const s=section('projets','Projets',`${D.proj.length} réalisations, écrans à l’appui. Fais glisser les captures, touche pour agrandir.`);
+ const pf=el('div',{class:'pf',hidden:true,role:'status'},el('span'),el('button',{type:'button',class:'dv',text:'Tout afficher',onclick:()=>filt(null)}));s.append(pf);PF.bar=pf;
  D.proj.forEach((p,i)=>{const gal=el('div',{class:'gal',role:'group','aria-label':'Captures de '+p.t});
   const step=d=>()=>{const c=gal.querySelector('button');gal.scrollBy({left:d*((c?c.offsetWidth:400)+24),behavior:RM?'auto':'smooth'})};
   const gw=el('div',{class:'gw'},gal,el('button',{class:'ga pv',type:'button','aria-label':'Captures précédentes',html:ICO.go,onclick:step(-1)}),el('button',{class:'ga nx',type:'button','aria-label':'Captures suivantes',html:ICO.go,onclick:step(1)}));
   gal.addEventListener('keydown',e=>{if(e.key==='ArrowRight'){step(1)();e.preventDefault()}if(e.key==='ArrowLeft'){step(-1)();e.preventDefault()}});
   const acts=el('div',{class:'acts'},p.href?el('a',{href:p.href,target:'_blank',rel:'noopener',html:'Ouvrir le site '+ICO.ext,'aria-label':'Ouvrir le site '+p.t+' (nouvel onglet)'}):null);
   const r=row('pj',50+i,[el('h3',{text:p.t}),el('p',{text:p.d}),el('p',{class:'tech',text:p.tech}),acts],gw);r.dataset.k=p.k;r._p=p;r._gal=gal;s.append(r)});closeSec()}
+// filtre des projets par compétence (comme les ballons de la version 3D)
+function filt(c){const rows=$$('.rw.pj'),bar=PF.bar;let k=0;
+ rows.forEach(r=>{const on=!c||projOf(c).includes(D.proj.indexOf(r._p));r.classList.toggle('off',!on);if(on)k++});
+ $$('#m .ck').forEach(b=>b.setAttribute('aria-pressed',String(!!c&&b.firstChild.textContent===c)));
+ if(c){bar.hidden=false;bar.firstChild.innerHTML='';bar.firstChild.append('Projets avec ',el('b',{text:c}),` · ${k} sur ${rows.length}`);goEl(document.getElementById('projets'))}else bar.hidden=true}
 // services
 {const s=section('services','Services',D.svcLead);D.svc.forEach((v,i)=>s.append(row('sv',80+i,[el('h3',{text:v}),D.svcD[i]?el('p',{text:D.svcD[i]}):null,el('button',{type:'button',class:'dv',text:'Demander un devis',onclick:()=>devis(v)})].filter(Boolean))));closeSec()}
 // arrivée
@@ -147,14 +155,14 @@ async function shots(k){if(SHOTS[k])return SHOTS[k];const man=await MAN;let a=(m
  if(!a.length&&k==='kitar')a=['Tes accords en un coup d’œil','Mes chansons et leurs accords','Sauvegarde tes chansons','Diagramme d’accord détaillé','Transposer et capo','Kitar · React · PostgreSQL'].map((c,i)=>({src:`assets/m/kitar-${i}.webp`,c}));return SHOTS[k]=a}
 async function fillGal(r){if(r._done)return;r._done=true;const a=await shots(r.dataset.k);
  a.forEach((s,i)=>{const im=el('img',{alt:'',loading:i<2?'eager':'lazy',decoding:'async',src:s.src,width:'640',height:'400'});im.onload=()=>im.classList.add('ld');
-  r._gal.append(el('button',{type:'button','aria-label':`Agrandir la capture ${i+1} : ${s.c}`,onclick:()=>openMV(r._p,a,i)},mock(im,r._p.href),el('span',{class:'cap',text:s.c})))});
+  r._gal.append(el('button',{type:'button','aria-label':`${s.c} (agrandir la capture ${i+1})`,onclick:()=>openMV(r._p,a,i)},mock(im,r._p.href),el('span',{class:'cap',text:s.c})))});
  if(!a.length)r._gal.remove()}
 const gio=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){fillGal(e.target);gio.unobserve(e.target)}}),{rootMargin:'900px 0px'});
 $$('.rw.pj').forEach(r=>gio.observe(r));
 
 /* ---------- mockup d'ordinateur portable autour d'une capture ---------- */
 function mock(im,href){let host='';try{host=href?new URL(href).hostname.replace(/^www\./,''):''}catch(e){}
- return el('div',{class:'mk'},el('div',{class:'scr'},el('div',{class:'bz'},el('i'),el('i'),el('i'),el('b',{text:host})),el('div',{class:'vp'},im)),el('div',{class:'base'}))}
+ return el('div',{class:'mk'},el('div',{class:'scr'},el('div',{class:'bz','aria-hidden':'true'},el('i'),el('i'),el('i'),el('b',{'data-h':host})),el('div',{class:'vp'},im)),el('div',{class:'base'}))}
 
 /* ---------- visionneuse plein écran ---------- */
 let mvSc=null;
