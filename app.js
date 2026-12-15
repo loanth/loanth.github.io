@@ -368,6 +368,8 @@ Object.assign(sunL.shadow.camera,{left:-24,right:24,top:24,bottom:-24,near:1,far
 
 /* ---------- bike: GSX-8S-like naked, full black, built to real dimensions ---------- */
 const bike=new T.Group(),pitch=new T.Group(),lean=new T.Group();bike.add(pitch);pitch.position.z=-.72;pitch.add(lean);lean.position.z=.72;S.add(bike);
+/* qualité basse (sans ombres portées) : ombre douce sous la moto pour qu'elle ne flotte pas */
+if(QL===0){const bs=new T.Mesh(new T.PlaneGeometry(1.15,2.5),new T.ShaderMaterial({transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-4,polygonOffsetUnits:-4,vertexShader:'varying vec2 u;void main(){u=uv*2.-1.;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',fragmentShader:'varying vec2 u;void main(){float d=length(u);gl_FragColor=vec4(0.,0.,0.,.85*(1.-smoothstep(.45,1.,d)));}'}));bs.rotation.x=-Math.PI/2;bs.position.set(0,.075,0);bs.renderOrder=20;bike.add(bs)}
 const Ph=(c,o={})=>new T.MeshPhysicalMaterial(Object.assign({color:c,metalness:.2,roughness:.5},o));
 let bkS=7;const bkr=()=>(bkS=(bkS*16807)%2147483647)/2147483647;
 const bkNoise=tex(128,128,(x,w,h)=>{x.fillStyle='#808080';x.fillRect(0,0,w,h);for(let i=0;i<2600;i++){const v=90+bkr()*90|0;x.fillStyle=`rgb(${v},${v},${v})`;x.fillRect(bkr()*w,bkr()*h,1+bkr()*1.5,1+bkr()*1.5)}});bkNoise.wrapS=bkNoise.wrapT=T.RepeatWrapping;bkNoise.colorSpace=T.NoColorSpace;
