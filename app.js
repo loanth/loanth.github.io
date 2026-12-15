@@ -2658,7 +2658,7 @@ function frame(now){requestAnimationFrame(frame);if(document.documentElement.cla
 
 /* ---------- boot ---------- */
 const goB=$('#go'),muteB=$('#mute');
-const SFX=MOB?'_m.webp':'.webp';
+const SFX=MOB?'_m.webp':'.webp';const ESFX=QL<2?'_s.png':'.png';
 const opt=p=>p.catch(e=>{console.warn(e);return null});
 async function glb(GL,n){const j=await (await fetch('assets/'+n+'/'+n+'.json')).json();const b64=j.buffers[0].uri.split(',')[1];const bin=Uint8Array.from(atob(b64),c=>c.charCodeAt(0));delete j.buffers[0].uri;
  const js=new TextEncoder().encode(JSON.stringify(j));const jl=(js.length+3)&~3,bl=(bin.length+3)&~3,buf=new ArrayBuffer(12+8+jl+8+bl),dv=new DataView(buf),u8=new Uint8Array(buf);
@@ -2672,13 +2672,13 @@ async function boot(){
  const hd=f=>TL.loadAsync('assets/'+f).then(t=>{t.wrapS=T.RepeatWrapping;t.minFilter=t.magFilter=T.NearestFilter;t.generateMipmaps=false;return t});
  const fonts=Promise.race([document.fonts?Promise.all([document.fonts.load('800 80px "Saira Condensed"'),document.fonts.load('italic 900 80px "Saira Condensed"'),document.fonts.load('600 30px Saira')]):Promise.resolve(),new Promise(r=>setTimeout(r,2500))]);
  const r=await Promise.all([lt('aerial_grass_rock_diffuse.webp'),lt('aerial_grass_rock_nor_gl.webp',false),lt('rock_face_diffuse.webp'),lt('asphalt_02_diffuse.webp'),lt('asphalt_02_nor_gl.webp',false),lt('asphalt_02_rough.webp',false),lt('gravel_road_diffuse.webp'),
-  bg('alps_field_bg'+SFX),null,null,hd('alps_field_env.png'),null,null,
+  bg('alps_field_bg'+SFX),null,null,hd('alps_field_env'+ESFX),null,null,
   opt(glb(GL,'grass_medium_01')),opt(glb(GL,'grass_medium_02')),opt(glb(GL,'celandine_01')),opt(glb(GL,'fern_02')),opt(glb(GL,'rock_moss_set_01')),
   lt('fir_imp_col.webp'),lt('fir_imp_nor.webp',false),opt(lt('grass_cards.webp')),opt(fetch('assets/helvetiker_bold.typeface.json').then(x=>x.json())),fonts]);
  Object.assign(TX,{grass:r[0],grassN:r[1],rock:r[2],asph:r[3],asphN:r[4],asphR:r[5],grav:r[6]});
  const sc_=i=>r[i]&&r[i].scene;Object.assign(MODELS,{grass:sc_(13),grass2:sc_(14),flower:sc_(15),fern:sc_(16),rocks:sc_(17)});Object.assign(TX,{imp:r[18],impN:r[19],gcard:r[20]});if(r[20])r[20].wrapS=r[20].wrapT=T.ClampToEdgeWrapping;for(const q of[r[18],r[19]])q.wrapS=q.wrapT=T.ClampToEdgeWrapping;
  ['d0','d1','d2'].forEach((k,i)=>{skyMat.uniforms[k].value=r[7];envMat.uniforms[k].value=r[10]});envMat.uniforms.rg.value=1;
- setTimeout(()=>{[['d1','goegap_road'],['d2','dikhololo_night']].forEach(([k,n])=>{const L2=new T.TextureLoader();Promise.all([L2.loadAsync('assets/'+n+'_bg'+SFX),L2.loadAsync('assets/'+n+'_env.png')]).then(([b,e])=>{b.colorSpace=T.SRGBColorSpace;b.wrapS=T.RepeatWrapping;b.minFilter=T.LinearFilter;b.generateMipmaps=false;e.wrapS=T.RepeatWrapping;e.minFilter=e.magFilter=T.NearestFilter;e.generateMipmaps=false;try{R.initTexture(b);R.initTexture(e)}catch(_){}skyMat.uniforms[k].value=b;envMat.uniforms[k].value=e;envK=-1}).catch(()=>{})})},1200);
+ setTimeout(()=>{[['d1','goegap_road'],['d2','dikhololo_night']].forEach(([k,n])=>{const L2=new T.TextureLoader();Promise.all([L2.loadAsync('assets/'+n+'_bg'+SFX),L2.loadAsync('assets/'+n+'_env'+ESFX)]).then(([b,e])=>{b.colorSpace=T.SRGBColorSpace;b.wrapS=T.RepeatWrapping;b.minFilter=T.LinearFilter;b.generateMipmaps=false;e.wrapS=T.RepeatWrapping;e.minFilter=e.magFilter=T.NearestFilter;e.generateMipmaps=false;try{R.initTexture(b);R.initTexture(e)}catch(_){}skyMat.uniforms[k].value=b;envMat.uniforms[k].value=e;envK=-1}).catch(()=>{})})},1200);
  prog(88);await new Promise(res=>setTimeout(res,30));
  build();gates();startGate();billboards();tunnel();campus();balloons();pitlane();finale(r[21]?new Font(r[21]):null);eggBuild();radBuild();deco();prog(92);await warmA();warm();prog(100);
  import('./interact.js').then(m=>m.default({T,S,R,cam,PI,V,UP,W,SP,SD,TG,N,L,at,tex,emis,graph,BAL,PIT,PICK,ACT,ONF,FACE2D,PROJ,PF,enterPR,goF,toast,RM,MOB:MOBUI,$,state:()=>({s,u:s/L,started,view:VIEW,pr:PRD.on,bike:bike.position,lane})})).then(()=>warm()).catch(e=>console.warn('interact',e));
