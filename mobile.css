@@ -259,3 +259,25 @@ dialog.mv::backdrop{background:#08090b}
 #m .rw .dv{background:none;border:0;padding:6px 0;min-height:32px;font-weight:600;font-size:14px;color:var(--ink);text-decoration:underline;text-decoration-color:var(--red);text-decoration-thickness:2px;text-underline-offset:4px;cursor:pointer}
 #m .rw .dv:hover{color:var(--redk)}
 .fin h2{line-height:.98;padding-top:.14em}
+
+/* impression : le roadbook devient un CV lisible sur papier */
+@media print{
+ html.m,html.m body{background:#fff!important;color:#000}
+ html.m .rs,html.m .tm,html.m .ga,html.m .mv,html.m .mgo,html.m .alt,html.m .fin form,html.m .mft,html.m .dv,html.m .mh img,html.m .mh .lights{display:none!important}
+ html.m .lay{display:block!important}
+ html.m .mh{height:auto!important;min-height:0!important;background:none!important;color:#000!important}
+ html.m .mh .hx{position:static!important;padding:0 0 12px!important}
+ html.m .mh h1{text-shadow:none!important;font-size:54px!important}
+ html.m .mh h1 span:last-child{color:#c4270b!important}
+ html.m .st,html.m .fin{padding:16px 0 0!important;margin:0!important;max-width:none!important;break-inside:auto}
+ html.m .rw{break-inside:avoid;min-height:0!important}
+ html.m .rv{opacity:1!important;transform:none!important}
+ html.m .gal{overflow:visible!important;flex-wrap:wrap;min-height:0!important;margin:0!important;padding:0!important;gap:10px!important}
+ html.m .gal>button{width:46%!important}
+ html.m .gal>button:nth-child(n+3){display:none!important}
+ html.m a{color:#000!important}
+ html.m .mh::before,html.m .mh::after,html.m .mh .hx::before,html.m .mh .hx::after{display:none!important}
+ html.m .mh *{color:#000!important;text-shadow:none!important}
+ html.m .lay,html.m .lay>*,html.m #m{background:#fff!important}
+ html.m .rw .acts a[href^="http"]::after{content:" (" attr(href) ")";font-size:11px;color:#555}
+}
