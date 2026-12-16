@@ -2640,10 +2640,10 @@ function frame(now){requestAnimationFrame(frame);if(document.documentElement.cla
  v2.copy(bike.position).addScaledVector(tan,-(6+sf*1.2)).addScaledVector(UP,2.3+sf*.3).addScaledVector(side,smx*1.6-leanA*1.2);
  v1.lerp(v2,intro);if(!started)v1.addScaledVector(side,Math.sin(t*.35)*.5).addScaledVector(tan,Math.cos(t*.35)*.4);
  finK+=((started?sm(S1-34,S1-3,s):0)-finK)*Math.min(1,dt*1.5);
- if(LET.length||FW.n){if(finK>.35)fT+=rdt;else if(finK<.05)fT=0}const cr=RM?0:sm(0,7,fT);
+ if(LET.length||FW.n){if(finK>.35&&s>S1-8)fT=Math.min(12,fT+rdt);else fT=Math.max(0,fT-rdt*3)}const cr=RM?0:sm(0,7,fT);
  const DOOR=RM?(finK>.9?1:0):sm(1,3.2,fT),ENT=RM?DOOR:sm(3,8.5,fT),INS=RM?DOOR:sm(5.5,10.5,fT);
  if(GAR.door){const k=1-.93*DOOR;GAR.door.scale.y=GAR.doorB.scale.y=k;GAR.light.intensity=finK*2.6;const fl=.82+.18*Math.sin(t*13)*Math.sin(t*7.3);GAR.fire.color.setRGB(3*fl,1.25*fl,.32*fl);GAR.neon.color.setScalar(fT>.4&&fT<.55||fT>.8&&fT<.9?.35:2.3)}
- if(ENT>0){_g2.copy(PE).addScaledVector(TE,GAR.d);_g2.y=bike.position.y;bike.position.lerp(_g2,ENT);_lk.copy(bike.position).add(TE);GAR.q.copy(bike.quaternion);bike.lookAt(_lk);bike.quaternion.slerp(GAR.q,1-ENT);wheels.forEach(w=>w.rotation.x+=Math.max(0,ENT-GAR.e)*GAR.d/WR)}GAR.e=ENT;
+ if(ENT>0){_g2.copy(PE).addScaledVector(TE,GAR.d);_g2.y=bike.position.y;bike.position.lerp(_g2,ENT);_lk.copy(bike.position).add(TE);GAR.q.copy(bike.quaternion);bike.lookAt(_lk);bike.quaternion.slerp(GAR.q,1-ENT);wheels.forEach(w=>w.rotation.x+=(ENT-GAR.e)*GAR.d/WR)}GAR.e=ENT;
  if(finK>.3&&GAR.pics&&!GAR.pl){GAR.pl=1;const L3=new T.TextureLoader();GAR.pics.forEach(([m,u])=>L3.load(u,x=>{x.colorSpace=T.SRGBColorSpace;m.map=m.emissiveMap=x;m.color.set(0xffffff);m.emissiveIntensity=.3}))}
  if(finK>.001){const a=PI*1.3+Math.sin(t*.13)*.45,R0=lerp(7,9.5,finK)+cr*2;v2.copy(bike.position).addScaledVector(side,Math.cos(a)*R0).addScaledVector(tan,Math.sin(a)*R0).addScaledVector(UP,1.6+finK*1.1+cr*.9);v1.lerp(v2,finK)}
  if(ENT>0){v2.copy(bike.position).addScaledVector(TE,-6.5).addScaledVector(UP,2.2);v1.lerp(v2,sm(0,.3,ENT));v1.lerp(GAR.cp,INS);if(INS>0)v1.addScaledVector(TE,Math.sin(t*.23)*.35*INS).y+=Math.sin(t*.17)*.12*INS}
