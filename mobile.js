@@ -81,7 +81,7 @@ const MAN=fetch('assets/proj/manifest.json').then(r=>r.json()).catch(()=>({}));
   const step=d=>()=>{const c=gal.querySelector('button');gal.scrollBy({left:d*((c?c.offsetWidth:400)+24),behavior:RM?'auto':'smooth'})};
   const gw=el('div',{class:'gw'},gal,el('button',{class:'ga pv',type:'button','aria-label':'Captures précédentes',html:ICO.go,onclick:step(-1)}),el('button',{class:'ga nx',type:'button','aria-label':'Captures suivantes',html:ICO.go,onclick:step(1)}));
   gal.addEventListener('keydown',e=>{if(e.key==='ArrowRight'){step(1)();e.preventDefault()}if(e.key==='ArrowLeft'){step(-1)();e.preventDefault()}});
-  const acts=el('div',{class:'acts'},p.href?el('a',{href:p.href,target:'_blank',rel:'noopener',html:'Ouvrir le site '+ICO.ext,'aria-label':'Ouvrir le site '+p.t+' (nouvel onglet)'}):null,FINE?el('a',{href:fullURL()+'#projet-'+(i+1),class:'to3d v3',text:'Visite en 3D','data-h':'#projet-'+(i+1),'aria-label':'Visiter '+p.t+' en 3D, à moto'}):null);
+  const acts=el('div',{class:'acts'},p.href?el('a',{href:p.href,target:'_blank',rel:'noopener',html:'Ouvrir le site '+ICO.ext,'aria-label':'Ouvrir le site '+p.t+' (nouvel onglet)'}):null,FINE?el('a',{href:fullURL()+'#projet-'+(i+1),class:'to3d v3',text:'Visite en 3D','data-h':'#projet-'+(i+1),'aria-label':'Visite en 3D : '+p.t}):null);
   const r=row('pj',50+i,[el('h3',{text:p.t}),el('p',{text:p.d}),el('p',{class:'tech',text:p.tech}),acts],gw);r.dataset.k=p.k;r._p=p;r._gal=gal;s.append(r)});closeSec()}
 // filtre des projets par compétence (comme les ballons de la version 3D)
 function filt(c){const rows=$$('.rw.pj'),bar=PF.bar;let k=0;
