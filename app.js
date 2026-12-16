@@ -1690,7 +1690,7 @@ function billboards(){const stM=LM.steelM();PROJ.forEach((pr,j)=>{const i=at(PF[
 const lampM=new T.MeshStandardMaterial({color:0x333,emissive:0xfff0d0,emissiveIntensity:0});emis.push([lampM,0,6]);
 
 /* ---------- finale: belvedere plaza, giant name letters, fireworks ---------- */
-const FW={bursts:[],t:0,rk:[],salvo:0},GB={n:0};const FIN={groups:[],t:0};let finK=0;
+const FW={bursts:[],t:0,rk:[],salvo:0},GB={n:0};const GAR={e:0,d:19,q:new T.Quaternion()};const FIN={groups:[],t:0};let finK=0;
 function finale(){const g=new T.Group();S.add(g);const SDE=new T.Vector3(-TE.z,0,TE.x);
  // plaza asphalt with its own tiling, curb ring, painted circle
  const pvC=LM.cv(1024,1024),pvB=LM.cv(1024,1024),pa_=pvC.getContext('2d'),pb_=pvB.getContext('2d'),rr=LM.rr;
@@ -1720,36 +1720,75 @@ function finale(){const g=new T.Group();S.add(g);const SDE=new T.Vector3(-TE.z,0
   const poles=new T.InstancedMesh(poleG,lpM,nl),heads=new T.InstancedMesh(hdG,lhM,nl),la=[a0+PI-1.5,a0+PI-1.1,a0+PI-.7,a0+PI+.7,a0+PI+1.1,a0+PI+1.5,a0-1.2,a0-.4,a0+.4,a0+1.2];
   la.forEach((a,k)=>{const rd=k<6?PR-1.6:PR-2.4;ps_.set(PC.x+Math.cos(a)*rd,PC.y+.03,PC.z+Math.sin(a)*rd);pq.setFromEuler(new T.Euler(0,Math.atan2(-Math.cos(a),-Math.sin(a))+0,0));m4.compose(ps_,pq,one);poles.setMatrixAt(k,m4);heads.setMatrixAt(k,m4)});
   poles.castShadow=true;g.add(poles,heads)}
- // col : panneau d'altitude, table d'orientation, longue-vue, cairn ; lumières de la vallée en contrebas (la nuit et les aurores restent)
+ // arrivée au col : garage-chalet où l'on entre à moto (la nuit et les aurores restent)
  const at=(f,sd,y=0)=>PC.clone().addScaledVector(TE,f).addScaledVector(SDE,sd).setY(PC.y+y),ryF=Math.atan2(-TE.x,-TE.z),ryB=Math.atan2(TE.x,TE.z);
  const metal=new T.MeshStandardMaterial({color:0x8d9298,metalness:.8,roughness:.4});
- {// panneau du col, émail blanc, lettres noires, tourné vers le motard qui arrive
-  const st=tex(1024,520,(x,w,h)=>{x.fillStyle='#d8d4c8';x.fillRect(0,0,w,h);x.strokeStyle='#17181a';x.lineWidth=16;x.beginPath();x.roundRect(22,22,w-44,h-44,34);x.stroke();
-   x.fillStyle='#17181a';x.textAlign='center';x.textBaseline='alphabetic';const F='"Saira Condensed","Arial Narrow",Arial,sans-serif';
-   x.font='700 74px '+F;x.fillText('COL DE',w/2,140);x.font='800 150px '+F;x.fillText("L'ARRIVÉE",w/2,290);
-   x.fillRect(150,330,w-300,6);x.font='700 82px '+F;x.fillText('ALTITUDE  1 850 m',w/2,438)});
-  const sm_=new T.MeshStandardMaterial({map:st,roughness:.45,metalness:0,emissive:0xffffff,emissiveMap:st,emissiveIntensity:0});emis.push([sm_,0,0]);
-  const sg=new T.Group();sg.position.copy(at(3,2.2));sg.scale.setScalar(1.35);sg.rotation.y=ryF;g.add(sg);
-  for(const x of[-1,1]){const p=new T.Mesh(new T.CylinderGeometry(.055,.06,3.3,12),metal);p.position.set(x*1.05,1.65,-.06);p.castShadow=true;sg.add(p)}
-  const back=new T.Mesh(new T.BoxGeometry(2.75,1.42,.04),metal);back.position.set(0,2.55,-.02);back.castShadow=true;sg.add(back);
-  const fr=new T.Mesh(new T.PlaneGeometry(2.7,2.7*520/1024),sm_);fr.position.set(0,2.55,.002);sg.add(fr)}
- {// table d'orientation : socle en pierre, plateau émaillé incliné vers le visiteur
-  const tt=tex(512,512,(x,w,h)=>{const c=w/2;x.fillStyle='#3b3a36';x.fillRect(0,0,w,h);const gr=x.createRadialGradient(c,c,10,c,c,c);gr.addColorStop(0,'#f6efdc');gr.addColorStop(1,'#e2d6b8');x.fillStyle=gr;x.beginPath();x.arc(c,c,c-6,0,7);x.fill();
-   x.strokeStyle='#7a2c1c';x.lineWidth=5;x.beginPath();x.arc(c,c,c-22,0,7);x.stroke();x.lineWidth=2;x.beginPath();x.arc(c,c,c-120,0,7);x.stroke();
-   for(let k=0;k<16;k++){const a=k/16*PI*2,r0=k%4?c-40:c-60;x.beginPath();x.moveTo(c+Math.cos(a)*r0,c+Math.sin(a)*r0);x.lineTo(c+Math.cos(a)*(c-22),c+Math.sin(a)*(c-22));x.stroke()}
-   x.fillStyle='#7a2c1c';x.beginPath();x.moveTo(c,c-150);x.lineTo(c+20,c);x.lineTo(c,c+150);x.lineTo(c-20,c);x.fill();x.fillStyle='#2b2a27';x.font='800 34px Saira,Arial,sans-serif';x.textAlign='center';x.textBaseline='middle';
-   [['N',0],['E',PI/2],['S',PI],['O',PI*1.5]].forEach(([t,a])=>x.fillText(t,c+Math.sin(a)*(c-84),c-Math.cos(a)*(c-84)));
-   x.font='600 17px Saira,Arial,sans-serif';[['Mont Mézenc 1753 m',.35],['Gerbier de Jonc 1551 m',.62],['Mont Ventoux 1910 m',2.45],['Mont Blanc 4808 m',1.15],['Tanargue 1511 m',3.5]].forEach(([t,a])=>{x.save();x.translate(c,c);x.rotate(a-PI/2);x.textAlign='left';x.fillText(t,46,-6);x.strokeStyle='rgba(60,50,40,.5)';x.lineWidth=1;x.beginPath();x.moveTo(40,0);x.lineTo(c-130,0);x.stroke();x.restore()})});
-  const ped=new T.Mesh(new T.CylinderGeometry(.5,.66,1.02,24),stoneM);ped.position.copy(at(1.5,-5.2,.51));ped.castShadow=ped.receiveShadow=true;g.add(ped);
-  const top=new T.Mesh(new T.CylinderGeometry(.74,.74,.09,40),[stoneM,new T.MeshStandardMaterial({map:tt,roughness:.35,metalness:0}),stoneM]);top.position.copy(at(1.5,-5.2,1.07));top.rotation.y=ryF;top.rotateX(-.22);top.castShadow=true;g.add(top)}
- {// longue-vue panoramique, vert sapin, braquée sur la vallée
-  const lvM=new T.MeshStandardMaterial({color:0x29473d,metalness:.55,roughness:.42}),lv=new T.Group();lv.position.copy(at(PR-1.9,1.6));lv.rotation.y=ryB;g.add(lv);
-  const ft=new T.Mesh(new T.CylinderGeometry(.16,.2,.08,16),lvM);ft.position.y=.04;lv.add(ft);const ps=new T.Mesh(new T.CylinderGeometry(.06,.07,1.12,12),lvM);ps.position.y=.6;lv.add(ps);
-  const hd_=new T.Group();hd_.position.y=1.24;hd_.rotation.x=-.08;lv.add(hd_);const bx=new T.Mesh(new T.BoxGeometry(.42,.26,.4),lvM);hd_.add(bx);
-  for(const x of[-.1,.1]){const ob=new T.Mesh(new T.CylinderGeometry(.075,.075,.22,16).rotateX(PI/2),lvM);ob.position.set(x,.02,.27);hd_.add(ob);const ey=new T.Mesh(new T.CylinderGeometry(.035,.04,.12,12).rotateX(PI/2),metal);ey.position.set(x,.04,-.25);hd_.add(ey)}
-  lv.traverse(o=>{if(o.isMesh)o.castShadow=true})}
- {// cairn au pied du panneau
-  const cm=new T.MeshStandardMaterial({color:0x8f8a80,roughness:.9,flatShading:true});let y=0;for(let k=0;k<6;k++){const r=.42-k*.06,st=new T.Mesh(new T.IcosahedronGeometry(r,1),cm);st.scale.set(1,.48,.9);y+=r*.48*(k?1.55:1);st.position.copy(at(3.4,5.6,y));st.rotation.y=k*1.7;st.castShadow=st.receiveShadow=true;g.add(st)}}
+ /* ---------- garage-chalet du col : on y entre à moto ---------- */
+ {const G=new T.Group();G.position.copy(at(2,0));G.rotation.y=Math.atan2(TE.x,TE.z);g.add(G);GAR.g=G;
+  const WX=4.8,DZ=10,WH=4.2,RH=6.5,DW=4.6,DH=3.7,TH=.25,box=(w,h,d,m,x,y,z,sh=true)=>{const o=new T.Mesh(new T.BoxGeometry(w,h,d),m);o.position.set(x,y,z);o.castShadow=sh;o.receiveShadow=true;G.add(o);return o};
+  const rr=LM.rr,wood=(base,dark,hor)=>tex(512,512,(x,w,h)=>{x.fillStyle=base;x.fillRect(0,0,w,h);for(let k=0;k<8;k++){const v=(rr()-.5)*26;x.fillStyle=`rgba(${v>0?255:0},${v>0?230:0},${v>0?200:0},${Math.abs(v)/200})`;if(hor)x.fillRect(0,k*64,w,64);else x.fillRect(k*64,0,64,h)}
+   for(let k=0;k<900;k++){x.fillStyle=`rgba(${rr()<.5?'20,12,6':'255,235,210'},${.03+rr()*.05})`;if(hor)x.fillRect(rr()*w,rr()*h,30+rr()*120,1+rr()*2);else x.fillRect(rr()*w,rr()*h,1+rr()*2,30+rr()*120)}
+   x.fillStyle=dark;for(let k=0;k<=8;k++)hor?x.fillRect(0,k*64-2,w,4):x.fillRect(k*64-2,0,4,h);for(let k=0;k<14;k++){x.beginPath();x.ellipse(rr()*w,rr()*h,3+rr()*4,5+rr()*7,0,0,7);x.fill()}});
+  const wT=wood('#3d2a1c','rgba(12,7,3,.85)',false);wT.wrapS=wT.wrapT=T.RepeatWrapping;wT.repeat.set(2.4,1.2);
+  const wI=wood('#9a7450','rgba(50,30,15,.55)',true);wI.wrapS=wI.wrapT=T.RepeatWrapping;wI.repeat.set(2,1.4);
+  const extM=new T.MeshStandardMaterial({map:wT,roughness:.85}),intM=new T.MeshStandardMaterial({map:wI,roughness:.7}),wallM=[extM,intM,extM,extM,extM,intM];
+  // murs : planches sombres dehors, bois clair dedans ; soubassement en pierre
+  const wall=(w,h,d,x,y,z,inside)=>{const m=[extM,extM,extM,extM,extM,extM];m[inside]=intM;return box(w,h,d,m,x,y,z)};
+  wall(TH,WH,DZ,WX,WH/2,DZ/2,1);wall(TH,WH,DZ,-WX,WH/2,DZ/2,0);wall(2*WX+TH,WH,TH,0,WH/2,DZ,5);
+  const sw=(2*WX-DW)/2;wall(sw,WH,TH,WX-sw/2,WH/2,0,4);wall(sw,WH,TH,-WX+sw/2,WH/2,0,4);wall(DW,WH-DH,TH,0,DH+(WH-DH)/2,0,4);
+  for(const z of[0,DZ])for(const x of[-1,1])box(.5,.7,.5,stoneM,x*WX,.35,z);box(.32,.62,DZ,stoneM,WX,.31,DZ/2,false);box(.32,.62,DZ,stoneM,-WX,.31,DZ/2,false);
+  // pignons et toit (tôle sombre + neige)
+  const tri=new T.Shape();tri.moveTo(-WX-.12,0);tri.lineTo(WX+.12,0);tri.lineTo(0,RH-WH);tri.lineTo(-WX-.12,0);const tg=new T.ExtrudeGeometry(tri,{depth:TH,bevelEnabled:false});
+  for(const z of[-TH/2,DZ-TH/2]){const o=new T.Mesh(tg,[extM,extM]);o.position.set(0,WH,z);o.castShadow=true;G.add(o)}
+  const rL=Math.hypot(WX+.7,RH-WH),ra=Math.atan2(RH-WH,WX+.7),roofM=new T.MeshStandardMaterial({color:0x26292e,metalness:.55,roughness:.5}),snowM=new T.MeshStandardMaterial({color:0xe9eef4,roughness:.9});
+  for(const sd of[-1,1]){const r=new T.Group();r.position.set(0,RH+.05,DZ/2);r.rotation.z=-sd*ra;G.add(r);const p=new T.Mesh(new T.BoxGeometry(rL,.14,DZ+1.4),roofM);p.position.x=sd*rL/2;p.castShadow=true;r.add(p);const sn=new T.Mesh(new T.BoxGeometry(rL*.92,.1,DZ+1.2),snowM);sn.position.set(sd*rL*.48,.11,0);r.add(sn)}
+  box(.3,.3,DZ+1.4,roofM,0,RH+.12,DZ/2);
+  // poutres du plafond
+  const beamM=new T.MeshStandardMaterial({color:0x5a3d26,roughness:.8});for(const z of[2.2,5,7.8])box(2*WX,.28,.24,beamM,0,WH-.14,z);
+  // rideau métallique qui se lève, coffre au-dessus
+  const dT=tex(256,512,(x,w,h)=>{x.fillStyle='#8e949b';x.fillRect(0,0,w,h);for(let k=0;k<32;k++){x.fillStyle='rgba(0,0,0,.35)';x.fillRect(0,k*16+13,w,3);x.fillStyle='rgba(255,255,255,.25)';x.fillRect(0,k*16,w,2)}x.fillStyle='rgba(60,30,20,.18)';for(let k=0;k<60;k++)x.fillRect(rr()*w,rr()*h,2+rr()*8,1)});
+  const dM=new T.MeshStandardMaterial({map:dT,metalness:.7,roughness:.45}),door=new T.Mesh(new T.PlaneGeometry(DW-.1,DH).translate(0,-DH/2,0),dM);door.position.set(0,DH,.02);door.rotation.y=PI;door.castShadow=true;G.add(door);GAR.door=door;
+  const dB=door.clone();dB.rotation.y=0;dB.position.z=-.02;G.add(dB);GAR.doorB=dB;box(DW+.2,.45,.45,metal,0,DH+.2,.35);
+  for(const x of[-1,1])box(.12,DH,.18,metal,x*DW/2,DH/2,0);
+  // fenêtres éclairées (dehors et dedans)
+  const glM=new T.MeshStandardMaterial({color:0x2a2216,emissive:0xffc477,emissiveIntensity:0,roughness:.2});emis.push([glM,0,.7]);const frM=new T.MeshStandardMaterial({color:0x22160e,roughness:.7});
+  for(const z of[2.6,7.4])for(const sd of[-1,1]){const x=sd*(WX+TH/2+.01);const gm=new T.Mesh(new T.PlaneGeometry(1.5,1.15),glM);gm.position.set(x,2.2,z);gm.rotation.y=sd*PI/2;G.add(gm);const gi=gm.clone();gi.position.x=sd*(WX-TH/2-.01);gi.rotation.y=-sd*PI/2;G.add(gi);
+   box(.1,.1,1.7,frM,x,2.82,z,false);box(.1,.1,1.7,frM,x,1.58,z,false);box(.1,1.3,.1,frM,x,2.2,z-.8,false);box(.1,1.3,.1,frM,x,2.2,z+.8,false);box(.1,1.2,.06,frM,x,2.2,z,false);const xi=sd*(WX-TH/2-.05);box(.08,.1,1.7,frM,xi,2.82,z,false);box(.08,.1,1.7,frM,xi,1.58,z,false);box(.08,1.3,.1,frM,xi,2.2,z-.8,false);box(.08,1.3,.1,frM,xi,2.2,z+.8,false);box(.08,1.2,.06,frM,xi,2.2,z,false);box(.08,.06,1.6,frM,xi,2.2,z,false)}
+  // enseigne néon au-dessus de la porte + appliques
+  const nT=tex(1024,256,(x,w,h)=>{x.clearRect(0,0,w,h);x.font='italic 800 150px "Saira Condensed","Arial Narrow",Arial,sans-serif';x.textAlign='center';x.textBaseline='middle';x.shadowColor='#ff3b1f';x.shadowBlur=26;x.strokeStyle='#ff6a4d';x.lineWidth=9;x.strokeText("L'ATELIER",w/2,h/2+6);x.shadowBlur=0;x.strokeStyle='#ffe2d8';x.lineWidth=3;x.strokeText("L'ATELIER",w/2,h/2+6)});
+  const nM=new T.MeshBasicMaterial({map:nT,transparent:true,depthWrite:false,color:new T.Color(2.4,2.1,2.1),toneMapped:false,fog:false});const ne=new T.Mesh(new T.PlaneGeometry(3.6,.9),nM);ne.position.set(0,DH+1.05,-.2);ne.rotation.y=PI;G.add(ne);GAR.neon=nM;
+  const lpM=new T.MeshStandardMaterial({color:0x1a1a1a,emissive:0xffd08a,emissiveIntensity:0});emis.push([lpM,0,4]);for(const x of[-1,1]){box(.18,.3,.18,lpM,x*(DW/2+.55),2.9,-.2,false)}
+  // intérieur : sol béton ciré, tapis sous la moto
+  box(2*WX-TH,.04,DZ-TH,new T.MeshStandardMaterial({color:0x6a6c70,roughness:.32,metalness:0}),0,.02,DZ/2,false);box(2.2,.02,3.4,new T.MeshStandardMaterial({color:0x1b1c1f,roughness:.95}),0,.05,5,false);
+  const tubeM=new T.MeshBasicMaterial({color:new T.Color(2.2,2.1,1.9),toneMapped:false});for(const z of[3.6,6.4])box(.1,.06,2.6,tubeM,0,WH-.32,z,false);
+  // établi, servante rouge, panneau d'outils (mur de droite en entrant)
+  const benchM=new T.MeshStandardMaterial({color:0x7a5534,roughness:.6}),redM=new T.MeshStandardMaterial({color:0xb3170c,metalness:.4,roughness:.35});
+  box(.9,.08,4.2,benchM,-(WX-.6),.95,4.6);for(const z of[2.7,6.5])for(const dx of[-.35,.35])box(.07,.92,.07,metal,-(WX-.6)+dx,.46,z);
+  box(.62,1.05,1.05,redM,-(WX-.5),.55,7.6);for(let k=0;k<5;k++)box(.02,.03,.9,metal,-(WX-.5)+.32,.2+k*.2,7.6,false);
+  const pT=tex(1024,512,(x,w,h)=>{x.fillStyle='#cfc8b8';x.fillRect(0,0,w,h);x.fillStyle='rgba(0,0,0,.22)';for(let i=12;i<w;i+=24)for(let j=12;j<h;j+=24){x.beginPath();x.arc(i,j,2.6,0,7);x.fill()}
+   const sh=()=>{x.shadowColor='rgba(0,0,0,.35)';x.shadowBlur=6;x.shadowOffsetX=3;x.shadowOffsetY=4};sh();const steel=(a,b)=>{const g_=x.createLinearGradient(a,0,b,0);g_.addColorStop(0,'#6d737a');g_.addColorStop(.5,'#d7dce0');g_.addColorStop(1,'#80868d');return g_};
+   for(let k=0;k<7;k++){const cx=60+k*44,L=150+k*16;x.save();x.translate(cx,40);x.fillStyle=steel(-7,7);x.beginPath();x.roundRect(-7,18,14,L,7);x.fill();x.beginPath();x.arc(0,14,17,0,7);x.fill();x.beginPath();x.arc(0,L+22,15,0,7);x.fill();x.fillStyle='#cfc8b8';x.shadowColor='transparent';x.fillRect(-6,-6,12,16);x.beginPath();x.arc(0,L+22,7,0,7);x.fill();sh();x.restore()}
+   [['#c4150b',0],['#e6b800',1],['#c4150b',2],['#1d5fbf',3],['#e6b800',4]].forEach(([c,k])=>{const cx=420+k*42;x.fillStyle=c;x.beginPath();x.roundRect(cx-11,40,22,90,9);x.fill();x.fillStyle=steel(cx-3,cx+3);x.fillRect(cx-3,128,6,110+k*8)});
+   for(let k=0;k<2;k++){const cx=680+k*110;x.fillStyle='#6b4a2d';x.beginPath();x.roundRect(cx-8,70,16,190,6);x.fill();x.fillStyle=steel(cx-40,cx+40);x.beginPath();x.roundRect(cx-42,48,84,30,6);x.fill()}
+   x.fillStyle='#c4150b';x.beginPath();x.roundRect(890,60,90,150,10);x.fill();x.fillStyle='#222';x.fillRect(905,90,60,10);x.fillRect(905,130,60,10);x.fillStyle=steel(880,990);x.beginPath();x.roundRect(860,300,140,26,8);x.fill();
+   for(let k=0;k<6;k++){x.fillStyle=k%2?'#2a5ea8':'#c4150b';x.beginPath();x.roundRect(60+k*130,350,96,60,8);x.fill();x.fillStyle='rgba(255,255,255,.25)';x.fillRect(66+k*130,356,84,8)}});
+  const pb=new T.Mesh(new T.PlaneGeometry(4,2),new T.MeshStandardMaterial({map:pT,roughness:.8}));pb.position.set(-(WX-TH/2-.02),2.1,4.6);pb.rotation.y=PI/2;G.add(pb);
+  // étagère de casques et pneus (mur de gauche)
+  box(.5,.05,3,benchM,WX-.4,1.7,3.6);box(.5,.05,3,benchM,WX-.4,2.5,3.6);const hlM=new T.MeshStandardMaterial({color:0x111214,metalness:.3,roughness:.25}),hlR=new T.MeshStandardMaterial({color:0xc4150b,metalness:.3,roughness:.3});
+  [[2.5,hlM],[3.6,hlR],[4.7,hlM]].forEach(([z,m])=>{const h=new T.Mesh(new T.SphereGeometry(.2,20,14),m);h.scale.set(1,1.1,1.15);h.position.set(WX-.4,1.94,z);h.castShadow=true;G.add(h)});
+  const tyM=new T.MeshStandardMaterial({color:0x151515,roughness:.85});for(let k=0;k<4;k++){const ty=new T.Mesh(new T.TorusGeometry(.32,.12,10,24),tyM);ty.rotation.x=PI/2;ty.position.set(WX-.55,.13+k*.25,7.8);ty.castShadow=true;G.add(ty)}
+  for(let k=0;k<4;k++)box(.16,.3,.16,k%2?redM:metal,WX-.4,2.68,2.4+k*.55,false);
+  // canapé en cuir et poêle à bois (fond)
+  const leaM=new T.MeshStandardMaterial({color:0x4a2716,roughness:.45});box(2.2,.45,.9,leaM,1.9,.3,DZ-.75);box(2.2,.6,.22,leaM,1.9,.75,DZ-.3);for(const x of[.8,3])box(.22,.55,.9,leaM,x,.52,DZ-.75);
+  const stM=new T.MeshStandardMaterial({color:0x151515,metalness:.5,roughness:.55}),st=new T.Mesh(new T.CylinderGeometry(.36,.4,1,18),stM);st.position.set(-3.9,.5,DZ-.9);st.castShadow=true;G.add(st);
+  const fl=new T.Mesh(new T.CylinderGeometry(.09,.09,.9,10),stM);fl.position.set(-3.9,1.45,DZ-.9);G.add(fl);const fh=new T.Mesh(new T.CylinderGeometry(.09,.09,.8,10).rotateX(PI/2),stM);fh.position.set(-3.9,1.85,DZ-.55);G.add(fh);
+  const fireM=new T.MeshBasicMaterial({color:new T.Color(3,1.3,.35),toneMapped:false});const fw=new T.Mesh(new T.PlaneGeometry(.34,.26),fireM);fw.position.set(-3.9,.5,DZ-1.31);fw.rotation.y=PI;G.add(fw);GAR.fire=fireM;
+  // galerie de projets au mur du fond (captures chargées quand on arrive)
+  const frameM=new T.MeshStandardMaterial({color:0x111111,roughness:.5});GAR.pics=[];GAR.ph=GAR.ph||tex(2,2,(x)=>{x.fillStyle='#888';x.fillRect(0,0,2,2)});
+  [['ktube-0',-3.3],['wonders-0',-1.2],['osteo-0',.9],['gestimmo-0',3.0]].forEach(([n,x],k)=>{box(1.9,1.25,.06,frameM,x,2.55,DZ-TH/2-.04,false);const pm=new T.MeshStandardMaterial({color:0x222,roughness:.5,emissive:0xffffff,emissiveIntensity:0,map:GAR.ph,emissiveMap:GAR.ph});
+   const p=new T.Mesh(new T.PlaneGeometry(1.76,1.1),pm);p.position.set(x,2.55,DZ-TH/2-.08);p.rotation.y=PI;G.add(p);GAR.pics.push([pm,'assets/proj/'+n+'.webp'])});
+  const il=new T.PointLight(0xffc98f,0,16,1.6);il.position.set(0,WH-.6,5);G.add(il);GAR.light=il;
+  GAR.cp=G.localToWorld(new T.Vector3(3.3,2.25,1.3));GAR.cl=G.localToWorld(new T.Vector3(-2.1,1.55,8.6));GAR.d=19}
  const sp=new T.PointLight(0xffe0b0,0,22,2);sp.position.copy(at(-3,2.2,3.2));g.add(sp);FW.light=sp;
  // fireworks pool
  const NPt=MOB?1600:3600,pos=new Float32Array(NPt*3),col=new Float32Array(NPt*3),geo=new T.BufferGeometry();geo.setAttribute('position',new T.BufferAttribute(pos,3));geo.setAttribute('color',new T.BufferAttribute(col,3));
@@ -1761,7 +1800,7 @@ function finale(){const g=new T.Group();S.add(g);const SDE=new T.Vector3(-TE.z,0
   const gm=new T.PointsMaterial({size:.22,map:puffT,vertexColors:true,transparent:true,depthWrite:false,blending:T.AdditiveBlending});const gpts=new T.Points(gg2,gm);gpts.frustumCulled=false;S.add(gpts);
   Object.assign(GB,{pos:gp,col:gc,geo:gg2,n,vel:new Float32Array(n*3),life:new Float32Array(n),base:new Float32Array(n*3),next:0})}
  // spark fountains in front of the letters
- FIN.gerbs=[];for(let i=0;i<6;i++){const q=PC.clone().addScaledVector(TE,PR-5.6).addScaledVector(SDE,(i-2.5)*3.1);q.y=PC.y+.15;FIN.gerbs.push(q);const c=new T.Mesh(new T.CylinderGeometry(.16,.2,.3,12),graph);c.position.copy(q);c.position.y-=.02;g.add(c)}}
+ FIN.gerbs=[];for(let i=0;i<6;i++){const q=PC.clone().addScaledVector(TE,1).addScaledVector(SDE,(i<3?-1:1)*(3.4+(i%3)*1.9));q.y=PC.y+.15;FIN.gerbs.push(q);const c=new T.Mesh(new T.CylinderGeometry(.16,.2,.3,12),graph);c.position.copy(q);c.position.y-=.02;g.add(c)}}
 const _g2=new T.Vector3();const FWC=[[1,.25,.12],[1,.85,.5],[.9,.95,1],[1,.5,.15],[.5,.8,1]];
 const fwQ=(P,p,v,l,c)=>{const i=P.next;P.next=(P.next+1)%P.n;P.pos.set([p.x,p.y,p.z],i*3);P.vel.set(v,i*3);P.life[i]=l;P.base.set(c,i*3)},fwP=(p,v,l,c)=>fwQ(FW,p,v,l,c);
 function burst(c){const cc=FWC[(rnd()*FWC.length)|0],c2=FWC[(rnd()*FWC.length)|0],cnt=MOB?150:300,sp=9+rnd()*7,ring=rnd()<.3;
@@ -2602,13 +2641,19 @@ function frame(now){requestAnimationFrame(frame);if(document.documentElement.cla
  v1.lerp(v2,intro);if(!started)v1.addScaledVector(side,Math.sin(t*.35)*.5).addScaledVector(tan,Math.cos(t*.35)*.4);
  finK+=((started?sm(S1-34,S1-3,s):0)-finK)*Math.min(1,dt*1.5);
  if(LET.length||FW.n){if(finK>.35)fT+=rdt;else if(finK<.05)fT=0}const cr=RM?0:sm(0,7,fT);
+ const DOOR=RM?(finK>.9?1:0):sm(1,3.2,fT),ENT=RM?DOOR:sm(3,8.5,fT),INS=RM?DOOR:sm(5.5,10.5,fT);
+ if(GAR.door){const k=1-.93*DOOR;GAR.door.scale.y=GAR.doorB.scale.y=k;GAR.light.intensity=finK*2.6;const fl=.82+.18*Math.sin(t*13)*Math.sin(t*7.3);GAR.fire.color.setRGB(3*fl,1.25*fl,.32*fl);GAR.neon.color.setScalar(fT>.4&&fT<.55||fT>.8&&fT<.9?.35:2.3)}
+ if(ENT>0){_g2.copy(PE).addScaledVector(TE,GAR.d);_g2.y=bike.position.y;bike.position.lerp(_g2,ENT);_lk.copy(bike.position).add(TE);GAR.q.copy(bike.quaternion);bike.lookAt(_lk);bike.quaternion.slerp(GAR.q,1-ENT);wheels.forEach(w=>w.rotation.x+=Math.max(0,ENT-GAR.e)*GAR.d/WR)}GAR.e=ENT;
+ if(finK>.3&&GAR.pics&&!GAR.pl){GAR.pl=1;const L3=new T.TextureLoader();GAR.pics.forEach(([m,u])=>L3.load(u,x=>{x.colorSpace=T.SRGBColorSpace;m.map=m.emissiveMap=x;m.color.set(0xffffff);m.emissiveIntensity=.3}))}
  if(finK>.001){const a=PI*1.3+Math.sin(t*.13)*.45,R0=lerp(7,9.5,finK)+cr*2;v2.copy(bike.position).addScaledVector(side,Math.cos(a)*R0).addScaledVector(tan,Math.sin(a)*R0).addScaledVector(UP,1.6+finK*1.1+cr*.9);v1.lerp(v2,finK)}
- if(Math.abs(yaw)>1e-4)v1.sub(bike.position).applyAxisAngle(UP,yaw).add(bike.position);
+ if(ENT>0){v2.copy(bike.position).addScaledVector(TE,-6.5).addScaledVector(UP,2.2);v1.lerp(v2,sm(0,.3,ENT));v1.lerp(GAR.cp,INS);if(INS>0)v1.addScaledVector(TE,Math.sin(t*.23)*.35*INS).y+=Math.sin(t*.17)*.12*INS}
+ if(Math.abs(yaw)>1e-4&&INS<.5)v1.sub(bike.position).applyAxisAngle(UP,yaw).add(bike.position);
  cam.position.lerp(v1,1-Math.exp(-dt*(4+intro*8)));{const dv=v2.subVectors(cam.position,v1),dl=dv.length(),mx=lerp(6,1.2,intro);if(dl>mx)cam.position.copy(v1).addScaledVector(dv,mx/dl)}
  if(window.__side!=null){const a=window.__side,r=window.__dist||3.4;cam.position.copy(bike.position).addScaledVector(side,Math.cos(a)*r).addScaledVector(tan,Math.sin(a)*r).addScaledVector(UP,window.__h||1.05);camLook.set(bike.position.x,bike.position.y+.72,bike.position.z);}
  if(!RM&&sf>.4){cam.position.x+=(rnd()-.5)*.05*sf;cam.position.y+=(rnd()-.5)*.04*sf}
  v2.copy(bike.position).addScaledVector(UP,.85).addScaledVector(tan,1.4).addScaledVector(side,-1.3*wide);v1.copy(bike.position).addScaledVector(tan,8).addScaledVector(UP,1.2+smy*.6);v2.lerp(v1,intro);
  if(finK>.001){_cr.setFromMatrixColumn(cam.matrixWorld,0);v1.copy(bike.position).addScaledVector(TE,14+cr*2).addScaledVector(UP,2.3+cr*1.6).addScaledVector(_cr,-wide*(3+cr*2.5));v2.lerp(v1,finK)}
+ if(ENT>0){v1.copy(bike.position).addScaledVector(TE,6).addScaledVector(UP,1.1);v2.lerp(v1,sm(0,.3,ENT));v2.lerp(GAR.cl,INS)}
  camLook.lerp(v2,1-Math.exp(-dt*12));{const dl=camLook.distanceTo(v2);if(dl>1)camLook.lerp(v2,1-1/dl)}cam.lookAt(_lk.copy(camLook).sub(bike.position).applyAxisAngle(UP,yaw).add(bike.position));if(window.__side==null)cam.rotateZ(-leanA*.18*intro);
  if(window.__cine!=null){cine=window.__cine;if(!window.__hold)window.__cine=null}
  
