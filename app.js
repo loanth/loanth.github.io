@@ -45,7 +45,7 @@ const QL=window.__QL=(()=>{let o=null;try{o=localStorage.getItem('lt-q')}catch(e
  if(/swiftshader|llvmpipe|software|basic render|mali|adreno|powervr|gma|intel.*\b(hd|uhd) graphics/i.test(g)||c<=2||m<=2)return 0;
  if(/intel|iris|radeon(\(tm\))? graphics|vega \d\b|geforce (mx|gt )|mx\d{3}/i.test(g)||c<=4||m<=4||MOBUI)return 1;return 2})();
 const QAUTO=(()=>{try{return !localStorage.getItem('lt-q')}catch(e){return true}})();
-const MOB=MOBUI||QL===0;const DPR0=Math.min(devicePixelRatio,QL===2?1.6:QL===1?1.25:1);let DPR=DPR0;R.setPixelRatio(DPR);R.setSize(innerWidth,innerHeight);
+const MOB=MOBUI||QL===0;const DPR0=Math.min(devicePixelRatio,QL===2?1.25:1);let DPR=DPR0;R.setPixelRatio(DPR);R.setSize(innerWidth,innerHeight);
 const HF=(R.capabilities.isWebGL2&&(R.extensions.has('EXT_color_buffer_float')||R.extensions.has('EXT_color_buffer_half_float')))||R.extensions.has('EXT_color_buffer_half_float')?T.HalfFloatType:T.UnsignedByteType;R.shadowMap.enabled=QL>0;R.shadowMap.type=QL===2?T.PCFSoftShadowMap:T.PCFShadowMap;R.toneMapping=T.NoToneMapping;
 const S=window.__S=new T.Scene();S.fog=new T.FogExp2(0xa9b6c4,.00085);
 /* aerial perspective: exponential height fog + sun in-scattering (main scene only; project rides keep linear Fog) */
@@ -110,7 +110,7 @@ const grM=new T.ShaderMaterial({uniforms:{t:{value:null},sp:{value:new T.Vector2
  fragmentShader:'uniform sampler2D t;uniform vec2 sp;varying vec2 vUv;void main(){vec2 d=(vUv-sp)/36.;vec2 uv=vUv;float w=1.;vec3 c=vec3(0.);for(int i=0;i<36;i++){c+=texture2D(t,uv).rgb*w;w*=.95;uv-=d;}gl_FragColor=vec4(c/36.,1.);}'});
 let rtM,rtA,rtB,rtC,rtD;
 function makeRT(){const w=Math.floor(innerWidth*DPR),h=Math.floor(innerHeight*DPR);[rtM,rtA,rtB,rtC,rtD].forEach(r=>r&&r.dispose());
- rtM=new T.WebGLRenderTarget(w,h,{type:HF,samples:R.capabilities.isWebGL2&&!MOB?(QL===2?4:2):0});
+ rtM=new T.WebGLRenderTarget(w,h,{type:HF,samples:R.capabilities.isWebGL2&&!MOB?2:0});
  const o={type:HF,depthBuffer:false};rtA=new T.WebGLRenderTarget(w>>1,h>>1,o);rtB=new T.WebGLRenderTarget(w>>1,h>>1,o);rtC=new T.WebGLRenderTarget(w>>3,h>>3,o);rtD=new T.WebGLRenderTarget(w>>3,h>>3,o);
  finM.uniforms.res.value.set(w,h)}
 makeRT();
@@ -279,7 +279,7 @@ float rWt(){float a=(vRu-.25)/.075,b=(vRu-.75)/.075;return exp(-a*a)+exp(-b*b);}
   Object.assign(GF,{uHT:{value:ht},uO:{value:new T.Vector2(gx0,gz0)},uCs:{value:new T.Vector2(cx,cz)},uSz:{value:new T.Vector2(GW,GHt)}})}
  const field=(list,total,s0,s1,amp,dmin)=>{list=list.filter(o=>o.geometry.attributes.position.count<1100);if(!list.length)return;
   // densité selon la qualité ; en dessous de « haute », seules les touffes les plus légères
-  if(QL<2){const lt=list.filter(o=>o.geometry.attributes.position.count<520);if(lt.length)list=lt}const cnt=Math.round(total*(MOB?(QL===0?.6:1):QL===1?.3:.6)/list.length);
+  if(QL<2){const lt=list.filter(o=>o.geometry.attributes.position.count<520);if(lt.length)list=lt}const cnt=Math.round(total*(MOB?(QL===0?.6:1):QL===1?.3:.42)/list.length);
   list.forEach(o=>{const g=new T.InstancedBufferGeometry();g.index=o.geometry.index;for(const a of['position','normal','uv'])g.setAttribute(a,o.geometry.attributes[a]);g.instanceCount=cnt;
    o.geometry.computeBoundingBox();const H=Math.max(.05,o.geometry.boundingBox.max.y);
    const a=new Float32Array(cnt*4);for(let j=0;j<cnt;j++)a.set([(rnd()-.5)*GT,(rnd()-.5)*GT,rnd()*6.283,s0+rnd()*(s1-s0)],j*4);g.setAttribute('ofs',new T.InstancedBufferAttribute(a,4));
@@ -1690,8 +1690,8 @@ function billboards(){const stM=LM.steelM();PROJ.forEach((pr,j)=>{const i=at(PF[
 const lampM=new T.MeshStandardMaterial({color:0x333,emissive:0xfff0d0,emissiveIntensity:0});emis.push([lampM,0,6]);
 
 /* ---------- finale: belvedere plaza, giant name letters, fireworks ---------- */
-const FW={bursts:[],t:0,rk:[],salvo:0},GB={n:0};const GAR={e:0,d:19,q:new T.Quaternion()};const FL={n:0};window.__gar=GAR;const FIN={groups:[],t:0};let finK=0;
-function finale(){const g=new T.Group();S.add(g);const SDE=new T.Vector3(-TE.z,0,TE.x);
+const FW={bursts:[],t:0,rk:[],salvo:0},GB={n:0};const GAR={e:0,d:19,q:new T.Quaternion()};const ZL=new T.PointLight(0xff2a10,0,16,2);S.add(ZL);const FL={n:0};window.__gar=GAR;const FIN={groups:[],t:0};let finK=0;
+function finale(){const g=new T.Group();S.add(g);FIN.g=g;const SDE=new T.Vector3(-TE.z,0,TE.x);
  // plaza asphalt with its own tiling, curb ring, painted circle
  const pvC=LM.cv(1024,1024),pvB=LM.cv(1024,1024),pa_=pvC.getContext('2d'),pb_=pvB.getContext('2d'),rr=LM.rr;
  pa_.fillStyle='#b5b0a5';pa_.fillRect(0,0,1024,1024);pb_.fillStyle='rgb(150,190,0)';pb_.fillRect(0,0,1024,1024);
@@ -1846,8 +1846,10 @@ function finale(){const g=new T.Group();S.add(g);const SDE=new T.Vector3(-TE.z,0
   {G.updateMatrixWorld(true);const inv=new T.Matrix4().copy(G.matrixWorld).invert(),by=new Map();for(const me of ST){if(Array.isArray(me.material))continue;const k=me.material;if(!by.has(k))by.set(k,[]);by.get(k).push(me)}
    for(const [m,L] of by){if(L.length<2)continue;const gs=[];let sh=false;for(const me of L){me.updateMatrixWorld(true);let q=me.geometry.index?me.geometry.toNonIndexed():me.geometry.clone();for(const a of Object.keys(q.attributes))if(a!=='position'&&a!=='normal'&&a!=='uv')q.deleteAttribute(a);q.applyMatrix4(new T.Matrix4().multiplyMatrices(inv,me.matrixWorld));gs.push(q);sh=sh||me.castShadow;me.parent.remove(me)}
     const mg=mergeGeometries(gs);if(!mg){continue}const o=new T.Mesh(mg,m);o.castShadow=sh;o.receiveShadow=true;G.add(o)}}
-  const il=new T.PointLight(0xffd9b4,0,17,1.6);il.position.set(0,3.25,5);G.add(il);GAR.light=il;
-  GAR.cp=G.localToWorld(new T.Vector3(2.7,1.95,1.5));GAR.cl=G.localToWorld(new T.Vector3(-4.2,1.95,6.4));GAR.cp2=G.localToWorld(new T.Vector3(-1.5,1.75,3.2));GAR.cl2=G.localToWorld(new T.Vector3(.5,3.1,18));GAR.d=19.95}
+  GAR.lp=G.localToWorld(new T.Vector3(0,3.25,5));GAR.light=ZL;
+  GAR.cp=G.localToWorld(new T.Vector3(2.7,1.95,1.5));GAR.cl=G.localToWorld(new T.Vector3(-4.2,1.95,6.4));GAR.cp2=G.localToWorld(new T.Vector3(-1.5,1.75,3.2));GAR.cl2=G.localToWorld(new T.Vector3(.5,3.1,18));GAR.d=19.95;GAR.np=new T.Vector3();GAR.cx=new T.Vector3();GAR.ce1=G.localToWorld(new T.Vector3(-1.3,2.2,1.1));GAR.ce2=G.localToWorld(new T.Vector3(-1,1.9,-8.5));GAR.nq=new T.Quaternion();
+   {const bz=(a,b,c,d,t,o)=>{const u=1-t;return o.set(u*u*u*a[0]+3*u*u*t*b[0]+3*u*t*t*c[0]+t*t*t*d[0],0,u*u*u*a[1]+3*u*u*t*b[1]+3*u*t*t*c[1]+t*t*t*d[1])};
+    GAR.pth=(e,o)=>e<.5?bz([0,5.95],[0,7.3],[2.9,7.3],[2.9,5.4],e/.5,o):bz([2.9,5.4],[2.9,3.2],[0,2.4],[0,-7],(e-.5)/.5,o)}}
  /* ---------- flambeaux le long de la dernière ligne droite (s'allument au passage) + brasero ---------- */
  {const P=[],sI=[],sc=[],m4=new T.Matrix4(),pt=[];
   for(let k=0;k<10;k++){const sk=L-26-5-k*11,u=sk/L,p=curve.getPointAt(u),tg=curve.getTangentAt(u).setY(0).normalize(),n=new T.Vector3(-tg.z,0,tg.x);for(const sd of[-1,1]){const q=p.clone().addScaledVector(n,sd*(W+1.1));pt.push(q.clone());P.push(q.clone().setY(q.y+1.86));sI.push(sk-34);sc.push(.62)}}
@@ -1867,7 +1869,7 @@ function finale(){const g=new T.Group();S.add(g);const SDE=new T.Vector3(-TE.z,0
   const fo=new T.Mesh(mk(b),fm),go=new T.Mesh(mk(b),gm);fo.frustumCulled=go.frustumCulled=false;fo.renderOrder=2;g.add(go,fo);
   Object.assign(FL,{n,P,sI:Float32Array.from(sI),aI,ig,m:fm})}
 
- const sp=new T.PointLight(0xffe0b0,0,22,2);sp.position.copy(at(-3,2.2,3.2));g.add(sp);FW.light=sp;
+ 
  // fireworks pool
  const NPt=MOB?1600:3600,pos=new Float32Array(NPt*3),col=new Float32Array(NPt*3),geo=new T.BufferGeometry();geo.setAttribute('position',new T.BufferAttribute(pos,3));geo.setAttribute('color',new T.BufferAttribute(col,3));
  const pm2=new T.PointsMaterial({size:MOB?2:1.7,map:puffT,vertexColors:true,transparent:true,depthWrite:false,blending:T.AdditiveBlending,fog:false});
@@ -1912,7 +1914,7 @@ function startGate(){const i=at((S0+12)/L),p=SP[i],g=new T.Group();g.position.co
   x.fillStyle='rgba(0,0,0,.10)';for(let k=0;k<w;k+=5)x.fillRect(k,0,1,h);for(let k=0;k<h;k+=5)x.fillRect(0,k,w,1)});
  const bn=new T.Mesh(new T.PlaneGeometry(8.2,1),new T.MeshBasicMaterial({map:t,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-4}));bn.position.set(0,8.9,-.18);bn.rotation.y=PI;g.add(bn);
  const lg=new T.CircleGeometry(.4,32);for(let k=0;k<5;k++){const m=new T.MeshStandardMaterial({color:0x120404,roughness:.25,metalness:.3,emissive:0xff1a0a,emissiveIntensity:0});const l=new T.Mesh(lg,m);l.position.set((2-k)*1.22,6.35,-.27);l.rotation.y=PI;g.add(l);ST.lights.push(m)}
- ST.pl=new T.PointLight(0xff2a10,0,16,2);ST.pl.position.set(0,6.2,-1.2);g.add(ST.pl)}
+ ST.pl=ZL;g.updateMatrixWorld(true);ST.pw=g.localToWorld(new T.Vector3(0,6.2,-1.2))}
 
 /* ---------- particles ---------- */
 const puffT=tex(64,64,(x)=>{const gr=x.createRadialGradient(32,32,0,32,32,32);gr.addColorStop(0,'rgba(255,255,255,.9)');gr.addColorStop(1,'rgba(255,255,255,0)');x.fillStyle=gr;x.fillRect(0,0,64,64)});
@@ -2724,24 +2726,29 @@ function frame(now){requestAnimationFrame(frame);if(document.documentElement.cla
  v2.copy(bike.position).addScaledVector(tan,-(6+sf*1.2)).addScaledVector(UP,2.3+sf*.3).addScaledVector(side,smx*1.6-leanA*1.2);
  v1.lerp(v2,intro);if(!started)v1.addScaledVector(side,Math.sin(t*.35)*.5).addScaledVector(tan,Math.cos(t*.35)*.4);
  finK+=((started?sm(S1-34,S1-3,s):0)-finK)*Math.min(1,dt*1.5);
- if(LET.length||FW.n){if(finK>.35&&s>S1-8)fT=Math.min(21,fT+rdt);else fT=Math.max(0,fT-rdt*3)}const cr=RM?0:sm(0,7,fT);
- const DOOR=RM?(finK>.9?1:0):sm(1,3.2,fT),ENT=RM?DOOR:sm(3,8.5,fT),INS=RM?DOOR:sm(5.5,10.5,fT),OPN=RM?INS:sm(16,19.5,fT);GAR.ins=INS;GAR.opn=OPN;GAR.pk=RM?INS:sm(8.6,10.6,fT);{const a=GAR.pf||0,b=fT,X=v=>(a<v&&b>=v)||(a>v&&b<=v);if(X(1)&&b>a||X(3.2)&&b<a)sfx('door',.8);if(b>a&&(X(.4)||X(.55)||X(.8)||X(.9)))sfx('buzz');if(X(16)&&b>a||X(19.5)&&b<a)sfx('slide');GAR.pf=b;
+ if(LET.length||FW.n){const fw=finK>.35&&s>S1-8;if(!fw&&fT>8.5&&!RM&&!GAR.xm&&GAR.pth){GAR.xm=1;GAR.x=0}
+  if(GAR.xm){if(fw){GAR.x-=rdt/1.4;if(GAR.x<=0)GAR.xm=GAR.x=0}else{GAR.x+=rdt/4.2;if(GAR.x>=1){GAR.xm=GAR.x=0;fT=3}}}else if(fw)fT=Math.min(21,fT+rdt);else fT=Math.max(0,fT-rdt*3)}const XG=GAR.xm?GAR.x:0,xe=sm(0,.45,XG);const cr=RM?0:sm(0,7,fT);
+ const DOOR=RM?(finK>.9?1:0):sm(1,3.2,fT),ENT=RM?DOOR:sm(3,8.5,fT),INS=(RM?DOOR:sm(5.5,10.5,fT))*(1-xe),OPN=(RM?INS:sm(16,19.5,fT))*(1-sm(0,.25,XG)),EC=ENT*(1-sm(.55,1,XG));GAR.ins=INS;GAR.opn=OPN;if(FIN.g&&!prWarm)FIN.g.visible=s>S1-260;GAR.pk=(RM?INS:sm(8.6,10.6,fT))*(1-sm(0,.12,XG));{const a=GAR.pf||0,b=fT,X=v=>(a<v&&b>=v)||(a>v&&b<=v);if(X(1)&&b>a||X(3.2)&&b<a)sfx('door',.8);if(b>a&&(X(.4)||X(.55)||X(.8)||X(.9)))sfx('buzz');if(X(16)&&b>a||X(19.5)&&b<a)sfx('slide');GAR.pf=b;
   if(INS>.4&&sound){GAR.ck=(GAR.ck||0)-rdt;if(GAR.ck<0){GAR.ck=.04+Math.random()*.3;sfx('crk',.35+.65*OPN)}}}
  if(GAR.sl){GAR.sl[0].position.x=-GAR.sl[0].userData.x0-OPN*2.2;GAR.sl[1].position.x=GAR.sl[1].userData.x0+OPN*2.2;if(OPN>.6&&!GAR.sv){GAR.sv=1;FW.salvo=18;FW.t=0}else if(OPN<.1)GAR.sv=0;FW.lo=INS>.5;if(FW.pm)FW.pm.size=(MOB?2:1.7)*(1-.45*INS);
   const on=INS>.9&&!PRD.on;if(on!==!!GAR.ac){GAR.ac=on;for(const h of GAR.hit){const i=ACT.indexOf(h);if(on&&i<0)ACT.push(h);else if(!on&&i>=0)ACT.splice(i,1)}if(on&&!GAR.tt){GAR.tt=1;setTimeout(()=>GAR.ac&&toast('Clique sur un cadre pour ouvrir le projet'),2500)}}}
  if(FL.n){FL.m.uniforms.uT.value=t;const A=FL.ig;let ch=0;for(let i=0;i<FL.n;i++){const si=FL.sI[i],tg=si<0?(OPN>.15?1:0):(started&&s>si?1:0),o=A[i];let v=tg>o?Math.min(1,o+rdt*1.4):tg<o?Math.max(0,o-rdt*.7):o;if(RM)v=tg;if(o<.02&&v>=.02&&!RM){const q=FL.P[i];sfx('whoosh',Math.max(0,1-cam.position.distanceTo(q)/45));for(let k=0;k<26;k++)fwQ(GB,q,[(rnd()-.5)*2.2,1.5+rnd()*3.5,(rnd()-.5)*2.2],.4+rnd()*.6,[1,.62,.22])}if(v!==o){A[i]=v;ch=1}}if(ch)FL.aI.needsUpdate=true}
- if(GAR.door){const k=1-.93*DOOR;GAR.door.scale.y=GAR.doorB.scale.y=k;GAR.light.intensity=finK*(1.15+.9*INS);const fl=.82+.18*Math.sin(t*13)*Math.sin(t*7.3);GAR.fire.color.setRGB(3*fl,1.25*fl,.32*fl);GAR.neon.color.setScalar(fT>.4&&fT<.55||fT>.8&&fT<.9?.35:2.3)}
- if(ENT>0){_g2.copy(PE).addScaledVector(TE,GAR.d);_g2.y=bike.position.y;bike.position.lerp(_g2,ENT);_lk.copy(bike.position).add(TE);GAR.q.copy(bike.quaternion);bike.lookAt(_lk);bike.quaternion.slerp(GAR.q,1-ENT);wheels.forEach(w=>w.rotation.x+=(ENT-GAR.e)*GAR.d/WR)}GAR.e=ENT;
+ if(GAR.door){const k=1-.93*DOOR;GAR.door.scale.y=GAR.doorB.scale.y=k;if(finK>.001){ZL.position.copy(GAR.lp);ZL.color.setHex(0xffd9b4);ZL.distance=17;ZL.decay=1.6}else if(ST.pw){ZL.position.copy(ST.pw);ZL.distance=16;ZL.decay=2;if(cine<0)ZL.color.setHex(0xff2a10)}GAR.light.intensity=finK*(1.15+.9*INS)+NIGHT*finK*.3;const fl=.82+.18*Math.sin(t*13)*Math.sin(t*7.3);GAR.fire.color.setRGB(3*fl,1.25*fl,.32*fl);GAR.neon.color.setScalar(fT>.4&&fT<.55||fT>.8&&fT<.9?.35:2.3)}
+ if(GAR.xm){const e=sm(0,1,XG),a=GAR.pth(e,_g2),b=GAR.pth(Math.min(1,e+.004),_lk);GAR.g.localToWorld(a);GAR.g.localToWorld(b);GAR.np.copy(bike.position);GAR.nq.copy(bike.quaternion);a.y=b.y=bike.position.y;
+  const dm=GAR.lx?a.distanceTo(GAR.lx):0;(GAR.lx||(GAR.lx=new T.Vector3())).copy(a);bike.position.copy(a);if(b.distanceToSquared(a)>1e-8)bike.lookAt(b);const w=sm(.7,1,XG);bike.position.lerp(GAR.np,w);bike.quaternion.slerp(GAR.nq,w);wheels.forEach(q=>q.rotation.x+=Math.min(dm,.5)/WR)}
+ else{if(GAR.lx)GAR.lx=null;if(ENT>0){_g2.copy(PE).addScaledVector(TE,GAR.d);_g2.y=bike.position.y;bike.position.lerp(_g2,ENT);_lk.copy(bike.position).add(TE);GAR.q.copy(bike.quaternion);bike.lookAt(_lk);bike.quaternion.slerp(GAR.q,1-ENT);wheels.forEach(w=>w.rotation.x+=(ENT-GAR.e)*GAR.d/WR)}}GAR.e=ENT;
  if(finK>.3&&GAR.pics&&!GAR.pl){GAR.pl=1;const L3=new T.TextureLoader();GAR.pics.forEach(([m,u])=>L3.load(u,x=>{x.colorSpace=T.SRGBColorSpace;m.map=m.emissiveMap=x;m.color.set(0xffffff);m.emissiveIntensity=.3}))}
  if(finK>.001){const a=PI*1.3+Math.sin(t*.13)*.45,R0=lerp(7,9.5,finK)+cr*2;v2.copy(bike.position).addScaledVector(side,Math.cos(a)*R0).addScaledVector(tan,Math.sin(a)*R0).addScaledVector(UP,1.6+finK*1.1+cr*.9);v1.lerp(v2,finK)}
- if(ENT>0){v2.copy(bike.position).addScaledVector(TE,-6.5).addScaledVector(UP,2.2);v1.lerp(v2,sm(0,.3,ENT));v1.lerp(GAR.cp,INS);if(OPN>0)v1.lerp(GAR.cp2,OPN*.9);if(INS>0)v1.addScaledVector(TE,Math.sin(t*.23)*.35*INS).y+=Math.sin(t*.17)*.12*INS}
+ if(EC>0){v2.copy(bike.position).addScaledVector(TE,-6.5).addScaledVector(UP,2.2);v1.lerp(v2,sm(0,.3,EC));v1.lerp(GAR.cp,INS);if(OPN>0)v1.lerp(GAR.cp2,OPN*.9);if(INS>0)v1.addScaledVector(TE,Math.sin(t*.23)*.35*INS).y+=Math.sin(t*.17)*.12*INS}
+ if(GAR.xm){const k=1-sm(.62,1,XG);GAR.cx.copy(XG<.4?GAR.cp:GAR.ce1).lerp(XG<.4?GAR.ce1:GAR.ce2,XG<.4?sm(0,.4,XG):sm(.4,.85,XG));v1.lerp(GAR.cx,k)}
  if(Math.abs(yaw)>1e-4&&INS<.5)v1.sub(bike.position).applyAxisAngle(UP,yaw).add(bike.position);
  cam.position.lerp(v1,1-Math.exp(-dt*(4+intro*8)));{const dv=v2.subVectors(cam.position,v1),dl=dv.length(),mx=lerp(6,1.2,intro);if(dl>mx)cam.position.copy(v1).addScaledVector(dv,mx/dl)}
  if(window.__side!=null){const a=window.__side,r=window.__dist||3.4;cam.position.copy(bike.position).addScaledVector(side,Math.cos(a)*r).addScaledVector(tan,Math.sin(a)*r).addScaledVector(UP,window.__h||1.05);camLook.set(bike.position.x,bike.position.y+.72,bike.position.z);}
  if(!RM&&sf>.4){cam.position.x+=(rnd()-.5)*.05*sf;cam.position.y+=(rnd()-.5)*.04*sf}
  v2.copy(bike.position).addScaledVector(UP,.85).addScaledVector(tan,1.4).addScaledVector(side,-1.3*wide);v1.copy(bike.position).addScaledVector(tan,8).addScaledVector(UP,1.2+smy*.6);v2.lerp(v1,intro);
  if(finK>.001){_cr.setFromMatrixColumn(cam.matrixWorld,0);v1.copy(bike.position).addScaledVector(TE,14+cr*2).addScaledVector(UP,2.3+cr*1.6).addScaledVector(_cr,-wide*(3+cr*2.5));v2.lerp(v1,finK)}
- if(ENT>0){v1.copy(bike.position).addScaledVector(TE,6).addScaledVector(UP,1.1);v2.lerp(v1,sm(0,.3,ENT));v2.lerp(GAR.cl,INS);if(OPN>0)v2.lerp(GAR.cl2,OPN)}
+ if(EC>0){v1.copy(bike.position).addScaledVector(TE,6).addScaledVector(UP,1.1);v2.lerp(v1,sm(0,.3,EC));v2.lerp(GAR.cl,INS);if(OPN>0)v2.lerp(GAR.cl2,OPN)}
+ if(GAR.xm){v1.copy(bike.position).addScaledVector(UP,.9);v2.lerp(v1,sm(0,.12,XG)*(1-sm(.62,1,XG)))}
  camLook.lerp(v2,1-Math.exp(-dt*12));{const dl=camLook.distanceTo(v2);if(dl>1)camLook.lerp(v2,1-1/dl)}{const pv=(GAR.ins||0)>.5?cam.position:bike.position;cam.lookAt(_lk.copy(camLook).sub(pv).applyAxisAngle(UP,yaw).add(pv))}if(window.__side==null)cam.rotateZ(-leanA*.18*intro);
  if(window.__cine!=null){cine=window.__cine;if(!window.__hold)window.__cine=null}
  
@@ -2791,7 +2798,7 @@ function frame(now){requestAnimationFrame(frame);if(document.documentElement.cla
  const nr=VIEW===2?.03:.1;if(cam.near!==nr){cam.near=nr;cam.updateProjectionMatrix()}
  sky.position.copy(cam.position);dust.position.copy(bike.position);
  sunL.position.copy(bike.position).addScaledVector(sunV,70);sunL.position.y=Math.max(sunL.position.y,bike.position.y+18);sunL.target.position.copy(bike.position);
- day(u);decoUpd(dt,t,u,spd);tailM.emissiveIntensity+=brk*7;fireworks(dt,finK>.6&&!RM);head.intensity*=(1-finK*.75)*(1-(GAR.pk||0));if(FW.light)FW.light.intensity=NIGHT*finK*.45;
+ day(u);decoUpd(dt,t,u,spd);tailM.emissiveIntensity+=brk*7;fireworks(dt,finK>.6&&!RM);head.intensity*=(1-finK*.75)*(1-(GAR.pk||0));
  if(VIEW===2){mirCam.position.copy(bike.position).addScaledVector(tan,-1.15).addScaledVector(UP,1.25);v1.copy(bike.position).addScaledVector(tan,-30).addScaledVector(UP,.9);mirCam.lookAt(v1);mirM.map=mirRT.texture;mirM.color.setHex(0x9aa0a8)}else{mirM.map=null;mirM.color.setHex(0x1a1d22)}mirM.needsUpdate=mirM.userData.v!==VIEW;mirM.userData.v=VIEW;
  // particles
  spawn+=dt*(4+spd*.25);const ex=v1.set(.17,.18,-.36);
