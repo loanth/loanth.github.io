@@ -1,8 +1,6 @@
 import * as THREE from 'three';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
-import {Font} from 'three/addons/loaders/FontLoader.js';
-import {TextGeometry} from 'three/addons/geometries/TextGeometry.js';
 import {RoundedBoxGeometry} from 'three/addons/geometries/RoundedBoxGeometry.js';
 import {Reflector} from 'three/addons/objects/Reflector.js';
 {
@@ -1693,7 +1691,7 @@ const lampM=new T.MeshStandardMaterial({color:0x333,emissive:0xfff0d0,emissiveIn
 
 /* ---------- finale: belvedere plaza, giant name letters, fireworks ---------- */
 const FW={bursts:[],t:0,rk:[],salvo:0},GB={n:0};const FIN={groups:[],t:0};let finK=0;
-function finale(font){const g=new T.Group();S.add(g);const SDE=new T.Vector3(-TE.z,0,TE.x);
+function finale(){const g=new T.Group();S.add(g);const SDE=new T.Vector3(-TE.z,0,TE.x);
  // plaza asphalt with its own tiling, curb ring, painted circle
  const pvC=LM.cv(1024,1024),pvB=LM.cv(1024,1024),pa_=pvC.getContext('2d'),pb_=pvB.getContext('2d'),rr=LM.rr;
  pa_.fillStyle='#b5b0a5';pa_.fillRect(0,0,1024,1024);pb_.fillStyle='rgb(150,190,0)';pb_.fillRect(0,0,1024,1024);
@@ -1722,19 +1720,37 @@ function finale(font){const g=new T.Group();S.add(g);const SDE=new T.Vector3(-TE
   const poles=new T.InstancedMesh(poleG,lpM,nl),heads=new T.InstancedMesh(hdG,lhM,nl),la=[a0+PI-1.5,a0+PI-1.1,a0+PI-.7,a0+PI+.7,a0+PI+1.1,a0+PI+1.5,a0-1.2,a0-.4,a0+.4,a0+1.2];
   la.forEach((a,k)=>{const rd=k<6?PR-1.6:PR-2.4;ps_.set(PC.x+Math.cos(a)*rd,PC.y+.03,PC.z+Math.sin(a)*rd);pq.setFromEuler(new T.Euler(0,Math.atan2(-Math.cos(a),-Math.sin(a))+0,0));m4.compose(ps_,pq,one);poles.setMatrixAt(k,m4);heads.setMatrixAt(k,m4)});
   poles.castShadow=true;g.add(poles,heads)}
- // giant letters
- const lm=new T.MeshStandardMaterial({color:0xcfcac0,roughness:.55,metalness:.1,envMapIntensity:1.1,emissive:0xfff1da,emissiveIntensity:0});emis.push([lm,0,.03]);
- const lr=new T.MeshStandardMaterial({color:0xd8261a,roughness:.4,metalness:.2,emissive:0xff2a12,emissiveIntensity:0});emis.push([lr,0,.35]);
- if(font){const mk=(txt,size,mt,y,dz)=>{const sc=size/font.data.resolution,ch=[...txt],adv=ch.map(c=>((font.data.glyphs[c]||font.data.glyphs['?']).ha*sc)+size*.06),wd=adv.reduce((a,b)=>a+b,0)-size*.06;
-   const gg=new T.Group();gg.position.copy(PC).addScaledVector(TE,PR-3.2+dz);gg.position.y=PC.y+y;gg.lookAt(gg.position.clone().sub(TE));let x=-wd/2;
-   ch.forEach((c,k)=>{if(c!==' '){const tg=new TextGeometry(c,{font,size,height:size*.28,curveSegments:6,bevelEnabled:true,bevelThickness:size*.03,bevelSize:size*.025,bevelSegments:3});tg.computeBoundingBox();const bb=tg.boundingBox,cx=(bb.max.x+bb.min.x)/2,cy=(bb.max.y+bb.min.y)/2;tg.translate(-cx,-cy,-size*.14);
-    const o=new T.Mesh(tg,mt);o.castShadow=o.receiveShadow=true;o.position.set(x+cx,cy,0);o.userData.y0=cy;o.userData.n=LET.length;gg.add(o);LET.push(o)}x+=adv[k]});
-   g.add(gg);gg.userData={p0:gg.position.clone(),q0:gg.quaternion.clone(),y:y};if(!FIN.groups.length){const pl=new T.Mesh(new T.BoxGeometry(wd+1.6,.26,size*.28+.7),new T.MeshStandardMaterial({color:0x8d8a84,roughness:.8}));pl.position.set(0,.1,0);pl.receiveShadow=pl.castShadow=true;gg.add(pl)}FIN.groups.push(gg);return gg};
-  mk('LOAN THOMAS',2.1,lm,0,0);mk('DEVELOPPEUR WEB',.55,lr,2.55,.15)}
- // uplights in front of the letters
- const ul=new T.MeshStandardMaterial({color:0x222,emissive:0xffe2b0,emissiveIntensity:0});emis.push([ul,0,1.4]);
- for(let i=-3;i<=3;i++){const b=new T.Mesh(new T.BoxGeometry(.35,.12,.25),ul);b.position.copy(PC).addScaledVector(TE,PR-5).addScaledVector(SDE,i*2.3);b.position.y=PC.y+.08;g.add(b)}
- const sp=new T.PointLight(0xffe0b0,0,22,2);sp.position.copy(PC).addScaledVector(TE,PR-6);sp.position.y=PC.y+1.5;g.add(sp);FW.light=sp;
+ // col : panneau d'altitude, table d'orientation, longue-vue, cairn ; lumières de la vallée en contrebas (la nuit et les aurores restent)
+ const at=(f,sd,y=0)=>PC.clone().addScaledVector(TE,f).addScaledVector(SDE,sd).setY(PC.y+y),ryF=Math.atan2(-TE.x,-TE.z),ryB=Math.atan2(TE.x,TE.z);
+ const metal=new T.MeshStandardMaterial({color:0x8d9298,metalness:.8,roughness:.4});
+ {// panneau du col, émail blanc, lettres noires, tourné vers le motard qui arrive
+  const st=tex(1024,520,(x,w,h)=>{x.fillStyle='#d8d4c8';x.fillRect(0,0,w,h);x.strokeStyle='#17181a';x.lineWidth=16;x.beginPath();x.roundRect(22,22,w-44,h-44,34);x.stroke();
+   x.fillStyle='#17181a';x.textAlign='center';x.textBaseline='alphabetic';const F='"Saira Condensed","Arial Narrow",Arial,sans-serif';
+   x.font='700 74px '+F;x.fillText('COL DE',w/2,140);x.font='800 150px '+F;x.fillText("L'ARRIVÉE",w/2,290);
+   x.fillRect(150,330,w-300,6);x.font='700 82px '+F;x.fillText('ALTITUDE  1 850 m',w/2,438)});
+  const sm_=new T.MeshStandardMaterial({map:st,roughness:.45,metalness:0,emissive:0xffffff,emissiveMap:st,emissiveIntensity:0});emis.push([sm_,0,0]);
+  const sg=new T.Group();sg.position.copy(at(3,2.2));sg.scale.setScalar(1.35);sg.rotation.y=ryF;g.add(sg);
+  for(const x of[-1,1]){const p=new T.Mesh(new T.CylinderGeometry(.055,.06,3.3,12),metal);p.position.set(x*1.05,1.65,-.06);p.castShadow=true;sg.add(p)}
+  const back=new T.Mesh(new T.BoxGeometry(2.75,1.42,.04),metal);back.position.set(0,2.55,-.02);back.castShadow=true;sg.add(back);
+  const fr=new T.Mesh(new T.PlaneGeometry(2.7,2.7*520/1024),sm_);fr.position.set(0,2.55,.002);sg.add(fr)}
+ {// table d'orientation : socle en pierre, plateau émaillé incliné vers le visiteur
+  const tt=tex(512,512,(x,w,h)=>{const c=w/2;x.fillStyle='#3b3a36';x.fillRect(0,0,w,h);const gr=x.createRadialGradient(c,c,10,c,c,c);gr.addColorStop(0,'#f6efdc');gr.addColorStop(1,'#e2d6b8');x.fillStyle=gr;x.beginPath();x.arc(c,c,c-6,0,7);x.fill();
+   x.strokeStyle='#7a2c1c';x.lineWidth=5;x.beginPath();x.arc(c,c,c-22,0,7);x.stroke();x.lineWidth=2;x.beginPath();x.arc(c,c,c-120,0,7);x.stroke();
+   for(let k=0;k<16;k++){const a=k/16*PI*2,r0=k%4?c-40:c-60;x.beginPath();x.moveTo(c+Math.cos(a)*r0,c+Math.sin(a)*r0);x.lineTo(c+Math.cos(a)*(c-22),c+Math.sin(a)*(c-22));x.stroke()}
+   x.fillStyle='#7a2c1c';x.beginPath();x.moveTo(c,c-150);x.lineTo(c+20,c);x.lineTo(c,c+150);x.lineTo(c-20,c);x.fill();x.fillStyle='#2b2a27';x.font='800 34px Saira,Arial,sans-serif';x.textAlign='center';x.textBaseline='middle';
+   [['N',0],['E',PI/2],['S',PI],['O',PI*1.5]].forEach(([t,a])=>x.fillText(t,c+Math.sin(a)*(c-84),c-Math.cos(a)*(c-84)));
+   x.font='600 17px Saira,Arial,sans-serif';[['Mont Mézenc 1753 m',.35],['Gerbier de Jonc 1551 m',.62],['Mont Ventoux 1910 m',2.45],['Mont Blanc 4808 m',1.15],['Tanargue 1511 m',3.5]].forEach(([t,a])=>{x.save();x.translate(c,c);x.rotate(a-PI/2);x.textAlign='left';x.fillText(t,46,-6);x.strokeStyle='rgba(60,50,40,.5)';x.lineWidth=1;x.beginPath();x.moveTo(40,0);x.lineTo(c-130,0);x.stroke();x.restore()})});
+  const ped=new T.Mesh(new T.CylinderGeometry(.5,.66,1.02,24),stoneM);ped.position.copy(at(1.5,-5.2,.51));ped.castShadow=ped.receiveShadow=true;g.add(ped);
+  const top=new T.Mesh(new T.CylinderGeometry(.74,.74,.09,40),[stoneM,new T.MeshStandardMaterial({map:tt,roughness:.35,metalness:0}),stoneM]);top.position.copy(at(1.5,-5.2,1.07));top.rotation.y=ryF;top.rotateX(-.22);top.castShadow=true;g.add(top)}
+ {// longue-vue panoramique, vert sapin, braquée sur la vallée
+  const lvM=new T.MeshStandardMaterial({color:0x29473d,metalness:.55,roughness:.42}),lv=new T.Group();lv.position.copy(at(PR-1.9,1.6));lv.rotation.y=ryB;g.add(lv);
+  const ft=new T.Mesh(new T.CylinderGeometry(.16,.2,.08,16),lvM);ft.position.y=.04;lv.add(ft);const ps=new T.Mesh(new T.CylinderGeometry(.06,.07,1.12,12),lvM);ps.position.y=.6;lv.add(ps);
+  const hd_=new T.Group();hd_.position.y=1.24;hd_.rotation.x=-.08;lv.add(hd_);const bx=new T.Mesh(new T.BoxGeometry(.42,.26,.4),lvM);hd_.add(bx);
+  for(const x of[-.1,.1]){const ob=new T.Mesh(new T.CylinderGeometry(.075,.075,.22,16).rotateX(PI/2),lvM);ob.position.set(x,.02,.27);hd_.add(ob);const ey=new T.Mesh(new T.CylinderGeometry(.035,.04,.12,12).rotateX(PI/2),metal);ey.position.set(x,.04,-.25);hd_.add(ey)}
+  lv.traverse(o=>{if(o.isMesh)o.castShadow=true})}
+ {// cairn au pied du panneau
+  const cm=new T.MeshStandardMaterial({color:0x8f8a80,roughness:.9,flatShading:true});let y=0;for(let k=0;k<6;k++){const r=.42-k*.06,st=new T.Mesh(new T.IcosahedronGeometry(r,1),cm);st.scale.set(1,.48,.9);y+=r*.48*(k?1.55:1);st.position.copy(at(3.4,5.6,y));st.rotation.y=k*1.7;st.castShadow=st.receiveShadow=true;g.add(st)}}
+ const sp=new T.PointLight(0xffe0b0,0,22,2);sp.position.copy(at(-3,2.2,3.2));g.add(sp);FW.light=sp;
  // fireworks pool
  const NPt=MOB?1600:3600,pos=new Float32Array(NPt*3),col=new Float32Array(NPt*3),geo=new T.BufferGeometry();geo.setAttribute('position',new T.BufferAttribute(pos,3));geo.setAttribute('color',new T.BufferAttribute(col,3));
  const pm2=new T.PointsMaterial({size:MOB?2:1.7,map:puffT,vertexColors:true,transparent:true,depthWrite:false,blending:T.AdditiveBlending,fog:false});
@@ -2586,13 +2602,13 @@ function frame(now){requestAnimationFrame(frame);if(document.documentElement.cla
  v1.lerp(v2,intro);if(!started)v1.addScaledVector(side,Math.sin(t*.35)*.5).addScaledVector(tan,Math.cos(t*.35)*.4);
  finK+=((started?sm(S1-34,S1-3,s):0)-finK)*Math.min(1,dt*1.5);
  if(LET.length||FW.n){if(finK>.35)fT+=rdt;else if(finK<.05)fT=0}const cr=RM?0:sm(0,7,fT);
- if(finK>.001){const a=PI*1.3+Math.sin(t*.13)*.45,R0=lerp(7,9.5,finK)+cr*4.5;v2.copy(bike.position).addScaledVector(side,Math.cos(a)*R0).addScaledVector(tan,Math.sin(a)*R0).addScaledVector(UP,2+finK*1.4+cr*2.6);v1.lerp(v2,finK)}
+ if(finK>.001){const a=PI*1.3+Math.sin(t*.13)*.45,R0=lerp(7,9.5,finK)+cr*2;v2.copy(bike.position).addScaledVector(side,Math.cos(a)*R0).addScaledVector(tan,Math.sin(a)*R0).addScaledVector(UP,1.6+finK*1.1+cr*.9);v1.lerp(v2,finK)}
  if(Math.abs(yaw)>1e-4)v1.sub(bike.position).applyAxisAngle(UP,yaw).add(bike.position);
  cam.position.lerp(v1,1-Math.exp(-dt*(4+intro*8)));{const dv=v2.subVectors(cam.position,v1),dl=dv.length(),mx=lerp(6,1.2,intro);if(dl>mx)cam.position.copy(v1).addScaledVector(dv,mx/dl)}
  if(window.__side!=null){const a=window.__side,r=window.__dist||3.4;cam.position.copy(bike.position).addScaledVector(side,Math.cos(a)*r).addScaledVector(tan,Math.sin(a)*r).addScaledVector(UP,window.__h||1.05);camLook.set(bike.position.x,bike.position.y+.72,bike.position.z);}
  if(!RM&&sf>.4){cam.position.x+=(rnd()-.5)*.05*sf;cam.position.y+=(rnd()-.5)*.04*sf}
  v2.copy(bike.position).addScaledVector(UP,.85).addScaledVector(tan,1.4).addScaledVector(side,-1.3*wide);v1.copy(bike.position).addScaledVector(tan,8).addScaledVector(UP,1.2+smy*.6);v2.lerp(v1,intro);
- if(finK>.001){_cr.setFromMatrixColumn(cam.matrixWorld,0);v1.copy(bike.position).addScaledVector(TE,12+cr*6).addScaledVector(UP,2.6+cr*5).addScaledVector(_cr,-wide*(4+cr*6));v2.lerp(v1,finK)}
+ if(finK>.001){_cr.setFromMatrixColumn(cam.matrixWorld,0);v1.copy(bike.position).addScaledVector(TE,14+cr*2).addScaledVector(UP,2.3+cr*1.6).addScaledVector(_cr,-wide*(3+cr*2.5));v2.lerp(v1,finK)}
  camLook.lerp(v2,1-Math.exp(-dt*12));{const dl=camLook.distanceTo(v2);if(dl>1)camLook.lerp(v2,1-1/dl)}cam.lookAt(_lk.copy(camLook).sub(bike.position).applyAxisAngle(UP,yaw).add(bike.position));if(window.__side==null)cam.rotateZ(-leanA*.18*intro);
  if(window.__cine!=null){cine=window.__cine;if(!window.__hold)window.__cine=null}
  
@@ -2642,7 +2658,7 @@ function frame(now){requestAnimationFrame(frame);if(document.documentElement.cla
  const nr=VIEW===2?.03:.1;if(cam.near!==nr){cam.near=nr;cam.updateProjectionMatrix()}
  sky.position.copy(cam.position);dust.position.copy(bike.position);
  sunL.position.copy(bike.position).addScaledVector(sunV,70);sunL.position.y=Math.max(sunL.position.y,bike.position.y+18);sunL.target.position.copy(bike.position);
- day(u);decoUpd(dt,t,u,spd);tailM.emissiveIntensity+=brk*7;fireworks(dt,finK>.6&&!RM);head.intensity*=1-finK*.75;if(FW.light)FW.light.intensity=NIGHT*finK*1.6;
+ day(u);decoUpd(dt,t,u,spd);tailM.emissiveIntensity+=brk*7;fireworks(dt,finK>.6&&!RM);head.intensity*=1-finK*.75;if(FW.light)FW.light.intensity=NIGHT*finK*.45;
  if(VIEW===2){mirCam.position.copy(bike.position).addScaledVector(tan,-1.15).addScaledVector(UP,1.25);v1.copy(bike.position).addScaledVector(tan,-30).addScaledVector(UP,.9);mirCam.lookAt(v1);mirM.map=mirRT.texture;mirM.color.setHex(0x9aa0a8)}else{mirM.map=null;mirM.color.setHex(0x1a1d22)}mirM.needsUpdate=mirM.userData.v!==VIEW;mirM.userData.v=VIEW;
  // particles
  spawn+=dt*(4+spd*.25);const ex=v1.set(.17,.18,-.36);
@@ -2693,13 +2709,13 @@ async function boot(){
  const r=await Promise.all([lt('aerial_grass_rock_diffuse.webp'),lt('aerial_grass_rock_nor_gl.webp',false),lt('rock_face_diffuse.webp'),lt('asphalt_02_diffuse.webp'),lt('asphalt_02_nor_gl.webp',false),lt('asphalt_02_rough.webp',false),lt('gravel_road_diffuse.webp'),
   bg('alps_field_bg'+SFX),null,null,hd('alps_field_env'+ESFX),null,null,
   opt(glb(GL,'grass_medium_01')),opt(glb(GL,'grass_medium_02')),opt(glb(GL,'celandine_01')),opt(glb(GL,'fern_02')),opt(glb(GL,'rock_moss_set_01')),
-  lt('fir_imp_col'+(QL<2?'_s':'')+'.webp'),lt('fir_imp_nor'+(QL<2?'_s':'')+'.webp',false),opt(lt('grass_cards.webp')),opt(fetch('assets/helvetiker_bold.typeface.json').then(x=>x.json())),fonts]);
+  lt('fir_imp_col'+(QL<2?'_s':'')+'.webp'),lt('fir_imp_nor'+(QL<2?'_s':'')+'.webp',false),opt(lt('grass_cards.webp')),Promise.resolve(null),fonts]);
  Object.assign(TX,{grass:r[0],grassN:r[1],rock:r[2],asph:r[3],asphN:r[4],asphR:r[5],grav:r[6]});
  const sc_=i=>r[i]&&r[i].scene;Object.assign(MODELS,{grass:sc_(13),grass2:sc_(14),flower:sc_(15),fern:sc_(16),rocks:sc_(17)});Object.assign(TX,{imp:r[18],impN:r[19],gcard:r[20]});if(r[20])r[20].wrapS=r[20].wrapT=T.ClampToEdgeWrapping;for(const q of[r[18],r[19]])q.wrapS=q.wrapT=T.ClampToEdgeWrapping;
  ['d0','d1','d2'].forEach((k,i)=>{skyMat.uniforms[k].value=r[7];envMat.uniforms[k].value=r[10]});envMat.uniforms.rg.value=1;
  setTimeout(()=>{[['d1','goegap_road'],['d2','dikhololo_night']].forEach(([k,n])=>{const L2=new T.TextureLoader();Promise.all([L2.loadAsync('assets/'+n+'_bg'+SFX),L2.loadAsync('assets/'+n+'_env'+ESFX)]).then(([b,e])=>{b.colorSpace=T.SRGBColorSpace;b.wrapS=T.RepeatWrapping;b.minFilter=T.LinearFilter;b.generateMipmaps=false;e.wrapS=T.RepeatWrapping;e.minFilter=e.magFilter=T.NearestFilter;e.generateMipmaps=false;try{R.initTexture(b);R.initTexture(e)}catch(_){}skyMat.uniforms[k].value=b;envMat.uniforms[k].value=e;envK=-1}).catch(()=>{})})},1200);
  prog(88);await new Promise(res=>setTimeout(res,30));
- build();gates();startGate();billboards();tunnel();campus();balloons();pitlane();finale(r[21]?new Font(r[21]):null);eggBuild();radBuild();deco();prog(92);await warmA();warm();prog(100);
+ build();gates();startGate();billboards();tunnel();campus();balloons();pitlane();finale();eggBuild();radBuild();deco();prog(92);await warmA();warm();prog(100);
  import('./interact.js').then(m=>m.default({T,S,R,cam,PI,V,UP,W,SP,SD,TG,N,L,at,tex,emis,graph,BAL,PIT,PICK,ACT,ONF,FACE2D,PROJ,PF,enterPR,goF,toast,RM,MOB:MOBUI,$,state:()=>({s,u:s/L,started,view:VIEW,pr:PRD.on,bike:bike.position,lane})})).then(()=>warm()).catch(e=>console.warn('interact',e));
  day(0);updEnv(0,true);cam.position.copy(SP[0]).add(V(-3,1.2,-5));camLook.copy(SP[0]);
  scrollTo(0,0);requestAnimationFrame(frame);
