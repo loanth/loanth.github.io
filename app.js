@@ -2397,6 +2397,15 @@ const keys={};let mx=0,my=0;
 const KM={KeyQ:'q',KeyE:'e',ArrowUp:'u',KeyW:'u',ArrowDown:'d',KeyS:'d',ArrowLeft:'l',KeyA:'l',ArrowRight:'r',KeyD:'r'};
 addEventListener('keydown',e=>{if(e.target.closest&&e.target.closest('input,textarea'))return;const k=KM[e.code];if(k){keys[k]=1;e.preventDefault()}});
 addEventListener('keyup',e=>{const k=KM[e.code];if(k)keys[k]=0});
+/* klaxon (H) : deux tons, comme un vrai klaxon de moto */
+let hornT=0;function horn(){const n=performance.now();if(n-hornT<350||!sound||!AC)return;hornT=n;try{const c=AC.currentTime,f=AC.createBiquadFilter(),g=AC.createGain();f.type='bandpass';f.frequency.value=900;f.Q.value=.8;f.connect(g);g.connect(MG);for(const fq of[415,494]){const o=AC.createOscillator();o.type='square';o.frequency.value=fq;o.connect(f);o.start(c);o.stop(c+.5)}g.gain.setValueAtTime(.0001,c);g.gain.exponentialRampToValueAtTime(.22,c+.015);g.gain.setValueAtTime(.22,c+.36);g.gain.exponentialRampToValueAtTime(.0001,c+.46)}catch(e){}}
+addEventListener('keydown',e=>{if(e.code==='KeyH'&&!e.repeat&&!(e.target.closest&&e.target.closest('input,textarea')))horn()});
+/* manette (API Gamepad) : stick gauche / gâchettes = vitesse, stick gauche = file, stick droit = caméra, A = klaxon, Y = vue */
+const GP={k:{},b:[],on:false};addEventListener('gamepadconnected',()=>{GP.on=true});
+function pollGP(){if(!GP.on||!navigator.getGamepads)return;const p=[...navigator.getGamepads()].find(x=>x&&x.connected);if(!p)return;const a=p.axes,B=i=>!!(p.buttons[i]&&(p.buttons[i].pressed||p.buttons[i].value>.3)),dz=v=>Math.abs(v||0)>.35?v:0;
+ const w={u:B(7)||B(12)||dz(a[1])<0,d:B(6)||B(13)||dz(a[1])>0,l:B(14)||dz(a[0])<0,r:B(15)||dz(a[0])>0,q:dz(a[2])<0,e:dz(a[2])>0};let act=false;
+ for(const k in w){if(w[k]){keys[k]=1;GP.k[k]=1;act=true}else if(GP.k[k]){keys[k]=0;GP.k[k]=0}}
+ const pr=[B(0),B(3)];if(pr[0]&&!GP.b[0])horn();if(pr[1]&&!GP.b[1]&&typeof setView==='function')setView((VIEW+1)%3);if(pr[0]||pr[1])act=true;GP.b=pr;if(act)LACT=performance.now()}
 addEventListener('pointermove',e=>{mx=e.clientX/innerWidth*2-1;my=e.clientY/innerHeight*2-1});
 const ray=new T.Raycaster(),pv2=new T.Vector2(),tlLi=[...document.querySelectorAll('#p-parcours .tl li')],bat=$('#p-bat');
 const ACT=[];function pickA(e){if(PRD.on||!ACT.length)return null;pv2.set(e.clientX/innerWidth*2-1,-(e.clientY/innerHeight)*2+1);ray.setFromCamera(pv2,cam);const h=ray.intersectObjects(ACT,true)[0];if(!h||h.distance>220)return null;let o=h.object;while(o&&!o.userData.onPick)o=o.parent;return o}
@@ -2426,7 +2435,7 @@ $('#again').onclick=()=>scrollTo({top:0,behavior:RM?'auto':'smooth'});
  h+='<div class="h">Études et entreprise</div>'+CAMPUS.map(b=>it(b.u-.015,b.t)).join('');
  h+='<div class="h">Projets</div>'+PROJ.map((p,j)=>it(PF[j]-.02,p[0])).join('');
  const QN=['Basse','Moyenne','Haute'];h+='<div class="h">Qualité graphique</div><div class="qsel" role="group" aria-label="Qualité graphique">'+[['a','Auto ('+QN[QL].toLowerCase()+')'],['2','Haute'],['1','Moyenne'],['0','Basse']].map(([k,t])=>`<button type="button" data-q="${k}" aria-pressed="${QAUTO?k==='a':k===String(QL)}">${t}</button>`).join('')+'</div>';
- if(matchMedia('(pointer:fine)').matches){const K=(k,t)=>`<li><span>${k.split(' ').map(x=>`<kbd>${x}</kbd>`).join(' ')}</span>${t}</li>`;h+='<div class="h">Clavier</div><ul class="kb">'+K('↑ ↓','avancer, reculer')+K('← →','changer de file')+K('Q E','tourner la caméra')+K('C','changer de vue')+K('?','ouvrir ce menu')+K('Échap','fermer')+'</ul>'}
+ if(matchMedia('(pointer:fine)').matches){const K=(k,t)=>`<li><span>${k.split(' ').map(x=>`<kbd>${x}</kbd>`).join(' ')}</span>${t}</li>`;h+='<div class="h">Clavier</div><ul class="kb">'+K('↑ ↓','avancer, reculer')+K('← →','changer de file')+K('Q E','tourner la caméra')+K('C','changer de vue')+K('H','klaxon')+K('?','ouvrir ce menu')+K('Échap','fermer')+'</ul>'}
  gl.innerHTML=h;const tog=o=>{gp.hidden=!o;gb.setAttribute('aria-expanded',o)};addEventListener('keydown',e=>{if(e.key!=='?'||(e.target.closest&&e.target.closest('input,textarea'))||PRD.on)return;e.preventDefault();tog(gp.hidden);if(!gp.hidden){const f=gl.querySelector('button');f&&f.focus()}});
  gl.addEventListener('click',e=>{const q=e.target.closest('[data-q]');if(!q)return;e.stopPropagation();try{if(q.dataset.q==='a')localStorage.removeItem('lt-q');else localStorage.setItem('lt-q',q.dataset.q)}catch(_){}location.reload()},true);
  gb.onclick=()=>tog(gp.hidden);gl.onclick=e=>{const b=e.target.closest('button');if(!b)return;const f=+b.dataset.f;f?goF(f):scrollTo({top:0,behavior:RM?'auto':'smooth'});tog(false)};
@@ -2696,7 +2705,7 @@ R.domElement.addEventListener('webglcontextlost',e=>{e.preventDefault();R.domEle
  document.body.appendChild(d);setTimeout(()=>{const f=d.querySelector('button');f&&f.focus()},50)},false);
 /* au repos (aucune action depuis 6 s, moto arrêtée) : une image sur deux, la machine respire */
 let LACT=performance.now(),FSK=0;let PNL=0,VOF=0,VOFa=0;for(const ev of['scroll','pointermove','pointerdown','keydown','wheel','touchstart'])addEventListener(ev,()=>{LACT=performance.now()},{passive:true});
-function frame(now){requestAnimationFrame(frame);if(document.documentElement.classList.contains('lite-on')){last=now;return}const idl=started&&cine<0&&!PRD.on&&now-LACT>6000&&Math.abs(vel)<.5;if(idl&&(FSK^=1))return;const rdt=Math.min(.5,(now-last)/1000),dt=Math.min(.05,rdt);last=now;const t=now/1000;if(started&&!idl)adapt(rdt);if(PRD.on){if(!prWarm)prFrame(dt,rdt,t);return}for(const f of ONF)try{f(dt,t)}catch(e){console.error(e);ONF.splice(ONF.indexOf(f),1)}
+function frame(now){requestAnimationFrame(frame);if(document.documentElement.classList.contains('lite-on')){last=now;return}pollGP();const idl=started&&cine<0&&!PRD.on&&now-LACT>6000&&Math.abs(vel)<.5;if(idl&&(FSK^=1))return;const rdt=Math.min(.5,(now-last)/1000),dt=Math.min(.05,rdt);last=now;const t=now/1000;if(started&&!idl)adapt(rdt);if(PRD.on){if(!prWarm)prFrame(dt,rdt,t);return}for(const f of ONF)try{f(dt,t)}catch(e){console.error(e);ONF.splice(ONF.indexOf(f),1)}
  const mh=root.scrollHeight-innerHeight;
  if(keys.u)scrollBy(0,dt*innerHeight*1.5);if(keys.d)scrollBy(0,-dt*innerHeight*1.8);
  const tS=S0+(mh>0?scrollY/mh:0)*(S1-S0);
