@@ -388,7 +388,7 @@ const matte=Ph(0x111214,{metalness:.25,roughness:.55,clearcoat:.35,clearcoatRoug
  visor=Ph(0x030305,{metalness:.25,roughness:.07,clearcoat:1,clearcoatRoughness:.03,envMapIntensity:.85}),pipe=Ph(0xffffff,{metalness:1,roughness:.34,map:bkPipeT}),
  alu=Ph(0xc4c6cb,{metalness:1,roughness:.28}),
  lensM=new T.MeshStandardMaterial({color:0xffffff,emissive:0xeaf2ff,emissiveIntensity:3}),tailM=new T.MeshStandardMaterial({color:0x330000,emissive:0xff1a00,emissiveIntensity:3}),
- ambM=new T.MeshStandardMaterial({color:0x553300,emissive:0xff8a00,emissiveIntensity:.15}),
+ ambM=new T.MeshStandardMaterial({color:0x553300,emissive:0xff8a00,emissiveIntensity:.15}),ambN=ambM.clone(),ambP=ambM.clone(),
  dashM=new T.MeshStandardMaterial({color:0x111111,emissive:0x9ad8ff,emissiveIntensity:.9});
 const plas=Ph(0x131416,{metalness:.15,roughness:.58,bumpMap:bkNoise,bumpScale:.45,clearcoat:.4,clearcoatRoughness:.32,envMapIntensity:1.15,roughnessMap:bkRough}),steel=Ph(0x1a1b1e,{metalness:.7,roughness:.4,roughnessMap:bkRough}),
  casing=Ph(0x2a2b30,{metalness:.7,roughness:.44,bumpMap:bkNoise,bumpScale:.7,roughnessMap:bkRough}),wheelM=Ph(0x1a1b1e,{metalness:.7,roughness:.34,clearcoat:.3,clearcoatRoughness:.3,roughnessMap:bkRough}),
@@ -533,7 +533,7 @@ put(bkRB(.1,.062,.034,.014,graph),0,.857,.748,-.03);put(bkRB(.08,.046,.016,.01,l
 for(const sx of[-1,1]){put(bkRB(.008,.1,.01,.003,lensM),sx*.068,.9,.738,-.12,0,sx*-.14);
  put(bkRB(.014,.04,.012,.005,lensM),sx*.052,.8,.752,.3,0,sx*.4);
  tube(V(sx*.1,.925,.6),V(sx*.13,.915,.65),.006,graph);
- bkRB(.032,.028,.05,.012,ambM,lean).position.set(sx*.14,.912,.665);}
+ bkRB(.032,.028,.05,.012,sx<0?ambN:ambP,lean).position.set(sx*.14,.912,.665);}
 bkFacet([[.5,.064,.07,1.045,1.056,0,.004],[.57,.074,.084,1.05,1.08,0,.008],[.625,.058,.066,1.068,1.082,0,.005]],visor);
 // TFT dash
 const dashC=document.createElement('canvas');dashC.width=256;dashC.height=148;const dashX=dashC.getContext('2d'),dashT=new T.CanvasTexture(dashC);dashT.colorSpace=T.SRGBColorSpace;dashT.anisotropy=ANI;
@@ -657,7 +657,7 @@ let wheelR;{const RA=V(0,WR,RZ).sub(PV);wheelR=wheel(rearS,RA,.09,false);
  const pl=put(bkRB(.19,.125,.01,.006,graph,rearS),.03,RA.y+.37,RA.z-.235,-.35);bkRB(.04,.012,.02,.005,lensM,pl).position.set(0,.07,.01);
  bkRB(.17,.108,.004,.002,graph,pl).position.set(0,0,-.004);const pp=new T.Mesh(new T.PlaneGeometry(.155,.09),plateM);pp.position.set(0,0,-.0075);pp.rotation.y=PI;pl.add(pp);
  bkRB(.03,.016,.01,.004,tailM,pl).position.set(0,-.06,-.01);
- for(const sx of[-1,1]){tube(V(.03,RA.y+.33,RA.z-.2),V(sx*.115+.03,RA.y+.34,RA.z-.17),.006,steel,rearS);bkRB(.05,.02,.03,.01,ambM,rearS).position.set(sx*.14+.03,RA.y+.34,RA.z-.17)}}
+ for(const sx of[-1,1]){tube(V(.03,RA.y+.33,RA.z-.2),V(sx*.115+.03,RA.y+.34,RA.z-.17),.006,steel,rearS);bkRB(.05,.02,.03,.01,sx<0?ambN:ambP,rearS).position.set(sx*.14+.03,RA.y+.34,RA.z-.17)}}
 const chainRuns=[];{const fs=V(.12,.43,-.06),rs=V(.12,WR,RZ);for(const s of[1,-1]){const c=bx(V(fs.x,fs.y+s*.048,fs.z),V(rs.x,rs.y+s*.097,rs.z),.012,.014,chainM);chainRuns.push(c)}
  put(mesh(new T.CylinderGeometry(.05,.05,.014,24),satin),fs.x,fs.y,fs.z,0,0,PI/2);chainT.repeat.set(7,1);
  bkRB(.008,.05,.44,.003,graph,lean,1).position.set(.135,.47,-.38)}
@@ -1979,6 +1979,20 @@ function radSnap(q){radQ=null;try{const g=q.r.g;if(!g)return;g.updateWorldMatrix
 let radE=null,rcT=0;function radCard(c,q){if(!radE){radE=document.createElement('button');radE.type='button';radE.className='radp';radE.innerHTML='<span class="rpi"></span><span class="rpt">Cliché du radar · clic pour l\'enregistrer</span>';document.body.appendChild(radE);
   radE.onclick=()=>{const cv=radE._c;if(!cv)return;cv.toBlob(b=>{const u=URL.createObjectURL(b),a=document.createElement('a');a.href=u;a.download='flash-radar-'+radE._k+'kmh.jpg';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),6e4)},'image/jpeg',.9)}}
  c.setAttribute('role','img');c.setAttribute('aria-label','Photo du radar : moto flashée à '+q.kmh+' km/h');const sl=radE.querySelector('.rpi');sl.replaceChildren(c);radE._c=c;radE._k=q.kmh;radE.classList.remove('on');void radE.offsetWidth;radE.classList.add('on');clearTimeout(rcT);rcT=setTimeout(()=>radE.classList.remove('on'),8000)}
+/* clignotants : s'allument tout seuls pendant un changement de file */
+const BLK={sd:0,h:0};function blinkUpd(dt,t){if(Math.abs(laneV)>1.5){BLK.sd=-Math.sign(laneV)*(Math.cos(hd)<0?-1:1);BLK.h=.9}else BLK.h=Math.max(0,BLK.h-dt);const on=BLK.h>0&&((t*1.6)%1)<.55,k=on?7:.15;ambN.emissiveIntensity=BLK.sd<0?k:.15;ambP.emissiveIntensity=BLK.sd>0?k:.15}
+/* radar pédagogique : affiche ta vitesse avec un smiley */
+const PED={u:.165};function pedBuild(){const i=at(PED.u),g=new T.Group(),p=SP[i].clone().addScaledVector(SD[i],W+1.9);g.position.copy(p);g.position.y=SP[i].y-.2;S.add(g);g.lookAt(v2.copy(g.position).addScaledVector(TG[i],-1).addScaledVector(SD[i],-.25));PED.s=PED.u*L;
+ const gry=new T.MeshStandardMaterial({color:0x8d9399,metalness:.6,roughness:.45}),wh=new T.MeshStandardMaterial({color:0xf3f3ef,roughness:.6});
+ const box=(w,h,d,m,x,y,z)=>{const o=new T.Mesh(new T.BoxGeometry(w,h,d),m);o.position.set(x,y,z);o.castShadow=true;g.add(o);return o};box(.12,2.4,.12,gry,0,1.2,0);box(1.05,1.2,.14,wh,0,2.75,0);
+ const c=document.createElement('canvas');c.width=256;c.height=256;PED.c=c;PED.x=c.getContext('2d');const tx=new T.CanvasTexture(c);tx.colorSpace=T.SRGBColorSpace;PED.tx=tx;
+ const scr=new T.Mesh(new T.PlaneGeometry(.86,.86),new T.MeshBasicMaterial({map:tx,toneMapped:false}));scr.position.set(0,2.78,.075);g.add(scr);
+ const t2=document.createElement('canvas');t2.width=256;t2.height=48;const x2=t2.getContext('2d');x2.fillStyle='#f3f3ef';x2.fillRect(0,0,256,48);x2.fillStyle='#1a1c20';x2.font='700 30px "Saira Condensed",sans-serif';x2.textAlign='center';x2.textBaseline='middle';x2.fillText('VOTRE VITESSE',128,25);
+ const lb=new T.Mesh(new T.PlaneGeometry(.86,.16),new T.MeshStandardMaterial({map:Object.assign(new T.CanvasTexture(t2),{colorSpace:T.SRGBColorSpace}),roughness:.6}));lb.position.set(0,2.24,.075);g.add(lb);PED.k=-1;pedDraw(0)}
+function pedDraw(k){const x=PED.x;if(!x)return;x.fillStyle='#08090b';x.fillRect(0,0,256,256);if(k<=0){PED.tx.needsUpdate=true;return}const ok=k<=130,col=ok?'#3dff6a':'#ff3a2a';x.shadowColor=col;x.shadowBlur=14;x.fillStyle=col;x.strokeStyle=col;
+ x.font='800 104px "Saira Condensed",monospace';x.textAlign='center';x.textBaseline='middle';x.fillText(String(k),128,82);x.lineWidth=10;x.lineCap='round';x.beginPath();x.arc(128,190,46,0,PI*2);x.stroke();x.beginPath();x.arc(110,178,6,0,PI*2);x.arc(146,178,6,0,PI*2);x.fill();x.beginPath();
+ if(ok)x.arc(128,190,26,.2*PI,.8*PI);else x.arc(128,222,26,1.2*PI,1.8*PI);x.stroke();x.shadowBlur=0;PED.tx.needsUpdate=true}
+let pedT=0;function pedUpd(dt,kmh){if(!PED.x)return;const d=PED.s-s;let k=d<160&&d>-8&&started?kmh:0;pedT-=dt;if(k!==PED.k&&(pedT<=0||!k)){pedT=.15;PED.k=k;pedDraw(k)}}
 function radBuild(){const gry=new T.MeshStandardMaterial({color:0x8d9399,metalness:.6,roughness:.45}),dk=new T.MeshStandardMaterial({color:0x15171a,roughness:.4}),yl=new T.MeshStandardMaterial({color:0xf2c200,roughness:.6});
  RAD.forEach(r=>{r.i=at(r.u);r.s=r.u*L;const g=new T.Group(),p=SP[r.i].clone().addScaledVector(SD[r.i],W+2.2);g.position.copy(p);g.position.y=SP[r.i].y-.2;S.add(g);r.g=g;g.lookAt(v2.copy(g.position).addScaledVector(TG[r.i],-1).addScaledVector(SD[r.i],-.35));
   const box=(w,h,d,m,x,y,z)=>{const o=new T.Mesh(new T.BoxGeometry(w,h,d),m);o.position.set(x,y,z);o.castShadow=true;g.add(o);return o};
@@ -1992,7 +2006,7 @@ function runUpd(ps,kmh){if(!started||cine>=0)return;const n=performance.now();if
   if((s-RUN.s0)/Math.max(sec,.1)*3.6>290||RUN.s0>S0+200)RUN.jump=true;const rec=!RUN.jump&&sec>20&&(!best||sec<best);if(rec)try{localStorage.setItem('lt-best',sec.toFixed(1))}catch(e){}
   const fl=radN-RUN.f0;setTimeout(()=>toast('<b>Balade terminée</b>'+(RUN.jump?'':' en '+tm)+' · max '+RUN.vmax+' km/h · '+(fl?fl+' flash'+(fl>1?'s':''):'aucun flash')+' · '+eggGot.length+'/'+EGGS.length+' pièces'+(rec&&best?' · <b>nouveau record !</b>':!RUN.jump&&best&&!rec?' · record : '+Math.floor(best/60)+' min '+String(Math.round(best%60)).padStart(2,'0')+' s':''),7),2200)}
  else if(RUN.done&&s<S1-400){RUN.done=false;RUN.t0=0}}
-function radUpd(dt,ps,kmh){runUpd(ps,kmh);for(const r of RAD){r.k=Math.max(0,r.k-dt*4);r.fm.emissiveIntensity=r.k*14;
+function radUpd(dt,ps,kmh){pedUpd(dt,kmh);runUpd(ps,kmh);for(const r of RAD){r.k=Math.max(0,r.k-dt*4);r.fm.emissiveIntensity=r.k*14;
   if(started&&cine<0&&ps<r.s-RDD&&s>=r.s-RDD&&kmh>(window.__radK||250)){r.k=1;radN++;radQ={r,kmh,n:RAD.indexOf(r)+1};flashW.classList.remove('on');void flashW.offsetWidth;flashW.classList.add('on');shut();
    toast('<b>Flashé à '+kmh+' km/h !</b> '+(radN<2?'Rassure-toi, pas de retrait de points sur ce portfolio.':radN<3?'Encore ? Le radar commence à te connaître.':'Record personnel. Tes photos sont jolies.'),4)}}}
 /* ---------- décor : construction ---------- */
@@ -2752,7 +2766,7 @@ function frame(now){requestAnimationFrame(frame);if(document.documentElement.cla
  const ps=s,pv=vel,gap=GAR.xm?0:tS-s;if(gap<-3)dirT=-1;else if(gap>3)dirT=1;const fk=RM?1:.05+.95*sm(-.5,.7,Math.cos(hd)*dirT);s+=gap*Math.min(1,dt*(RM?8:1.6)*fk);vel=(s-ps)/Math.max(dt,1e-3);acc+=((vel-pv)/Math.max(dt,1e-3)-acc)*Math.min(1,dt*6);
  const u=Math.min(.9999,s/L),p=curve.getPointAt(u),tan=curve.getTangentAt(u),t2=curve.getTangentAt(Math.min(1,u+.006));
  side.crossVectors(tan,UP).normalize();
- const pl=lane;if(keys.l)lane-=dt*7;if(keys.r)lane+=dt*7;lane=Math.max(-W+1.2,Math.min(W-1.2,lane));laneV+=((lane-pl)/Math.max(dt,1e-3)-laneV)*Math.min(1,dt*8);
+ const pl=lane;if(keys.l)lane-=dt*7;if(keys.r)lane+=dt*7;lane=Math.max(-W+1.2,Math.min(W-1.2,lane));laneV+=((lane-pl)/Math.max(dt,1e-3)-laneV)*Math.min(1,dt*8);blinkUpd(dt,t);
  const spd=Math.abs(vel),sf=sm(0,260,spd);
  const hdT=dirT<0?PI:0,hdP=hd;if(RM){hd=hdT;hw=0}else{const dh=hdT-hd;hw+=(6*dh-4.9*hw)*Math.min(dt,.05);hw=Math.max(-2.4,Math.min(2.4,hw));hd+=hw*dt;}const hdV=(hd-hdP)/Math.max(dt,1e-3);
  const turn=(tan.x*t2.z-tan.z*t2.x)*Math.cos(hd);
@@ -2904,7 +2918,7 @@ async function boot(){
  ['d0','d1','d2'].forEach((k,i)=>{skyMat.uniforms[k].value=r[7];envMat.uniforms[k].value=r[10]});envMat.uniforms.rg.value=1;
  setTimeout(()=>{[['d1','goegap_road'],['d2','dikhololo_night']].forEach(([k,n])=>{const L2=new T.TextureLoader();Promise.all([L2.loadAsync('assets/'+n+'_bg'+SFX),L2.loadAsync('assets/'+n+'_env'+ESFX)]).then(([b,e])=>{b.colorSpace=T.SRGBColorSpace;b.wrapS=T.RepeatWrapping;b.minFilter=T.LinearFilter;b.generateMipmaps=false;e.wrapS=T.RepeatWrapping;e.minFilter=e.magFilter=T.NearestFilter;e.generateMipmaps=false;try{R.initTexture(b);R.initTexture(e)}catch(_){}skyMat.uniforms[k].value=b;envMat.uniforms[k].value=e;envK=-1}).catch(()=>{})})},1200);
  prog(88);await new Promise(res=>setTimeout(res,30));
- build();gates();startGate();billboards();tunnel();campus();balloons();pitlane();finale();eggBuild();radBuild();deco();prog(100);const wP=warmA();
+ build();gates();startGate();billboards();tunnel();campus();balloons();pitlane();finale();eggBuild();radBuild();pedBuild();deco();prog(100);const wP=warmA();
  import('./interact.js').then(m=>m.default({T,S,R,cam,PI,V,UP,W,SP,SD,TG,N,L,at,tex,emis,graph,BAL,PIT,PICK,ACT,ONF,FACE2D,PROJ,PF,enterPR,goF,toast,RM,MOB:MOBUI,$,state:()=>({s,u:s/L,started,view:VIEW,pr:PRD.on,bike:bike.position,lane})})).then(()=>warm()).catch(e=>console.warn('interact',e));
  day(0);updEnv(0,true);cam.position.copy(SP[0]).add(V(-3,1.2,-5));camLook.copy(SP[0]);
  scrollTo(0,0);requestAnimationFrame(frame);
