@@ -1962,14 +1962,31 @@ function eggUpd(dt,t,ps,lat){for(const e of EGGS){if(e.got){if(e.fade>0){e.fade-
 const spkG=new T.BufferGeometry();spkG.setAttribute('position',new T.BufferAttribute(new Float32Array(360),3));const spkP=new T.Points(spkG,new T.PointsMaterial({map:puffT,color:0xffd060,size:.32,transparent:true,blending:T.AdditiveBlending,depthWrite:false}));spkP.frustumCulled=false;S.add(spkP);
 // speed cameras: flash above 250 km/h
 const RAD=[{u:.3},{u:.625},{u:.79}];let radN=0;
+/* cliché du radar : la moto est photographiée de face par le radar, 14 m avant lui (vue du radar, rendue juste après l'image normale, cachée par le flash) */
+const RDD=14;let radQ=null;const rdCam=new T.PerspectiveCamera(20,4/3,.5,6000);rdCam.layers.enable(1);
+function radSnap(q){radQ=null;try{const g=q.r.g;if(!g)return;g.updateWorldMatrix(true,false);rdCam.position.set(0,3.12,.4);g.localToWorld(rdCam.position);
+ const tg=v1.copy(bike.position);tg.y+=.85;rdCam.lookAt(tg);rdCam.fov=Math.max(9,Math.min(26,2*Math.atan(2.6/rdCam.position.distanceTo(tg))*180/PI));
+ const sv={p:cam.position.clone(),q:cam.quaternion.clone(),f:cam.fov,a:cam.aspect,n:cam.near,v:cam.view&&cam.view.enabled?{...cam.view}:null,s:finM.uniforms.spd.value,g:finM.uniforms.grK.value,l:finM.uniforms.flK.value};
+ cam.position.copy(rdCam.position);cam.quaternion.copy(rdCam.quaternion);cam.near=.5;cam.clearViewOffset();const W0=R.domElement.width,H0=R.domElement.height;cam.fov=rdCam.fov*Math.max(1,(W0/H0)/(4/3)>1?1:(4/3)/(W0/H0));cam.aspect=W0/H0;cam.updateProjectionMatrix();finM.uniforms.spd.value=0;finM.uniforms.grK.value=0;finM.uniforms.flK.value=0;
+ render();const ch=Math.min(H0,W0*.75),cw=ch*4/3,c=document.createElement('canvas');c.width=640;c.height=520;const x=c.getContext('2d');x.drawImage(R.domElement,(W0-cw)/2,(H0-ch)/2,cw,ch,0,40,640,480);
+ cam.position.copy(sv.p);cam.quaternion.copy(sv.q);cam.fov=sv.f;cam.aspect=sv.a;cam.near=sv.n;if(sv.v)cam.setViewOffset(sv.v.fullWidth,sv.v.fullHeight,sv.v.offsetX,sv.v.offsetY,sv.v.width,sv.v.height);cam.updateProjectionMatrix();finM.uniforms.spd.value=sv.s;finM.uniforms.grK.value=sv.g;finM.uniforms.flK.value=sv.l;
+ const im=x.getImageData(0,40,640,480),d=im.data;for(let i=0;i<d.length;i+=4){let y=d[i]*.3+d[i+1]*.59+d[i+2]*.11;y=Math.max(0,Math.min(255,(y-120)*1.3+112+(Math.random()-.5)*20));d[i]=y;d[i+1]=y;d[i+2]=y*.94}x.putImageData(im,0,40);
+ const gr=x.createRadialGradient(320,280,120,320,280,420);gr.addColorStop(0,'rgba(0,0,0,0)');gr.addColorStop(1,'rgba(0,0,0,.55)');x.fillStyle=gr;x.fillRect(0,40,640,480);
+ x.fillStyle='#111';x.fillRect(0,0,640,40);x.fillStyle='#f2c200';x.font='600 19px "Saira Condensed",monospace';x.textBaseline='middle';const dt=new Date(),z=n=>String(n).padStart(2,'0');
+ x.fillText(`V ${q.kmh} KM/H   VMA 250   ${z(dt.getDate())}/${z(dt.getMonth()+1)}/${dt.getFullYear()}  ${z(dt.getHours())}:${z(dt.getMinutes())}:${z(dt.getSeconds())}   RADAR ${q.n}/3`,14,21);
+ x.strokeStyle='rgba(242,194,0,.9)';x.lineWidth=2;const bx=320,by=300;x.beginPath();for(const[sx,sy]of[[-1,-1],[1,-1],[1,1],[-1,1]]){x.moveTo(bx+sx*70,by+sy*100);x.lineTo(bx+sx*70-sx*20,by+sy*100);x.moveTo(bx+sx*70,by+sy*100);x.lineTo(bx+sx*70,by+sy*100-sy*20)}x.stroke();
+ radCard(c,q)}catch(e){console.error(e)}}
+let radE=null,rcT=0;function radCard(c,q){if(!radE){radE=document.createElement('button');radE.type='button';radE.className='radp';radE.innerHTML='<span class="rpi"></span><span class="rpt">Cliché du radar · clic pour l\'enregistrer</span>';document.body.appendChild(radE);
+  radE.onclick=()=>{const cv=radE._c;if(!cv)return;cv.toBlob(b=>{const u=URL.createObjectURL(b),a=document.createElement('a');a.href=u;a.download='flash-radar-'+radE._k+'kmh.jpg';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),6e4)},'image/jpeg',.9)}}
+ c.setAttribute('role','img');c.setAttribute('aria-label','Photo du radar : moto flashée à '+q.kmh+' km/h');const sl=radE.querySelector('.rpi');sl.replaceChildren(c);radE._c=c;radE._k=q.kmh;radE.classList.remove('on');void radE.offsetWidth;radE.classList.add('on');clearTimeout(rcT);rcT=setTimeout(()=>radE.classList.remove('on'),8000)}
 function radBuild(){const gry=new T.MeshStandardMaterial({color:0x8d9399,metalness:.6,roughness:.45}),dk=new T.MeshStandardMaterial({color:0x15171a,roughness:.4}),yl=new T.MeshStandardMaterial({color:0xf2c200,roughness:.6});
- RAD.forEach(r=>{r.i=at(r.u);r.s=r.u*L;const g=new T.Group(),p=SP[r.i].clone().addScaledVector(SD[r.i],W+2.2);g.position.copy(p);g.position.y=SP[r.i].y-.2;S.add(g);g.lookAt(v2.copy(g.position).addScaledVector(TG[r.i],-1).addScaledVector(SD[r.i],-.35));
+ RAD.forEach(r=>{r.i=at(r.u);r.s=r.u*L;const g=new T.Group(),p=SP[r.i].clone().addScaledVector(SD[r.i],W+2.2);g.position.copy(p);g.position.y=SP[r.i].y-.2;S.add(g);r.g=g;g.lookAt(v2.copy(g.position).addScaledVector(TG[r.i],-1).addScaledVector(SD[r.i],-.35));
   const box=(w,h,d,m,x,y,z)=>{const o=new T.Mesh(new T.BoxGeometry(w,h,d),m);o.position.set(x,y,z);o.castShadow=true;g.add(o);return o};
   box(.16,2.6,.16,gry,0,1.3,0);box(.7,.95,.55,gry,0,3,0);box(.72,.16,.6,yl,0,3.52,0);box(.5,.3,.05,dk,0,3.15,.28);
   const fm=new T.MeshStandardMaterial({color:0x222222,emissive:0xffffff,emissiveIntensity:0});r.fm=fm;box(.22,.16,.05,fm,0,2.8,.29);r.k=0})}
 const shut=()=>{if(!sound||!AC)return;boom(0,.25);beep(2400,.05)};
 function radUpd(dt,ps,kmh){for(const r of RAD){r.k=Math.max(0,r.k-dt*4);r.fm.emissiveIntensity=r.k*14;
-  if(started&&cine<0&&ps<r.s&&s>=r.s&&kmh>(window.__radK||250)){r.k=1;radN++;flashW.classList.remove('on');void flashW.offsetWidth;flashW.classList.add('on');shut();
+  if(started&&cine<0&&ps<r.s-RDD&&s>=r.s-RDD&&kmh>(window.__radK||250)){r.k=1;radN++;radQ={r,kmh,n:RAD.indexOf(r)+1};flashW.classList.remove('on');void flashW.offsetWidth;flashW.classList.add('on');shut();
    toast('<b>Flashé à '+kmh+' km/h !</b> '+(radN<2?'Rassure-toi, pas de retrait de points sur ce portfolio.':radN<3?'Encore ? Le radar commence à te connaître.':'Record personnel. Tes photos sont jolies.'),4)}}}
 /* ---------- décor : construction ---------- */
 const DECO={};
@@ -2837,7 +2854,7 @@ function frame(now){requestAnimationFrame(frame);if(document.documentElement.cla
  {const sp=v2.copy(cam.position).addScaledVector(sunV,1000).project(cam);cam.getWorldDirection(v1);const vis=(1-NIGHT)*(v1.dot(sunV)>0?1:0)*sm(1.5,.7,Math.max(Math.abs(sp.x),Math.abs(sp.y)))*(started||true?1:0);
   grM.uniforms.sp.value.set(sp.x*.5+.5,sp.y*.5+.5);finM.uniforms.grK.value=vis*.1;finM.uniforms.flK.value=vis*.1}
  finM.uniforms.spd.value=RM?0:sf;finM.uniforms.time.value=t;
- render()}
+ render();if(radQ)radSnap(radQ)}
 
 /* ---------- boot ---------- */
 const goB=$('#go'),muteB=$('#mute');
