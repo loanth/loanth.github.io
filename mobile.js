@@ -84,10 +84,12 @@ const MAN=fetch('assets/proj/manifest.json').then(r=>r.json()).catch(()=>({}));
   const acts=el('div',{class:'acts'},p.href?el('a',{href:p.href,target:'_blank',rel:'noopener',html:'Ouvrir le site '+ICO.ext,'aria-label':'Ouvrir le site '+p.t+' (nouvel onglet)'}):null,FINE?el('a',{href:fullURL()+'#projet-'+(i+1),class:'to3d v3',text:'Visite en 3D','data-h':'#projet-'+(i+1),'aria-label':'Visite en 3D : '+p.t}):null);
   const r=row('pj',50+i,[el('h3',{text:p.t}),el('p',{text:p.d}),el('p',{class:'tech',text:p.tech}),acts],gw);r.dataset.k=p.k;r._p=p;r._gal=gal;s.append(r)});closeSec()}
 // filtre des projets par compétence (comme les ballons de la version 3D)
-function filt(c){const rows=$$('.rw.pj'),bar=PF.bar;let k=0;
+function filt(c){const vt=document.startViewTransition&&!matchMedia('(prefers-reduced-motion: reduce)').matches;if(!vt)return filt0(c);
+ $$('.rw.pj').forEach((r,i)=>{r.style.viewTransitionName='pj'+i});const t=document.startViewTransition(()=>filt0(c,true));t.finished.finally(()=>{$$('.rw.pj').forEach(r=>{r.style.viewTransitionName=''});if(c)goEl(document.getElementById('projets'))})}
+function filt0(c,late){const rows=$$('.rw.pj'),bar=PF.bar;let k=0;
  rows.forEach(r=>{const on=!c||projOf(c).includes(D.proj.indexOf(r._p));r.classList.toggle('off',!on);if(on)k++});
  $$('#m .ck').forEach(b=>b.setAttribute('aria-pressed',String(!!c&&b.firstChild.textContent===c)));
- if(c){bar.hidden=false;bar.firstChild.innerHTML='';bar.firstChild.append('Projets avec ',el('b',{text:c}),` · ${k} sur ${rows.length}`);goEl(document.getElementById('projets'))}else bar.hidden=true}
+ if(c){bar.hidden=false;bar.firstChild.innerHTML='';bar.firstChild.append('Projets avec ',el('b',{text:c}),` · ${k} sur ${rows.length}`);if(!late)goEl(document.getElementById('projets'))}else bar.hidden=true}
 // services
 {const s=section('services','Services',D.svcLead);D.svc.forEach((v,i)=>s.append(row('sv',80+i,[el('h3',{text:v}),D.svcD[i]?el('p',{text:D.svcD[i]}):null,el('button',{type:'button',class:'dv',text:'Demander un devis',onclick:()=>devis(v)})].filter(Boolean))));closeSec()}
 // arrivée

@@ -292,3 +292,7 @@ dialog.mv::backdrop{background:#08090b}
 #m .rw.pj.off{display:none}
 #m .mk .bz b::before{content:attr(data-h)}
 @media print{.acts .v3{display:none!important}}
+
+/* filtre des projets : fondu enchaîné (View Transitions) */
+::view-transition-group(*){animation-duration:.38s;animation-timing-function:cubic-bezier(.2,.7,.2,1)}
+@media (prefers-reduced-motion:reduce){::view-transition-group(*),::view-transition-old(*),::view-transition-new(*){animation:none!important}}
