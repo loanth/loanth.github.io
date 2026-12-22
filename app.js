@@ -2010,12 +2010,23 @@ function radBuild(){const gry=new T.MeshStandardMaterial({color:0x8d9399,metalne
   box(.16,2.6,.16,gry,0,1.3,0);box(.7,.95,.55,gry,0,3,0);box(.72,.16,.6,yl,0,3.52,0);box(.5,.3,.05,dk,0,3.15,.28);
   const fm=new T.MeshStandardMaterial({color:0x222222,emissive:0xffffff,emissiveIntensity:0});r.fm=fm;box(.22,.16,.05,fm,0,2.8,.29);r.k=0})}
 const shut=()=>{if(!sound||!AC)return;boom(0,.25);beep(2400,.05)};
+/* carte postale de fin : image de la scène + récap, à enregistrer ou partager */
+function postcard(q){RUN.pc=null;try{const W0=R.domElement.width,H0=R.domElement.height,c=document.createElement('canvas');c.width=1200;c.height=630;const x=c.getContext('2d'),sc=Math.max(1200/W0,540/H0),w=W0*sc,h=H0*sc;
+ x.drawImage(R.domElement,(1200-w)/2,(540-h)/2,w,h);x.fillStyle='#f4f1ea';x.fillRect(0,540,1200,90);x.fillStyle='#d8321f';x.fillRect(0,540,1200,5);
+ x.fillStyle='#16171b';x.textBaseline='middle';x.font='800 40px "Saira Condensed",sans-serif';x.fillText('Balade avec Loan Thomas',30,587);
+ x.font='600 22px "Saira",sans-serif';x.textAlign='right';x.fillStyle='#3a3c42';x.fillText([q.tm,'max '+q.v+' km/h',q.fl?q.fl+' flash'+(q.fl>1?'s':''):'aucun flash'].filter(Boolean).join('  ·  '),1170,575);x.fillStyle='#d8321f';x.fillText('loanth.github.io',1170,604);
+ const e=document.createElement('div');e.className='radp pcard';e.setAttribute('role','dialog');e.setAttribute('aria-label','Carte postale de ta balade');c.setAttribute('role','img');c.setAttribute('aria-label','Carte postale : la moto à l\'arrivée, avec le récap de la balade');
+ const b=(t,f)=>{const k=document.createElement('button');k.type='button';k.textContent=t;k.onclick=f;return k},nm='balade-loan-thomas.jpg',blob=()=>new Promise(r=>c.toBlob(r,'image/jpeg',.9));
+ const sv=b('Enregistrer',async()=>{const u=URL.createObjectURL(await blob()),a=document.createElement('a');a.href=u;a.download=nm;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),6e4)}),cl=b('×',()=>e.remove());cl.className='pcx';cl.setAttribute('aria-label','Fermer');
+ const bar=document.createElement('div');bar.className='pcb';bar.append(Object.assign(document.createElement('span'),{textContent:'Ta carte postale'}),sv);
+ if(navigator.canShare){const sh=b('Partager',async()=>{try{const f=new File([await blob()],nm,{type:'image/jpeg'});if(navigator.canShare({files:[f]}))await navigator.share({files:[f],title:'Ma balade sur le portfolio de Loan Thomas',url:'https://loanth.github.io/'})}catch(_){}});bar.append(sh)}
+ document.querySelectorAll('.pcard').forEach(o=>o.remove());e.append(cl,c,bar);document.body.appendChild(e);requestAnimationFrame(()=>e.classList.add('on'));setTimeout(()=>{if(!e.matches(':hover,:focus-within'))e.classList.remove('on')},20000)}catch(err){console.error(err)}}
 /* récap de balade : chrono, vitesse max, flashs, pièces ; record gardé dans le navigateur */
 const RUN={t0:0,vmax:0,jump:false,done:false};
 function runUpd(ps,kmh){if(!started||cine>=0)return;const n=performance.now();if(!RUN.t0){RUN.t0=n;RUN.vmax=0;RUN.jump=false;RUN.f0=radN;RUN.s0=s}if(Math.abs(s-ps)>120)RUN.jump=true;RUN.vmax=Math.max(RUN.vmax,kmh);
  if(!RUN.done&&s>S1-10){RUN.done=true;const sec=(n-RUN.t0)/1000,mm=Math.floor(sec/60),ss=Math.round(sec%60),tm=mm?mm+' min '+String(ss).padStart(2,'0')+' s':ss+' s';let best=0;try{best=+localStorage.getItem('lt-best')||0}catch(e){}
   if((s-RUN.s0)/Math.max(sec,.1)*3.6>290||RUN.s0>S0+200)RUN.jump=true;const rec=!RUN.jump&&sec>20&&(!best||sec<best);ach('end');if(rec&&best)ach('rec');if(rec)try{localStorage.setItem('lt-best',sec.toFixed(1))}catch(e){}
-  const fl=radN-RUN.f0;setTimeout(()=>toast('<b>Balade terminée</b>'+(RUN.jump?'':' en '+tm)+' · max '+RUN.vmax+' km/h · '+(fl?fl+' flash'+(fl>1?'s':''):'aucun flash')+' · '+eggGot.length+'/'+EGGS.length+' pièces'+(rec&&best?' · <b>nouveau record !</b>':!RUN.jump&&best&&!rec?' · record : '+Math.floor(best/60)+' min '+String(Math.round(best%60)).padStart(2,'0')+' s':''),7),2200)}
+  const fl=radN-RUN.f0;setTimeout(()=>{RUN.pc={tm:RUN.jump?'':tm,v:RUN.vmax,fl}},4200);setTimeout(()=>toast('<b>Balade terminée</b>'+(RUN.jump?'':' en '+tm)+' · max '+RUN.vmax+' km/h · '+(fl?fl+' flash'+(fl>1?'s':''):'aucun flash')+' · '+eggGot.length+'/'+EGGS.length+' pièces'+(rec&&best?' · <b>nouveau record !</b>':!RUN.jump&&best&&!rec?' · record : '+Math.floor(best/60)+' min '+String(Math.round(best%60)).padStart(2,'0')+' s':''),7),2200)}
  else if(RUN.done&&s<S1-400){RUN.done=false;RUN.t0=0}}
 function radUpd(dt,ps,kmh){pedUpd(dt,kmh);runUpd(ps,kmh);for(const r of RAD){r.k=Math.max(0,r.k-dt*4);r.fm.emissiveIntensity=r.k*14;
   if(started&&cine<0&&ps<r.s-RDD&&s>=r.s-RDD&&kmh>(window.__radK||250)){r.k=1;radN++;radQ={r,kmh,n:RAD.indexOf(r)+1};ach('flash');if(radN-(RUN.f0||0)>=3)ach('flash3');flashW.classList.remove('on');void flashW.offsetWidth;flashW.classList.add('on');shut();
@@ -2898,7 +2909,7 @@ function frame(now){requestAnimationFrame(frame);if(document.documentElement.cla
  {const sp=v2.copy(cam.position).addScaledVector(sunV,1000).project(cam);cam.getWorldDirection(v1);const vis=(1-NIGHT)*(v1.dot(sunV)>0?1:0)*sm(1.5,.7,Math.max(Math.abs(sp.x),Math.abs(sp.y)))*(started||true?1:0);
   grM.uniforms.sp.value.set(sp.x*.5+.5,sp.y*.5+.5);finM.uniforms.grK.value=vis*.1;finM.uniforms.flK.value=vis*.1}
  finM.uniforms.spd.value=RM?0:sf;finM.uniforms.time.value=t;
- render();if(radQ)radSnap(radQ)}
+ render();if(radQ)radSnap(radQ);if(RUN.pc)postcard(RUN.pc)}
 
 /* ---------- boot ---------- */
 const goB=$('#go'),muteB=$('#mute');
