@@ -1952,7 +1952,7 @@ function eggBuild(){const cg=new T.CylinderGeometry(.42,.42,.07,40);cg.rotateX(P
 function goldBike(){gloss.color.setHex(0xc89212);gloss.metalness=.8;gloss.roughness=.22}
 function eggUpd(dt,t,ps,lat){for(const e of EGGS){if(e.got){if(e.fade>0){e.fade-=dt*1.6;e.g.position.y+=dt*3;e.g.scale.setScalar(1+(1-e.fade)*.8);e.c.rotation.y+=dt*20;if(e.fade<=0)e.g.visible=false}continue}
   e.c.rotation.y=t*2.4+e.k;e.g.position.y=e.y0+Math.sin(t*2+e.k)*.15;
-  if(started&&Math.min(ps,s)-1.5<e.s&&Math.max(ps,s)+1.5>e.s&&Math.abs(lat-e.l)<1.35){e.got=true;e.fade=1;eggGot.push(e.k);eggSave();eggTxt();eggE.classList.remove('pop');void eggE.offsetWidth;eggE.classList.add('pop');
+  if(started&&Math.min(ps,s)-1.5<e.s&&Math.max(ps,s)+1.5>e.s&&Math.abs(lat-e.l)<1.35){e.got=true;e.fade=1;eggGot.push(e.k);eggSave();eggTxt();if(eggGot.length>=EGGS.length)ach('gold');eggE.classList.remove('pop');void eggE.offsetWidth;eggE.classList.add('pop');
    beep(988,.09);setTimeout(()=>beep(1319,.22),90);
    for(let i=0;i<24;i++)SPK.push({p:e.g.position.clone(),v:new T.Vector3((rnd()-.5)*6,rnd()*5+1,(rnd()-.5)*6),l:1});
    toast(eggGot.length>=EGGS.length?'<b>Les 8 objets sont trouvés !</b> Ta moto passe en finition or.':'<b>Objet caché '+eggGot.length+'/'+EGGS.length+'</b> trouvé. Continue d\'ouvrir l\'œil.');if(eggGot.length>=EGGS.length)goldBike()}}
@@ -1961,6 +1961,12 @@ function eggUpd(dt,t,ps,lat){for(const e of EGGS){if(e.got){if(e.fade>0){e.fade-
  for(const q of SPK){if(n>=120)break;a[n*3]=q.p.x;a[n*3+1]=q.p.y;a[n*3+2]=q.p.z;n++}spkG.setDrawRange(0,n);spkG.attributes.position.needsUpdate=true}
 const spkG=new T.BufferGeometry();spkG.setAttribute('position',new T.BufferAttribute(new Float32Array(360),3));const spkP=new T.Points(spkG,new T.PointsMaterial({map:puffT,color:0xffd060,size:.32,transparent:true,blending:T.AdditiveBlending,depthWrite:false}));spkP.frustumCulled=false;S.add(spkP);
 // speed cameras: flash above 250 km/h
+/* succès à débloquer (gardés dans le navigateur, liste dans le menu ≡) */
+const ACH=[['flash','Souriez !','Se faire flasher'],['flash3','Abonné aux radars','3 flashs dans la même balade'],['wheel','Roue arrière','Tenir un wheelie 1,5 s'],['cow','Ami des vaches','Klaxonner près des vaches'],['photo','Photographe','Prendre une photo (P)'],['beam','Appel de phares','Faire un appel de phares (L)'],['pad','Manette en main','Piloter à la manette'],['end','Arrivée','Finir la balade'],['rec','Chrono','Battre ton record'],['gold','Finition or','Trouver les 8 objets cachés']];
+let achGot=[];try{achGot=JSON.parse(localStorage.getItem('lt-ach')||'[]')}catch(e){}let achE=null,achT=0;
+function achList(){const l=document.querySelector('#goto-l .achl'),h=document.querySelector('#goto-l .achh');if(!l)return;h.textContent='Succès '+achGot.length+'/'+ACH.length;l.innerHTML=ACH.map(([k,n,d])=>{const g=achGot.includes(k);return`<li class="${g?'g':''}"><b aria-hidden="true">${g?'★':'☆'}</b><span><strong>${n}</strong><small>${d}</small></span><i class="sr">${g?'débloqué':'à débloquer'}</i></li>`}).join('')}
+function ach(k){if(achGot.includes(k)||!started)return;const a=ACH.find(x=>x[0]===k);if(!a)return;achGot.push(k);try{localStorage.setItem('lt-ach',JSON.stringify(achGot))}catch(e){}achList();
+ if(!achE){achE=document.createElement('div');achE.className='achp';achE.setAttribute('role','status');document.body.appendChild(achE)}achE.innerHTML='<b aria-hidden="true">★</b><span><small>Succès débloqué · '+achGot.length+'/'+ACH.length+'</small><strong>'+a[1]+'</strong></span>';achE.classList.remove('on');void achE.offsetWidth;achE.classList.add('on');clearTimeout(achT);achT=setTimeout(()=>achE.classList.remove('on'),3800);beep(1320,.08);setTimeout(()=>beep(1760,.12),110)}
 const RAD=[{u:.3},{u:.625},{u:.79}];let radN=0;
 /* cliché du radar : la moto est photographiée de face par le radar, 14 m avant lui (vue du radar, rendue juste après l'image normale, cachée par le flash) */
 const RDD=14;let radQ=null;const rdCam=new T.PerspectiveCamera(20,4/3,.5,6000);rdCam.layers.enable(1);
@@ -2008,11 +2014,11 @@ const shut=()=>{if(!sound||!AC)return;boom(0,.25);beep(2400,.05)};
 const RUN={t0:0,vmax:0,jump:false,done:false};
 function runUpd(ps,kmh){if(!started||cine>=0)return;const n=performance.now();if(!RUN.t0){RUN.t0=n;RUN.vmax=0;RUN.jump=false;RUN.f0=radN;RUN.s0=s}if(Math.abs(s-ps)>120)RUN.jump=true;RUN.vmax=Math.max(RUN.vmax,kmh);
  if(!RUN.done&&s>S1-10){RUN.done=true;const sec=(n-RUN.t0)/1000,mm=Math.floor(sec/60),ss=Math.round(sec%60),tm=mm?mm+' min '+String(ss).padStart(2,'0')+' s':ss+' s';let best=0;try{best=+localStorage.getItem('lt-best')||0}catch(e){}
-  if((s-RUN.s0)/Math.max(sec,.1)*3.6>290||RUN.s0>S0+200)RUN.jump=true;const rec=!RUN.jump&&sec>20&&(!best||sec<best);if(rec)try{localStorage.setItem('lt-best',sec.toFixed(1))}catch(e){}
+  if((s-RUN.s0)/Math.max(sec,.1)*3.6>290||RUN.s0>S0+200)RUN.jump=true;const rec=!RUN.jump&&sec>20&&(!best||sec<best);ach('end');if(rec&&best)ach('rec');if(rec)try{localStorage.setItem('lt-best',sec.toFixed(1))}catch(e){}
   const fl=radN-RUN.f0;setTimeout(()=>toast('<b>Balade terminée</b>'+(RUN.jump?'':' en '+tm)+' · max '+RUN.vmax+' km/h · '+(fl?fl+' flash'+(fl>1?'s':''):'aucun flash')+' · '+eggGot.length+'/'+EGGS.length+' pièces'+(rec&&best?' · <b>nouveau record !</b>':!RUN.jump&&best&&!rec?' · record : '+Math.floor(best/60)+' min '+String(Math.round(best%60)).padStart(2,'0')+' s':''),7),2200)}
  else if(RUN.done&&s<S1-400){RUN.done=false;RUN.t0=0}}
 function radUpd(dt,ps,kmh){pedUpd(dt,kmh);runUpd(ps,kmh);for(const r of RAD){r.k=Math.max(0,r.k-dt*4);r.fm.emissiveIntensity=r.k*14;
-  if(started&&cine<0&&ps<r.s-RDD&&s>=r.s-RDD&&kmh>(window.__radK||250)){r.k=1;radN++;radQ={r,kmh,n:RAD.indexOf(r)+1};flashW.classList.remove('on');void flashW.offsetWidth;flashW.classList.add('on');shut();
+  if(started&&cine<0&&ps<r.s-RDD&&s>=r.s-RDD&&kmh>(window.__radK||250)){r.k=1;radN++;radQ={r,kmh,n:RAD.indexOf(r)+1};ach('flash');if(radN-(RUN.f0||0)>=3)ach('flash3');flashW.classList.remove('on');void flashW.offsetWidth;flashW.classList.add('on');shut();
    toast('<b>Flashé à '+kmh+' km/h !</b> '+(radN<2?'Rassure-toi, pas de retrait de points sur ce portfolio.':radN<3?'Encore ? Le radar commence à te connaître.':'Record personnel. Tes photos sont jolies.'),4)}}}
 /* ---------- décor : construction ---------- */
 const DECO={};
@@ -2449,21 +2455,21 @@ let mooT=0;function moo(){if(!sound||!AC)return;try{const c=AC.currentTime+.35,o
  f.type='bandpass';f.frequency.setValueAtTime(420,c);f.frequency.linearRampToValueAtTime(820,c+.5);f.frequency.linearRampToValueAtTime(380,c+1.4);f.Q.value=3;f2.type='lowpass';f2.frequency.value=1600;
  o.connect(f);o2.connect(f);f.connect(f2);f2.connect(g);g.connect(MG);g.gain.setValueAtTime(.0001,c);g.gain.exponentialRampToValueAtTime(.5,c+.18);g.gain.setValueAtTime(.5,c+1.05);g.gain.exponentialRampToValueAtTime(.0001,c+1.5);o.start(c);o2.start(c);o.stop(c+1.6);o2.stop(c+1.6)}catch(e){}}
 function hornNear(){const n=performance.now();if(!started||n-mooT<4000)return;const dc=Math.abs(s/L-DU.cow)*L,dh=Math.abs(s/L-DU.cham)*L;
- if(dc<90){mooT=n;moo();toast(['<b>Meuuuh.</b> Les vaches te saluent.','<b>Meuuuh !</b> Elles n\'aiment pas trop le bruit.','<b>Meuh…</b> Elles ont l\'habitude des motards.'][Math.random()*3|0],3)}
+ if(dc<90){mooT=n;moo();ach('cow');toast(['<b>Meuuuh.</b> Les vaches te saluent.','<b>Meuuuh !</b> Elles n\'aiment pas trop le bruit.','<b>Meuh…</b> Elles ont l\'habitude des motards.'][Math.random()*3|0],3)}
  else if(dh<90){mooT=n;toast('<b>Les chamois</b> lèvent la tête, puis retournent brouter.',3)}}
 /* appel de phares (L) */
-let hbT=-9;addEventListener('keydown',e=>{if(e.code==='KeyL'&&!e.repeat&&!(e.target.closest&&e.target.closest('input,textarea')))hbT=performance.now()/1000});
+let hbT=-9;addEventListener('keydown',e=>{if(e.code==='KeyL'&&!e.repeat&&!(e.target.closest&&e.target.closest('input,textarea'))){hbT=performance.now()/1000;ach('beam')}});
 const hbK=t=>{const d=t-hbT;return d<0||d>.75?0:(d<.22||(d>.4&&d<.62)?1:0)};
 /* mode photo (P) : enregistre l'image 3D telle quelle, sans l'interface */
 let phT=0;function photo(){const n=performance.now();if(n-phT<800||!started)return;phT=n;try{render();R.domElement.toBlob(b=>{if(!b)return;const u=URL.createObjectURL(b),a=document.createElement('a');a.href=u;a.download='loan-thomas-moto-'+new Date().toISOString().slice(0,19).replace(/[:T]/g,'-')+'.jpg';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),6e4)},'image/jpeg',.92)}catch(e){return}
- sfx('crk',1.6);const f=document.createElement('div');f.className='phf';f.setAttribute('aria-hidden','true');document.body.appendChild(f);setTimeout(()=>f.remove(),600)}
+ sfx('crk',1.6);ach('photo');const f=document.createElement('div');f.className='phf';f.setAttribute('aria-hidden','true');document.body.appendChild(f);setTimeout(()=>f.remove(),600)}
 addEventListener('keydown',e=>{if(e.code==='KeyP'&&!e.repeat&&!e.ctrlKey&&!e.metaKey&&!(e.target.closest&&e.target.closest('input,textarea')))photo()});
 /* manette (API Gamepad) : stick gauche / gâchettes = vitesse, stick gauche = file, stick droit = caméra, A = klaxon, Y = vue */
 const GP={k:{},b:[],on:false};addEventListener('gamepadconnected',()=>{GP.on=true});
 function pollGP(){if(!GP.on||!navigator.getGamepads)return;const p=[...navigator.getGamepads()].find(x=>x&&x.connected);if(!p)return;const a=p.axes,B=i=>!!(p.buttons[i]&&(p.buttons[i].pressed||p.buttons[i].value>.3)),dz=v=>Math.abs(v||0)>.35?v:0;
  const w={u:B(7)||B(12)||dz(a[1])<0,d:B(6)||B(13)||dz(a[1])>0,l:B(14)||dz(a[0])<0,r:B(15)||dz(a[0])>0,q:dz(a[2])<0,e:dz(a[2])>0};let act=false;
  for(const k in w){if(w[k]){keys[k]=1;GP.k[k]=1;act=true}else if(GP.k[k]){keys[k]=0;GP.k[k]=0}}
- const pr=[B(0),B(3),B(2)];if(pr[0]&&!GP.b[0])horn();if(pr[2]&&!GP.b[2])hbT=performance.now()/1000;if(pr[1]&&!GP.b[1]&&typeof setView==='function')setView((VIEW+1)%3);if(pr[0]||pr[1])act=true;GP.b=pr;if(act)LACT=performance.now()}
+ const pr=[B(0),B(3),B(2)];if(pr[0]&&!GP.b[0])horn();if(pr[2]&&!GP.b[2])hbT=performance.now()/1000;if(pr[1]&&!GP.b[1]&&typeof setView==='function')setView((VIEW+1)%3);if(pr[0]||pr[1])act=true;GP.b=pr;if(act){LACT=performance.now();ach('pad')}}
 addEventListener('pointermove',e=>{mx=e.clientX/innerWidth*2-1;my=e.clientY/innerHeight*2-1});
 const ray=new T.Raycaster(),pv2=new T.Vector2(),tlLi=[...document.querySelectorAll('#p-parcours .tl li')],bat=$('#p-bat');
 const ACT=[];function pickA(e){if(PRD.on||!ACT.length)return null;pv2.set(e.clientX/innerWidth*2-1,-(e.clientY/innerHeight)*2+1);ray.setFromCamera(pv2,cam);const h=ray.intersectObjects(ACT,true)[0];if(!h||h.distance>220)return null;let o=h.object;while(o&&!o.userData.onPick)o=o.parent;return o}
@@ -2494,8 +2500,8 @@ $('#again').onclick=()=>scrollTo({top:0,behavior:RM?'auto':'smooth'});
  h+='<div class="h">Projets</div>'+PROJ.map((p,j)=>it(PF[j]-.02,p[0])).join('');
  const QN=['Basse','Moyenne','Haute'];h+='<div class="h">Qualité graphique</div><div class="qsel" role="group" aria-label="Qualité graphique">'+[['a','Auto ('+QN[QL].toLowerCase()+')'],['2','Haute'],['1','Moyenne'],['0','Basse']].map(([k,t])=>`<button type="button" data-q="${k}" aria-pressed="${QAUTO?k==='a':k===String(QL)}">${t}</button>`).join('')+'</div>';
  if(matchMedia('(pointer:fine)').matches){const K=(k,t)=>`<li><span>${k.split(' ').map(x=>`<kbd>${x}</kbd>`).join(' ')}</span>${t}</li>`;h+='<div class="h">Clavier</div><ul class="kb">'+K('↑ ↓','avancer, reculer')+K('← →','changer de file')+K('Q E','tourner la caméra')+K('C','changer de vue')+K('H','klaxon')+K('P','photo de la scène')+K('L','appel de phares')+K('?','ouvrir ce menu')+K('Échap','fermer')+'</ul>'}
- h+='<div class="h rah" hidden>Album des flashs</div><div class="ralb" hidden></div>';
- gl.innerHTML=h;ralbInit();const tog=o=>{gp.hidden=!o;gb.setAttribute('aria-expanded',o)};addEventListener('keydown',e=>{if(e.key!=='?'||(e.target.closest&&e.target.closest('input,textarea'))||PRD.on)return;e.preventDefault();tog(gp.hidden);if(!gp.hidden){const f=gl.querySelector('button');f&&f.focus()}});
+ h+='<div class="h achh">Succès</div><ul class="achl"></ul>';h+='<div class="h rah" hidden>Album des flashs</div><div class="ralb" hidden></div>';
+ gl.innerHTML=h;ralbInit();achList();const tog=o=>{gp.hidden=!o;gb.setAttribute('aria-expanded',o)};addEventListener('keydown',e=>{if(e.key!=='?'||(e.target.closest&&e.target.closest('input,textarea'))||PRD.on)return;e.preventDefault();tog(gp.hidden);if(!gp.hidden){const f=gl.querySelector('button');f&&f.focus()}});
  gl.addEventListener('click',e=>{const q=e.target.closest('[data-q]');if(!q)return;e.stopPropagation();try{if(q.dataset.q==='a')localStorage.removeItem('lt-q');else localStorage.setItem('lt-q',q.dataset.q)}catch(_){}location.reload()},true);
  gb.onclick=()=>tog(gp.hidden);gl.onclick=e=>{const b=e.target.closest('button');if(!b)return;const f=+b.dataset.f;f?goF(f):scrollTo({top:0,behavior:RM?'auto':'smooth'});tog(false)};
  addEventListener('keydown',e=>{if(e.key==='Escape')tog(false)});addEventListener('pointerdown',e=>{if(!gp.hidden&&!e.target.closest('#goto,#goto-b'))tog(false)})}
@@ -2738,7 +2744,7 @@ function prFrame(dt,rdt,t){const th=PRD.th;let nr=-1,nd=1e9;for(let k=0;k<PRD.sc
 /* ---------- loop ---------- */
 const panels=Object.fromEntries(SECS.map(s=>[s.id,$('#p-'+s.id)])),pj=$('#p-proj'),navB=[...nav.children];
 let yaw=0,yawT=0,yawIdle=9,drag=null,dragMv=0,hovB=-1,tlOn='',batOpen=-1,cine=-1,b2k=0,B2on=false,fT=0,cfDone=false,burn=0;const _lk=new T.Vector3(),_qy=new T.Quaternion(),_fw=new T.Vector3(),crP=new T.Vector3(),_o=new T.Object3D(),_pa=new T.Vector3(),_pt=new T.Vector3(),_cr=new T.Vector3();
-let hw=0,dive=0,hd=0,dirT=1,hold=0,dashL=0,s=S0,vel=0,acc=0,lane=1.8,laneV=0,leanA=0,wh=0,smx=0,smy=0,curPj=-2,last=performance.now(),spawn=0,started=false;
+let whS=0,hw=0,dive=0,hd=0,dirT=1,hold=0,dashL=0,s=S0,vel=0,acc=0,lane=1.8,laneV=0,leanA=0,wh=0,smx=0,smy=0,curPj=-2,last=performance.now(),spawn=0,started=false;
 const fpQ=new T.Quaternion(),fpL=new T.Quaternion().setFromEuler(new T.Euler(-.3,PI,0,'YXZ'));let VIEW=0,vT=1;const vP=new T.Vector3(),vL=new T.Vector3();const vwB=$('#vw'),VN=['3D','2D','FPS'];const sP=new T.Vector3(),sL=new T.Vector3();const setView=m=>{VIEW=m;vT=0;document.body.classList.toggle('fps',m===2);cam.getWorldDirection(sL).multiplyScalar(8).add(cam.position).sub(bike.position);sP.copy(cam.position).sub(bike.position);vwB.textContent=VN[m];vwB.setAttribute('aria-label','Vue : '+VN[m]+'. Changer de vue');vwB.title='Vue actuelle : '+VN[m]+'. Changer de vue (touche C)'};vwB.onclick=()=>setView((VIEW+1)%3);addEventListener('keydown',e=>{if(e.target.closest&&e.target.closest('input,textarea'))return;if(e.code==='KeyC'&&!e.repeat)setView((VIEW+1)%3)});
 const camLook=new T.Vector3(),v1=new T.Vector3(),v2=new T.Vector3(),side=new T.Vector3(),root=document.documentElement;
 function setPj(j){curPj=j;pj.classList.remove('on','open');if(j<0)return;setTimeout(()=>{if(curPj===j)prefPR(j)},400);const p=PROJ[j];
@@ -2780,7 +2786,7 @@ function frame(now){requestAnimationFrame(frame);if(document.documentElement.cla
  bike.position.copy(p).addScaledVector(side,lane*Math.cos(hd)).addScaledVector(tan,Math.sin(hd)*2.2);{const c=Math.cos(hd),sn=Math.sin(hd);tan.multiplyScalar(c).addScaledVector(side,-sn).normalize();side.crossVectors(tan,UP).normalize()}
  v1.copy(bike.position).add(tan);bike.lookAt(v1);
  lean.rotation.z=leanA;
- const accF=acc*(dirT<0?-1:1);hold=(dirT>0?keys.u:keys.d)&&Math.abs(hd-hdT)<.15?hold+dt:0;const whT=RM?0:Math.max(sm(70,320,accF)*.42,hold>0&&hold<1.6&&spd<160?.4*sm(0,.25,hold)*sm(1.6,1.1,hold):0);wh+=(whT-wh)*Math.min(1,dt*(whT>wh?3.2:2.2));pitch.rotation.x=-wh;
+ const accF=acc*(dirT<0?-1:1);hold=(dirT>0?keys.u:keys.d)&&Math.abs(hd-hdT)<.15?hold+dt:0;const whT=RM?0:Math.max(sm(70,320,accF)*.42,hold>0&&hold<1.6&&spd<160?.4*sm(0,.25,hold)*sm(1.6,1.1,hold):0);wh+=(whT-wh)*Math.min(1,dt*(whT>wh?3.2:2.2));pitch.rotation.x=-wh;if(wh>.3){whS+=dt;if(whS>1.5)ach('wheel')}else whS=0;
  lean.position.y=spd<3?Math.sin(t*70)*.004:Math.sin(t*40)*.003*sf;
  wheels.forEach(w=>w.rotation.x+=Math.abs(vel)*dt/WR);
  const brk=RM?0:sm(25,180,-acc*(dirT<0?-1:1));dive+=((brk*.045-sm(80,320,acc)*.02)-dive)*Math.min(1,dt*6);
