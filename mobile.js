@@ -150,7 +150,7 @@ m.addEventListener('click',e=>{const a=e.target.closest('.to3d');if(!a||!window.
 /* ---------- feux de départ ---------- */
 {const L=$$('.lights i',hero),go=$('.mgo',hero),lg=$('.lights',hero);
  const done=()=>{lg.classList.add('go');go.classList.add('on');setTimeout(()=>{lg.classList.add('out');lg.classList.remove('go')},1400)};
- if(RM){L.forEach(i=>i.classList.add('on'));done()}else{L.forEach((i,k)=>setTimeout(()=>i.classList.add('on'),450+k*520));setTimeout(()=>{L.forEach(i=>i.classList.remove('on'));done();try{navigator.vibrate&&navigator.vibrate(25)}catch(e){}},450+5*520+380)}}
+ if(RM){L.forEach(i=>i.classList.add('on'));done()}else{L.forEach((i,k)=>setTimeout(()=>i.classList.add('on'),450+k*520));setTimeout(()=>{L.forEach(i=>i.classList.remove('on'));done();try{navigator.vibrate&&(!navigator.userActivation||navigator.userActivation.hasBeenActive)&&navigator.vibrate(25)}catch(e){}},450+5*520+380)}}
 
 /* ---------- galeries : chargées à l'approche ---------- */
 const SHOTS={};
