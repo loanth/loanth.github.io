@@ -200,7 +200,7 @@ float rWt(){float a=(vRu-.25)/.075,b=(vRu-.75)/.075;return exp(-a*a)+exp(-b*b);}
  gg.computeVertexNormals();
  const nm=gg.attributes.normal,rk=new Float32Array(ga.count),col=new Float32Array(ga.count*3),c=new T.Color();
  for(let i=0;i<ga.count;i++){const ny=nm.getY(i);rk[i]=Math.min(1,sm(.93,.78,ny)+sm(5,2,DD[i]-W)*.0);
-  const dirt=sm(9,6.5,DD[i]);c.setRGB(1,1,1).lerp(new T.Color(.7,.64,.5),dirt*.3);col.set([c.r,c.g,c.b],i*3)}
+  const dirt=sm(9,6.5,DD[i]);c.setRGB(1,1,1).lerp(new T.Color(.62,.6,.48),dirt*.2);col.set([c.r,c.g,c.b],i*3)}
  gg.setAttribute('rk',new T.BufferAttribute(rk,1));gg.setAttribute('color',new T.BufferAttribute(col,3));
  TX.grass.repeat.set(1,1);
  const tm=new T.MeshStandardMaterial({map:TX.grass,normalMap:TX.grassN,vertexColors:true,roughness:.95,envMapIntensity:.6,normalScale:new T.Vector2(1.2,1.2)});
@@ -210,7 +210,7 @@ float rWt(){float a=(vRu-.25)/.075,b=(vRu-.75)/.075;return exp(-a*a)+exp(-b*b);}
    .replace('#include <map_fragment>',`{vec2 gd=vWp.xz-uGc.xy;if(abs(dot(gd,uGc.zw))<41.&&abs(dot(gd,uGs))<950.)discard;}
     vec4 g1=texture2D(map,vMapUv);vec4 g2=texture2D(map,vMapUv*.21+.31);vec4 sampledDiffuseColor=mix(g1,g2,.4);sampledDiffuseColor.rgb*=vec3(.6,.8,.42);
     float mac=.85+.3*sin(vWp.x*.013+sin(vWp.z*.011)*2.)*cos(vWp.z*.017);sampledDiffuseColor.rgb*=mac;
-    {float pt=sin(vWp.x*.045+sin(vWp.z*.037)*2.3)*sin(vWp.z*.052+cos(vWp.x*.041)*1.7);sampledDiffuseColor.rgb*=mix(vec3(1.),vec3(1.12,1.04,.8),smoothstep(.1,.7,pt)*(1.-vRk));sampledDiffuseColor.rgb*=1.+.18*sin(vWp.x*.31+sin(vWp.z*.27)*2.)*sin(vWp.z*.29);}
+    {float pt=sin(vWp.x*.045+sin(vWp.z*.037)*2.3)*sin(vWp.z*.052+cos(vWp.x*.041)*1.7);sampledDiffuseColor.rgb*=mix(vec3(1.),vec3(1.08,1.02,.84),smoothstep(.2,.75,pt)*(1.-vRk));sampledDiffuseColor.rgb*=1.+.18*sin(vWp.x*.31+sin(vWp.z*.27)*2.)*sin(vWp.z*.29);}
     vec4 rc=texture2D(rockMap,vWp.xz/9.);sampledDiffuseColor=mix(sampledDiffuseColor,rc,smoothstep(.15,.65,vRk));
     diffuseColor*=sampledDiffuseColor;
     float nzs=sin(vWp.x*.07+sin(vWp.z*.05)*2.)*cos(vWp.z*.06)*4.;float zs=(1.-smoothstep(uSn.x-50.,uSn.x+30.,vWp.z))*smoothstep(uSn.y-30.,uSn.y+50.,vWp.z);
