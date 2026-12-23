@@ -1937,8 +1937,8 @@ const SKID=new T.InstancedMesh(skG,skM,NSK);SKID.count=0;SKID.frustumCulled=fals
 function skid(pos,dir,len){{const uu=s/L;if(uu>DU.rain[0]-.004&&uu<DU.rain[1]+.004)return}dir=_sdir.copy(dir);_sp.copy(pos).addScaledVector(dir,-len/2);_sp.y+=.015;_sq.setFromUnitVectors(_ss.set(0,0,1),dir);_ss.set(1,1,Math.max(.05,len));_sm.compose(_sp,_sq,_ss);SKID.setMatrixAt(skI,_sm);skI=(skI+1)%NSK;SKID.count=Math.max(SKID.count,skI===0?NSK:skI);SKID.instanceMatrix.needsUpdate=true}
 // dust kicked up from the shoulder or under hard braking
 const DST=[];for(let i=0;i<(MOB?24:46);i++){const q=new T.Sprite(new T.SpriteMaterial({map:puffT,transparent:true,depthWrite:false,opacity:0,color:0xb59a74}));q.userData.l=0;S.add(q);DST.push(q)}
-let dsE=0;function dustUpd(dt,rate,at_,tan){dsE+=dt*rate;while(dsE>1){dsE--;const q=DST.find(o=>o.userData.l<=0);if(!q)break;q.position.copy(at_).add(_sp.set((rnd()-.5)*.5,.1,(rnd()-.5)*.5));q.userData.l=1;q.userData.v=new T.Vector3((rnd()-.5)*1.6,.3+rnd()*.7,(rnd()-.5)*1.6).addScaledVector(tan,-1.5-rnd()*2)}
- DST.forEach(o=>{if(o.userData.l<=0){o.material.opacity=0;return}o.userData.l-=dt*.75;o.userData.v.multiplyScalar(Math.exp(-dt*1.2));o.position.addScaledVector(o.userData.v,dt);const a=1-o.userData.l;o.scale.setScalar(.4+a*3.2);o.material.opacity=Math.max(0,o.userData.l)*.38*Math.min(1,a*5);o.material.color.setRGB(lerp(.71,.22,NIGHT),lerp(.6,.2,NIGHT),lerp(.45,.18,NIGHT))})}
+let dsE=0,wsE=0;function dustUpd(dt,rate,at_,tan,wr=0,sp=0){dsE+=dt*rate;wsE+=dt*wr;while(dsE>1||wsE>1){const w=wsE>1;if(w)wsE--;else dsE--;const q=DST.find(o=>o.userData.l<=0);if(!q)break;q.position.copy(at_).add(_sp.set((rnd()-.5)*.5,.1,(rnd()-.5)*.5));q.userData.l=1;q.userData.w=w;q.userData.v=w?new T.Vector3((rnd()-.5)*1.2,.7+rnd()*1.1,(rnd()-.5)*1.2).addScaledVector(tan,-1-sp*(.02+rnd()*.015)):new T.Vector3((rnd()-.5)*1.6,.3+rnd()*.7,(rnd()-.5)*1.6).addScaledVector(tan,-1.5-rnd()*2)}
+ DST.forEach(o=>{if(o.userData.l<=0){o.material.opacity=0;return}const w=o.userData.w;o.userData.l-=dt*(w?1.4:.75);o.userData.v.multiplyScalar(Math.exp(-dt*1.2));o.position.addScaledVector(o.userData.v,dt);const a=1-o.userData.l;o.scale.setScalar(w?.35+a*2.6:.4+a*3.2);o.material.opacity=Math.max(0,o.userData.l)*(w?.5:.38)*Math.min(1,a*5);if(w)o.material.color.setRGB(lerp(.8,.3,NIGHT),lerp(.84,.32,NIGHT),lerp(.9,.36,NIGHT));else o.material.color.setRGB(lerp(.71,.22,NIGHT),lerp(.6,.2,NIGHT),lerp(.45,.18,NIGHT))})}
 // hidden tokens
 const EGGS=[{u:.052,l:1.8},{u:.118,l:-3.4},{u:.205,l:3.6},{u:.31,l:-3.6},{u:.47,l:3.6},{u:.6,l:-3.6},{u:.73,l:3.6},{u:.905,l:-3.6}];
 let eggGot=[];try{eggGot=JSON.parse(localStorage.getItem('lt-eggs')||'[]')}catch(e){}
@@ -2885,7 +2885,7 @@ function frame(now){requestAnimationFrame(frame);if(document.documentElement.cla
  burn=Math.max(cb,finK>.9&&fT>1.4&&fT<4.2&&!RM?1:0);if(burn){wheels[1].rotation.x+=dt*48;lean.position.x=Math.sin(t*31)*.012}else lean.position.x=0;smoke(dt,burn*(MOB?16:30),tan);
  {const lat=lane*Math.cos(hd),rw=_rw.set(0,0,RZ);lean.localToWorld(rw);rw.y=bike.position.y;
   const sk=burn>0||(brk>.55&&spd>25)||(wh>.3&&accF>120);if(sk){const d=skL?skL.distanceTo(rw):1;if(!skL||d>.35||burn&&d>.05){if(skL&&d<3)skid(rw,v2.subVectors(rw,skL).normalize(),d+.02);else skid(rw,tan,.4);skL=(skL||new T.Vector3()).copy(rw)}}else skL=null;
-  dustUpd(dt,(brk>.5&&spd>20?brk*26:0)+(Math.abs(lat)>W-1.6&&spd>15?sm(15,120,spd)*30:0)+burn*8,rw,tan);
+  dustUpd(dt,(brk>.5&&spd>20?brk*26:0)+(Math.abs(lat)>W-1.6&&spd>15?sm(15,120,spd)*30:0)+burn*8,rw,tan,RM?0:wet*sm(12,45,spd)*(MOB?14:26),spd);
   eggUpd(dt,t,ps,lat);radUpd(dt,ps,Math.min(299,Math.round(spd*1.15)))}
  if(started&&!cfDone&&s>S1-7){cfDone=true;confetti()}else if(s<S1-60)cfDone=false;confettiUpd(dt,t);
  FW.d2=b2k>.5;if(FW.sv)FW.sv.copy(side);else FW.sv=side.clone();if(finK>.6&&!FW.on0){FW.on0=1;FW.salvo=6;FW.t=0}else if(finK<.3)FW.on0=0;
