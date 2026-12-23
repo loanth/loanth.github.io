@@ -161,9 +161,9 @@ function build(){
  // asphalt (photo) + painted lines overlay + gravel shoulders
  for(const k of['asph','asphN','asphR']){TX[k].repeat.set(2,1)}
  roadM=new T.MeshStandardMaterial({map:TX.asph,normalMap:TX.asphN,roughnessMap:TX.asphR,roughness:1,normalScale:new T.Vector2(.8,.8),envMapIntensity:.7});
- roadM.onBeforeCompile=sh=>{sh.uniforms.uSn=DZ.uSn;sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nvarying float vRu;varying vec3 vRp;').replace('#include <begin_vertex>','#include <begin_vertex>\nvRu=uv.x;vRp=position;');
+ roadM.onBeforeCompile=sh=>{sh.uniforms.uSn=DZ.uSn;sh.uniforms.uRn=DZ.uRn;sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nvarying float vRu;varying vec3 vRp;').replace('#include <begin_vertex>','#include <begin_vertex>\nvRu=uv.x;vRp=position;');
   sh.fragmentShader=sh.fragmentShader.replace('#include <common>',`#include <common>
-varying float vRu;varying vec3 vRp;uniform vec4 uSn;float gZs;float rh(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
+varying float vRu;varying vec3 vRp;uniform vec4 uSn,uRn;float gZs,gRn,gPd;float rh(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
 float rn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(rh(i),rh(i+vec2(1.,0.)),f.x),mix(rh(i+vec2(0.,1.)),rh(i+vec2(1.,1.)),f.x),f.y);}
 float rWt(){float a=(vRu-.25)/.075,b=(vRu-.75)/.075;return exp(-a*a)+exp(-b*b);}`)
   .replace('#include <map_fragment>',`#include <map_fragment>
@@ -171,10 +171,12 @@ float rWt(){float a=(vRu-.25)/.075,b=(vRu-.75)/.075;return exp(-a*a)+exp(-b*b);}
    diffuseColor.rgb*=(1.-.3*wt*(.6+.4*rn(vRp.xz*vec2(.9,.15))))*(.8+.4*mc);
    float ed=1.-smoothstep(.0,.07,min(vRu,1.-vRu));diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.43,.4,.35)*(.8+.4*rn(vRp.xz*2.)),ed*.45);
    gZs=(1.-smoothstep(uSn.x-50.,uSn.x+30.,vRp.z))*smoothstep(uSn.y-30.,uSn.y+50.,vRp.z);{float se=1.-smoothstep(.0,.2,min(vRu,1.-vRu)+(rn(vRp.xz*.6)-.5)*.09),sl=gZs*se*(.5+.5*rn(vRp.xz*.35))*(1.-.8*wt);diffuseColor.rgb*=1.-.3*gZs;diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.58,.62,.68)*(.8+.35*rn(vRp.xz*1.7)),sl*.8);}
-   vec2 pc=floor(vec2(vRp.z/13.,vRu*2.));float ph=rh(pc+7.);if(ph>.8){float q=fract(vRp.z/13.);float inr=smoothstep(.1,.12,q)*(1.-smoothstep(.55,.57,q));diffuseColor.rgb*=1.-.22*inr;}}`)
+   vec2 pc=floor(vec2(vRp.z/13.,vRu*2.));float ph=rh(pc+7.);if(ph>.8){float q=fract(vRp.z/13.);float inr=smoothstep(.1,.12,q)*(1.-smoothstep(.55,.57,q));diffuseColor.rgb*=1.-.22*inr;}
+   gRn=(1.-smoothstep(uRn.x-40.,uRn.x+25.,vRp.z))*smoothstep(uRn.y-25.,uRn.y+40.,vRp.z);gPd=gRn*smoothstep(.56,.7,rn(vRp.xz*vec2(.16,.05))*.7+wt*.35+rn(vRp.xz*.9)*.12);diffuseColor.rgb*=(1.-.38*gRn)*(1.-.35*gPd);}`)
   .replace('#include <roughnessmap_fragment>',`#include <roughnessmap_fragment>
-  roughnessFactor*=(1.-.28*rWt())*(1.-.2*gZs);roughnessFactor=max(roughnessFactor,.42);`)};
- roadM.customProgramCacheKey=()=>'roadw';
+  roughnessFactor*=(1.-.28*rWt())*(1.-.2*gZs);roughnessFactor=max(roughnessFactor,.42);roughnessFactor=mix(roughnessFactor,.16,gRn*.75);roughnessFactor=mix(roughnessFactor,.03,gPd);`)
+  .replace('#include <normal_fragment_maps>','#include <normal_fragment_maps>\nnormal=normalize(mix(normal,nonPerturbedNormal,gPd*.9));')};
+ roadM.customProgramCacheKey=()=>'roadw2';
  const road=new T.Mesh(ribbon(-W,W,.04,10),roadM);road.receiveShadow=true;S.add(road);
  const lt=tex(256,1024,(x,w,h)=>{x.clearRect(0,0,w,h);x.fillStyle='rgba(240,236,226,.92)';x.fillRect(14,0,10,h);x.fillRect(w-24,0,10,h);x.fillRect(123,0,10,420);
   x.globalCompositeOperation='destination-out';for(let i=0;i<9000;i++){x.fillStyle=`rgba(0,0,0,${.15+Math.random()*.5})`;x.fillRect(Math.random()*w,Math.random()*h,1,1+(Math.random()<.2))}x.globalCompositeOperation='source-over'});
@@ -1092,7 +1094,7 @@ const VIL=[];{const i=at(DU.vil),c=SP[i].clone().addScaledVector(SD[i],W+48);let
   const ch=k==='church',w=ch?8:6.5+r2()*3.5,dp=ch?15:6+r2()*2.5,h=ch?8.5:4.6+r2()*2.6;
   VIL.push({x:p.x,z:p.z,w,dp,h,ch,ry:Math.atan2(TG[i].x,TG[i].z)+(ch?0:(r2()-.5)*.5),y:gh0(p.x,p.z,SP[n].y,d),k:VIL.length});
   EX.push({x:p.x,z:p.z,r:Math.hypot(w,dp)/2+2.5,y:gh0(p.x,p.z,SP[n].y,d),flat:true})}}
-const zOf=u=>SP[at(u)].z,DZ={uSn:{value:new T.Vector4(zOf(DU.snow[0]),zOf(DU.snow[1]),0,0)},uAu:{value:new T.Vector4(zOf(DU.aut[0]),zOf(DU.aut[1]),0,0)}};
+const zOf=u=>SP[at(u)].z,DZ={uSn:{value:new T.Vector4(zOf(DU.snow[0]),zOf(DU.snow[1]),0,0)},uAu:{value:new T.Vector4(zOf(DU.aut[0]),zOf(DU.aut[1]),0,0)},uRn:{value:new T.Vector4(zOf(DU.rain[0]),zOf(DU.rain[1]),0,0)}};
 function decoGrass(dat,GW,GHt,gx0,gz0,cx,cz){const [zA,zB]=[DZ.uSn.value.x,DZ.uSn.value.y];
  for(let iz=0;iz<GHt;iz++){const z=gz0+iz*cz;for(let ix=0;ix<GW;ix++){const x=gx0+ix*cx,k=(iz*GW+ix)*4+1;
   if((z<zA-10&&z>zB+10)||inGorge(x,z,3)||Math.hypot(x-LK.x,z-LK.z)<LK.r+5)dat[k]=0}}}
