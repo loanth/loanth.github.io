@@ -172,9 +172,9 @@ float rWt(){float a=(vRu-.25)/.075,b=(vRu-.75)/.075;return exp(-a*a)+exp(-b*b);}
    float ed=1.-smoothstep(.0,.07,min(vRu,1.-vRu));diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.43,.4,.35)*(.8+.4*rn(vRp.xz*2.)),ed*.45);
    gZs=(1.-smoothstep(uSn.x-50.,uSn.x+30.,vRp.z))*smoothstep(uSn.y-30.,uSn.y+50.,vRp.z);{float se=1.-smoothstep(.0,.2,min(vRu,1.-vRu)+(rn(vRp.xz*.6)-.5)*.09),sl=gZs*se*(.5+.5*rn(vRp.xz*.35))*(1.-.8*wt);diffuseColor.rgb*=1.-.3*gZs;diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.58,.62,.68)*(.8+.35*rn(vRp.xz*1.7)),sl*.8);}
    vec2 pc=floor(vec2(vRp.z/13.,vRu*2.));float ph=rh(pc+7.);if(ph>.8){float q=fract(vRp.z/13.);float inr=smoothstep(.1,.12,q)*(1.-smoothstep(.55,.57,q));diffuseColor.rgb*=1.-.22*inr;}
-   gRn=(1.-smoothstep(uRn.x-40.,uRn.x+25.,vRp.z))*smoothstep(uRn.y-25.,uRn.y+40.,vRp.z);gPd=gRn*smoothstep(.56,.7,rn(vRp.xz*vec2(.16,.05))*.7+wt*.35+rn(vRp.xz*.9)*.12);diffuseColor.rgb*=(1.-.38*gRn)*(1.-.35*gPd);}`)
+   gRn=(1.-smoothstep(uRn.x-40.,uRn.x+25.,vRp.z))*smoothstep(uRn.y-25.,uRn.y+40.,vRp.z);gPd=gRn*smoothstep(.5,.78,rn(vRp.xz*vec2(.16,.05))*.7+wt*.35+rn(vRp.xz*.9)*.12);diffuseColor.rgb*=(1.-.38*gRn)*(1.-.35*gPd);}`)
   .replace('#include <roughnessmap_fragment>',`#include <roughnessmap_fragment>
-  roughnessFactor*=(1.-.28*rWt())*(1.-.2*gZs);roughnessFactor=max(roughnessFactor,.42);roughnessFactor=mix(roughnessFactor,.16,gRn*.75);roughnessFactor=mix(roughnessFactor,.03,gPd);`)
+  roughnessFactor*=(1.-.28*rWt())*(1.-.2*gZs);roughnessFactor=max(roughnessFactor,.42);roughnessFactor=mix(roughnessFactor,.26,gRn*.75);roughnessFactor=mix(roughnessFactor,.2,gPd);`)
   .replace('#include <normal_fragment_maps>','#include <normal_fragment_maps>\nnormal=normalize(mix(normal,nonPerturbedNormal,gPd*.9));')};
  roadM.customProgramCacheKey=()=>'roadw2';
  const road=new T.Mesh(ribbon(-W,W,.04,10),roadM);road.receiveShadow=true;S.add(road);
@@ -1934,7 +1934,7 @@ const eggE=document.createElement('button');eggE.className='egg';eggE.type='butt
 const NSK=MOB?220:420,skG=new T.PlaneGeometry(.17,1);skG.rotateX(-PI/2);
 const skM=new T.MeshBasicMaterial({color:0x0b0b0c,transparent:true,opacity:.62,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-4});
 const SKID=new T.InstancedMesh(skG,skM,NSK);SKID.count=0;SKID.frustumCulled=false;SKID.renderOrder=1;S.add(SKID);let skI=0,skL=null;const _sm=new T.Matrix4(),_sq=new T.Quaternion(),_ss=new T.Vector3(),_sp=new T.Vector3(),_sdir=new T.Vector3(),_rw=new T.Vector3();
-function skid(pos,dir,len){dir=_sdir.copy(dir);_sp.copy(pos).addScaledVector(dir,-len/2);_sp.y+=.015;_sq.setFromUnitVectors(_ss.set(0,0,1),dir);_ss.set(1,1,Math.max(.05,len));_sm.compose(_sp,_sq,_ss);SKID.setMatrixAt(skI,_sm);skI=(skI+1)%NSK;SKID.count=Math.max(SKID.count,skI===0?NSK:skI);SKID.instanceMatrix.needsUpdate=true}
+function skid(pos,dir,len){{const uu=s/L;if(uu>DU.rain[0]-.004&&uu<DU.rain[1]+.004)return}dir=_sdir.copy(dir);_sp.copy(pos).addScaledVector(dir,-len/2);_sp.y+=.015;_sq.setFromUnitVectors(_ss.set(0,0,1),dir);_ss.set(1,1,Math.max(.05,len));_sm.compose(_sp,_sq,_ss);SKID.setMatrixAt(skI,_sm);skI=(skI+1)%NSK;SKID.count=Math.max(SKID.count,skI===0?NSK:skI);SKID.instanceMatrix.needsUpdate=true}
 // dust kicked up from the shoulder or under hard braking
 const DST=[];for(let i=0;i<(MOB?24:46);i++){const q=new T.Sprite(new T.SpriteMaterial({map:puffT,transparent:true,depthWrite:false,opacity:0,color:0xb59a74}));q.userData.l=0;S.add(q);DST.push(q)}
 let dsE=0;function dustUpd(dt,rate,at_,tan){dsE+=dt*rate;while(dsE>1){dsE--;const q=DST.find(o=>o.userData.l<=0);if(!q)break;q.position.copy(at_).add(_sp.set((rnd()-.5)*.5,.1,(rnd()-.5)*.5));q.userData.l=1;q.userData.v=new T.Vector3((rnd()-.5)*1.6,.3+rnd()*.7,(rnd()-.5)*1.6).addScaledVector(tan,-1.5-rnd()*2)}
@@ -2288,7 +2288,7 @@ function deco(){
     for(let j=0;j<ps.count;j++){const x=ps.getX(j),y=ps.getY(j),a=Math.atan2(y,x),r=1+.2*Math.sin(a*3+ph)+.1*Math.sin(a*5+ph*2);ps.setXY(j,x*r*rx,y*r*rz)}
     g.rotateX(-PI/2);pb.add(g,dzM(p.x,p.y+.055,p.z,0,yaw,0))}
    const rpN=dzNrm(256,256,(x,w,h)=>{x.fillStyle='#808080';x.fillRect(0,0,w,h);x.lineWidth=3;for(let c=0;c<9;c++){const cx=Math.random()*w,cy=Math.random()*h,r0=6+Math.random()*50;for(let q=0;q<3;q++){x.strokeStyle=`rgba(${q%2?40:230},${q%2?40:230},${q%2?40:230},.8)`;x.beginPath();x.arc(cx,cy,r0+q*5,0,7);x.stroke()}}},2.4);
-   const pm=new T.MeshStandardMaterial({color:0x12171c,roughness:.02,metalness:.1,transparent:true,opacity:0,depthWrite:false,envMapIntensity:2.6,normalMap:rpN,normalScale:new T.Vector2(.3,.3),polygonOffset:true,polygonOffsetFactor:-3,polygonOffsetUnits:-3}),pud=pb.mesh(pm,false);pud.visible=false;pud.renderOrder=2;S.add(pud);DECO.pud={o:pud,m:pm,t:rpN,tj:0};
+   const pm=new T.MeshStandardMaterial({color:0x12171c,roughness:.02,metalness:.1,transparent:true,opacity:0,depthWrite:false,envMapIntensity:2.6,normalMap:rpN,normalScale:new T.Vector2(.09,.09),polygonOffset:true,polygonOffsetFactor:-3,polygonOffsetUnits:-3}),pud=pb.mesh(pm,false);pud.visible=false;pud.renderOrder=2;S.add(pud);DECO.pud={o:pud,m:pm,t:rpN,tj:0};
    const NG=MOB?260:640,gp=new Float32Array(NG*3),gc=new Float32Array(NG*3),gph=new Float32Array(NG);for(let k=0;k<NG;k++){const u=lerp(DU.snow[0]+.004,DU.snow[1]-.004,rr()),i=at(u),sd=rr()<.5?-1:1,off=W+.6+Math.pow(rr(),1.5)*55,p=SP[i].clone().addScaledVector(SD[i],sd*off).addScaledVector(TG[i],(rr()-.5)*12);gp[k*3]=p.x;gp[k*3+1]=hAtG(p.x,p.z)+.06;gp[k*3+2]=p.z;gph[k]=rr()*100}
    const gg=new T.BufferGeometry();gg.setAttribute('position',new T.BufferAttribute(gp,3));gg.setAttribute('color',new T.BufferAttribute(gc,3));const gl=new T.Points(gg,new T.PointsMaterial({map:puffT,vertexColors:true,size:.3,transparent:true,depthWrite:false,blending:T.AdditiveBlending}));gl.frustumCulled=false;gl.visible=false;S.add(gl);DECO.glint={o:gl,gc,gph,n:NG}}
   // shooting stars
