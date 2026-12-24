@@ -824,8 +824,8 @@ const rdFold=(m,key,hx)=>{m.onBeforeCompile=sh=>{sh.vertexShader=sh.vertexShader
 rdFold(suit,'fold1','float y=vFp.y,f=smoothstep(.0,.07,y)*(1.-smoothstep(.17,.27,y))+.45*smoothstep(.36,.42,y)*(1.-smoothstep(.47,.52,y))*step(0.,-vFp.z);float fh=f*.0028*sin(y*150.+sin(vFp.x*31.)*2.4+sin(vFp.x*9.)*1.3);');
 for(const m of[sleeveL,sleeveR])rdFold(m,'fold2','float v=vMapUv.y,f=exp(-pow((v-.5)/.07,2.))+.5*exp(-pow((v-.92)/.04,2.));float fh=f*.0019*sin(v*120.+sin(vMapUv.x*18.85)*2.6+sin(vMapUv.x*6.283)*1.5);');
 const redL=Ph(0xc8161c,{bumpMap:rdGr(4,4),bumpScale:.8,roughness:.5,clearcoat:.22,clearcoatRoughness:.55});
-const leather=Ph(0x0c0c0e,{metalness:.04,bumpMap:rdGr(3,3),bumpScale:.9,roughness:.5,clearcoat:.2,clearcoatRoughness:.5}),glove=Ph(0x131315,{bumpMap:rdGr(5,5),bumpScale:1.2,roughness:.58,clearcoat:.12});
-const jeans=Ph(0xffffff,{map:jeanLegT,bumpMap:jeanLegB,bumpScale:2.4,roughness:.9,metalness:0});
+const leather=Ph(0x0c0c0e,{metalness:.04,bumpMap:rdGr(3,3),bumpScale:.9,roughness:.5,clearcoat:.2,clearcoatRoughness:.5,sheen:.3,sheenRoughness:.5,sheenColor:new T.Color(0x4a4e55)}),glove=Ph(0x131315,{bumpMap:rdGr(5,5),bumpScale:1.2,roughness:.58,clearcoat:.12,sheen:.45,sheenRoughness:.55,sheenColor:new T.Color(0x5a5f66)});
+const jeans=Ph(0xffffff,{map:jeanLegT,bumpMap:jeanLegB,bumpScale:2.4,roughness:.9,metalness:0,sheen:.5,sheenRoughness:.75,sheenColor:new T.Color(0x6f86b0)});
 const bootM=Ph(0x0e0e10,{bumpMap:rdGr(2,2),bumpScale:.8,roughness:.5,clearcoat:.25,clearcoatRoughness:.5});
 const bootSl=Ph(0x2a2b2f,{roughness:.45,metalness:.1,bumpMap:rdGr(4,4),bumpScale:.6,clearcoat:.3});
 const soleT=rdTexC(_cv(128,128,(x,w,h)=>{x.fillStyle='#808080';x.fillRect(0,0,w,h);x.fillStyle='#d8d8d8';for(let j=0;j<8;j++)for(let i=0;i<4;i++){x.fillRect(i*32+(j%2)*16+3,j*16+3,12,10)}x.fillStyle='#303030';x.fillRect(0,0,w,3)}),false);soleT.wrapS=soleT.wrapT=T.RepeatWrapping;soleT.repeat.set(3,2);
