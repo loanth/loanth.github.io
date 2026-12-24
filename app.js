@@ -818,6 +818,11 @@ const suit=Ph(0xffffff,{map:jacketT,bumpMap:jacketB,bumpScale:2.2,metalness:.02,
 const sleeveTL=rdSlvT(0),sleeveTR=rdSlvT(1);
 const sleeveR=Ph(0xffffff,{map:sleeveTR,bumpMap:rdSlvB,bumpScale:2.2,metalness:.02,roughness:.5,clearcoat:.2,clearcoatRoughness:.5});
 const sleeveL=Ph(0xffffff,{map:sleeveTL,bumpMap:rdSlvB,bumpScale:2.2,metalness:.02,roughness:.5,clearcoat:.2,clearcoatRoughness:.5});
+// plis du cuir : relief calculé par dérivées écran (taille : plis horizontaux en accordéon ; manches : plis en anneaux au coude et au poignet)
+const rdFold=(m,key,hx)=>{m.onBeforeCompile=sh=>{sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 vFp;').replace('#include <begin_vertex>','#include <begin_vertex>\nvFp=position;');
+ sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nvarying vec3 vFp;').replace('#include <normal_fragment_maps>','#include <normal_fragment_maps>\n{'+hx+'vec3 dpx=dFdx(-vViewPosition),dpy=dFdy(-vViewPosition),r1=cross(dpy,normal),r2=cross(normal,dpx);float det=dot(dpx,r1);vec3 gr=sign(det)*(dFdx(fh)*r1+dFdy(fh)*r2);normal=normalize(abs(det)*normal-gr);}')};m.customProgramCacheKey=()=>key;return m};
+rdFold(suit,'fold1','float y=vFp.y,f=smoothstep(.0,.07,y)*(1.-smoothstep(.17,.27,y))+.45*smoothstep(.36,.42,y)*(1.-smoothstep(.47,.52,y))*step(0.,-vFp.z);float fh=f*.0028*sin(y*150.+sin(vFp.x*31.)*2.4+sin(vFp.x*9.)*1.3);');
+for(const m of[sleeveL,sleeveR])rdFold(m,'fold2','float v=vMapUv.y,f=exp(-pow((v-.5)/.07,2.))+.5*exp(-pow((v-.92)/.04,2.));float fh=f*.0019*sin(v*120.+sin(vMapUv.x*18.85)*2.6+sin(vMapUv.x*6.283)*1.5);');
 const redL=Ph(0xc8161c,{bumpMap:rdGr(4,4),bumpScale:.8,roughness:.5,clearcoat:.22,clearcoatRoughness:.55});
 const leather=Ph(0x0c0c0e,{metalness:.04,bumpMap:rdGr(3,3),bumpScale:.9,roughness:.5,clearcoat:.2,clearcoatRoughness:.5}),glove=Ph(0x131315,{bumpMap:rdGr(5,5),bumpScale:1.2,roughness:.58,clearcoat:.12});
 const jeans=Ph(0xffffff,{map:jeanLegT,bumpMap:jeanLegB,bumpScale:2.4,roughness:.9,metalness:0});
@@ -918,7 +923,7 @@ const rdPatch=(A,th0,th1,off,NA=40,NV=10,a0=0)=>{const pos=[],idx=[];for(let i=0
  const nr=put(mesh(new T.TorusGeometry(.098,.022,10,32),rubber,hg),0,-.13,-.02,PI/2);nr.scale.set(1,1.15,1)}
 // arms: two-bone IK from the shoulders to the grips; a custom swept tube is refilled each frame (19 rings x 15)
 const SHL=[V(-.222,.468,0),V(.222,.468,0)],GRP=[V(-.33,1.04,.41),V(.33,1.04,.41)],ARM=[];
-const RDN=18,RDM=14,slK=[[0,.078],[.08,.106],[.24,.1],[.42,.08],[.52,.074],[.62,.072],[.82,.059],[1,.05]];
+const RDN=18,RDM=14,slK=[[0,.076],[.08,.086],[.24,.08],[.42,.066],[.52,.06],[.62,.058],[.82,.049],[1,.042]];
 for(let i=0;i<2;i++){const sx=i?1:-1,g=RdSweep(RDN,RDM),ua=mesh(g,i?sleeveR:sleeveL);ua.frustumCulled=false;
  const RA=new Float32Array(RDN+1),RB=new Float32Array(RDN+1),P=[];for(let k=0;k<=RDN;k++){const t=k/RDN,cp=Math.sqrt(Math.max(0,1-Math.pow(1-Math.min(1,t/.06),2)));RA[k]=rdProf(slK,t)*cp;RB[k]=RA[k]*.92;P.push(new T.Vector3())}
  const el=mesh(new T.SphereGeometry(.05,18,12),leather);el.scale.set(.8,.3,1.0);
