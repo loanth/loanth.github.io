@@ -881,8 +881,8 @@ const hg=new T.Group();hg.position.set(0,.735,.035);hg.scale.setScalar(.91);ub.a
 const HR=.145;
 // helmet shell: sphere deformed into an elongated race shell with a chin bar and raised neck cut-out
 const rdHdef=g=>{const p=g.attributes.position;for(let i=0;i<p.count;i++){let x=p.getX(i)/HR,y=p.getY(i)/HR,z=p.getZ(i)/HR;const lo=Math.max(0,-y),fr=Math.max(0,z);
-  let X=x*.9*(1-.2*lo*lo),Y=y,Z=z>0?z*1.18:z*1.42;
-  if(y<0){Y=y*(1+.24*lo);Z+=fr*lo*.42*(1.1-.35*lo);                       // chin bar juts forward and down
+  let X=x*.84*(1-.26*lo*lo),Y=y*1.05,Z=z>0?z*1.2:z*1.46;
+  if(y<0){Y=y*(1+.24*lo);Z+=fr*lo*.55*(1.1-.35*lo);                       // chin bar juts forward and down
    if(z<0)Z*=1-.28*Math.pow(lo,1.4);                                    // rear lower edge tucks in (neck opening)
    X*=1-.12*lo*fr}
   if(y>0)Y*=1-.05*Math.max(0,-z);                                       // crown slopes down toward the tail
