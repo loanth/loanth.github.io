@@ -1706,7 +1706,15 @@ function billboards(){const stM=LM.steelM();PROJ.forEach((pr,j)=>{const i=at(PF[
  for(const x of[-3,0,3]){st.bar(V(x,8.15,-.1),V(x,8.5,.95),.06,S2);st.box(.58,.14,.32,x,8.5,1.02,GR,0,.45);lh.box(.48,.03,.22,x,8.4,1.05,0xfff0d0,0,.45)}
  st.build(stM,g);lh.build(lampM,g,false);
  const mt=new T.MeshPhysicalMaterial({map:t,roughness:.4,metalness:0,clearcoat:.35,clearcoatRoughness:.3,envMapIntensity:.9,emissive:0xffffff,emissiveMap:t,emissiveIntensity:0,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-4});boards.push(mt);
- const pf=new T.PlaneGeometry(9,4.5),pb=pf.clone().rotateY(PI);pf.translate(0,5.6,0);pb.translate(0,5.6,-.4);g.add(new T.Mesh(mergeGeometries([pf,pb]),mt));
+ const pf=new T.PlaneGeometry(9,4.5),pb=pf.clone().rotateY(PI);pf.translate(0,5.6,0);pb.translate(0,5.6,-.4);g.add(new T.Mesh(pf,mt));
+ // dos : tôle galvanisée à raidisseurs horizontaux, coulures de rouille, plaque d'immatriculation du panneau (et non plus l'affiche en miroir)
+ if(!billboards.bk){const c=LM.cv(1024,512),n=LM.cv(1024,512),x=c.getContext('2d'),y=n.getContext('2d'),r=LM.rr;x.fillStyle='#8d9297';x.fillRect(0,0,1024,512);y.fillStyle='rgb(128,128,255)';y.fillRect(0,0,1024,512);
+  for(let i=0;i<2600;i++){const v=120+r()*60|0;x.fillStyle=`rgba(${v},${v+3},${v+6},.18)`;x.fillRect(r()*1024,r()*512,2+r()*14,1+r()*3)}
+  for(let k=1;k<6;k++){const yy=k*512/6|0;x.fillStyle='#6e7378';x.fillRect(0,yy-5,1024,10);x.fillStyle='#b4b9bd';x.fillRect(0,yy-5,1024,2);y.fillStyle='rgb(128,60,255)';y.fillRect(0,yy-6,1024,5);y.fillStyle='rgb(128,196,255)';y.fillRect(0,yy+1,1024,5)}
+  for(let k=0;k<9;k++){const xx=60+k*113;x.fillStyle='#5f6469';x.fillRect(xx-3,0,6,512);for(let j=0;j<18;j++){x.fillStyle='#c9cdd0';x.beginPath();x.arc(xx,14+j*28.6,2.4,0,7);x.fill()}}
+  for(let i=0;i<34;i++){const xx=r()*1024,yy=r()*512,l=30+r()*120,g2=x.createLinearGradient(0,yy,0,yy+l);g2.addColorStop(0,'rgba(120,70,30,.45)');g2.addColorStop(1,'rgba(120,70,30,0)');x.fillStyle=g2;x.fillRect(xx,yy,2+r()*4,l)}
+  billboards.bk=new T.MeshStandardMaterial({map:LM.tx(c,true),normalMap:LM.tx(n,false),roughness:.55,metalness:.65,envMapIntensity:1.1})}
+ g.add(new T.Mesh(pb,billboards.bk));
  BB.push({g,i,j,u:i/N,p0:g.position.clone(),q0:g.quaternion.clone(),qt:g.quaternion.clone()})})}
 const lampM=new T.MeshStandardMaterial({color:0x333,emissive:0xfff0d0,emissiveIntensity:0});emis.push([lampM,0,6]);
 
