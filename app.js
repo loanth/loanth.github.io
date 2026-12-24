@@ -2025,12 +2025,15 @@ function pedDraw(k){const x=PED.x;if(!x)return;x.fillStyle='#08090b';x.fillRect(
  if(ok)x.arc(128,190,26,.2*PI,.8*PI);else x.arc(128,222,26,1.2*PI,1.8*PI);x.stroke();x.shadowBlur=0;PED.tx.needsUpdate=true}
 // péage : auvent au-dessus de la route, cabines sur les bas-côtés, barrières qui se lèvent quand la moto approche (télépéage)
 const TOLL={u:.548,k:0,arms:[]};function tollBuild(){const i=at(TOLL.u),g=new T.Group();g.position.copy(SP[i]);g.rotation.y=Math.atan2(TG[i].x,TG[i].z);S.add(g);TOLL.s=TOLL.u*L;
- const cM=new T.MeshStandardMaterial({color:0xd9d6cf,roughness:.7}),dM=new T.MeshStandardMaterial({color:0x2a2c31,roughness:.5,metalness:.4}),gl=new T.MeshStandardMaterial({color:0x8fb4c8,roughness:.08,metalness:.1,transparent:true,opacity:.55,envMapIntensity:1.4});
+ const cM=LM.dirt(new T.MeshStandardMaterial({color:0xd9d6cf,roughness:.7}),QL>0),dM=new T.MeshStandardMaterial({color:0x2a2c31,roughness:.38,metalness:.7,envMapIntensity:1.2}),gl=new T.MeshStandardMaterial({color:0x6f8fa0,roughness:.04,metalness:.6,transparent:true,opacity:.7,envMapIntensity:2}),yM=new T.MeshStandardMaterial({color:0xf2c230,roughness:.5}),ltM=new T.MeshStandardMaterial({color:0xffffff,emissive:0xfff4dc,emissiveIntensity:2.2});
  const sT=tex(1024,96,(x,w,h)=>{x.fillStyle='#16151a';x.fillRect(0,0,w,h);x.fillStyle='#d8321f';x.fillRect(0,h-12,w,12);x.fillStyle='#f4f1ea';x.font="800 62px 'Saira Condensed',Saira,sans-serif";x.textAlign='center';x.textBaseline='middle';x.fillText('PÉAGE  ·  TÉLÉPÉAGE  ·  BONNE ROUTE',w/2,h/2-4)});
  const box=(w,h,d,m,x,y,z)=>{const o=new T.Mesh(new T.BoxGeometry(w,h,d),m);o.position.set(x,y,z);o.castShadow=o.receiveShadow=QL>0;g.add(o);return o};
- const CW=2*W+7;box(CW,.5,6,cM,0,6.1,0);const fr=box(CW,.9,.12,new T.MeshStandardMaterial({map:sT,roughness:.6}),0,5.55,-3.06);fr.rotation.y=PI;box(CW,.9,.12,new T.MeshStandardMaterial({map:sT,roughness:.6}),0,5.55,3.06);
+ const CW=2*W+7;box(CW,.5,6,cM,0,6.1,0);box(CW+.2,.12,6.2,dM,0,6.41,0);for(const x of[-W*.5,W*.5])for(const z of[-1.6,0,1.6])box(1.6,.05,.22,ltM,x,5.83,z);const fr=box(CW,.9,.12,new T.MeshStandardMaterial({map:sT,roughness:.6}),0,5.55,-3.06);fr.rotation.y=PI;box(CW,.9,.12,new T.MeshStandardMaterial({map:sT,roughness:.6}),0,5.55,3.06);
  for(const sx of[-1,1]){for(const z of[-2.4,2.4])box(.45,5.6,.45,cM,sx*(W+2.9),2.9,z);
-  box(1.7,2.5,2.6,cM,sx*(W+1.6),1.25,0);box(1.72,1.1,2.4,gl,sx*(W+1.6),1.75,0);box(1.9,.18,2.9,dM,sx*(W+1.6),2.6,0);
+  // cabine : socle béton, vitrage sur trois faces avec montants, toit débordant, îlot chasse-roue jaune et noir
+  const bx=sx*(W+1.6);box(1.9,.22,3.4,cM,bx,.11,0);for(let k=0;k<7;k++)box(.06,.2,.47,yM,sx*(W+.68),.12,-1.4+k*.47).material=k%2?dM:yM;
+  box(1.7,1.05,2.6,cM,bx,.75,0);box(1.62,1.25,2.52,gl,bx,1.9,0);for(const z of[-1.28,-.43,.43,1.28])for(const xx of[-.83,.83])box(.06,1.3,.06,dM,bx+xx,1.9,z);for(const xx of[-.83,.83])box(.06,.06,2.6,dM,bx+xx,2.55,0),box(.06,.06,2.6,dM,bx+xx,1.27,0);
+  box(2.1,.16,3.1,dM,bx,2.66,0);box(1.95,.06,2.95,cM,bx,2.77,0);box(.5,.35,.12,new T.MeshStandardMaterial({color:0x111214,emissive:0x2fd35a,emissiveIntensity:1.6}),sx*(W+.75),1.9,-.8);
   const lamp=box(.22,.22,.08,new T.MeshStandardMaterial({color:0x220404,emissive:0xff2a12,emissiveIntensity:2}),sx*(W+.65),1.4,-1.33);
   const pv=new T.Group();pv.position.set(sx*(W+.7),1.05,-1.2);g.add(pv);const L_=W-.4,arm=new T.Mesh(new T.BoxGeometry(L_,.09,.09),new T.MeshStandardMaterial({map:tex(256,8,(x,w,h)=>{for(let k=0;k<8;k++){x.fillStyle=k%2?'#f4f1ea':'#d8321f';x.fillRect(k*w/8,0,w/8,h)}}),roughness:.5}));arm.position.x=-sx*L_/2;pv.add(arm);box(.3,1,.3,dM,sx*(W+.7),.5,-1.2);
   TOLL.arms.push({pv,sx,lamp,a:0})}}
