@@ -825,7 +825,7 @@ rdFold(suit,'fold1','float y=vFp.y,f=smoothstep(.0,.07,y)*(1.-smoothstep(.17,.27
 for(const m of[sleeveL,sleeveR])rdFold(m,'fold2','float v=vMapUv.y,f=exp(-pow((v-.5)/.07,2.))+.5*exp(-pow((v-.92)/.04,2.));float fh=f*.0019*sin(v*120.+sin(vMapUv.x*18.85)*2.6+sin(vMapUv.x*6.283)*1.5);');
 const redL=Ph(0xc8161c,{bumpMap:rdGr(4,4),bumpScale:.8,roughness:.5,clearcoat:.22,clearcoatRoughness:.55});
 const leather=Ph(0x0c0c0e,{metalness:.04,bumpMap:rdGr(3,3),bumpScale:.9,roughness:.5,clearcoat:.2,clearcoatRoughness:.5,sheen:.3,sheenRoughness:.5,sheenColor:new T.Color(0x4a4e55)}),glove=Ph(0x131315,{bumpMap:rdGr(5,5),bumpScale:1.2,roughness:.58,clearcoat:.12,sheen:.45,sheenRoughness:.55,sheenColor:new T.Color(0x5a5f66)});
-const jeans=Ph(0xffffff,{map:jeanLegT,bumpMap:jeanLegB,bumpScale:2.4,roughness:.9,metalness:0,sheen:.5,sheenRoughness:.75,sheenColor:new T.Color(0x6f86b0)});
+const jeans=Ph(0xffffff,{map:jeanLegT,bumpMap:jeanLegB,bumpScale:2.4,roughness:.9,metalness:0,sheen:.3,sheenRoughness:.75,sheenColor:new T.Color(0x6f86b0)});
 const bootM=Ph(0x0e0e10,{bumpMap:rdGr(2,2),bumpScale:.8,roughness:.5,clearcoat:.25,clearcoatRoughness:.5});
 const bootSl=Ph(0x2a2b2f,{roughness:.45,metalness:.1,bumpMap:rdGr(4,4),bumpScale:.6,clearcoat:.3});
 const soleT=rdTexC(_cv(128,128,(x,w,h)=>{x.fillStyle='#808080';x.fillRect(0,0,w,h);x.fillStyle='#d8d8d8';for(let j=0;j<8;j++)for(let i=0;i<4;i++){x.fillRect(i*32+(j%2)*16+3,j*16+3,12,10)}x.fillStyle='#303030';x.fillRect(0,0,w,3)}),false);soleT.wrapS=soleT.wrapT=T.RepeatWrapping;soleT.repeat.set(3,2);
@@ -946,7 +946,8 @@ for(let i=0;i<2;i++){const sx=i?1:-1,g=RdSweep(RDN,RDM),ua=mesh(g,i?sleeveR:slee
   put(bkRB(.02,.012,.04,.005,graph),sx*.268,1.062,.36,.3)}
  for(let k=0;k<4;k++)put(mesh(new T.SphereGeometry(.0105,10,8),graph),sx*(.298+.0205*k),1.07,.412).scale.set(1,.7,1)}
 const _s=new T.Vector3(),_d=new T.Vector3(),_p=new T.Vector3(),_e=new T.Vector3(),_w=new T.Vector3(),_z=new T.Vector3(),_u=new T.Vector3(),_q=new T.Vector3();
-function arms(){ub.updateMatrix();for(let i=0;i<2;i++){const sx=i?1:-1,A=ARM[i],G=GRP[i];_s.copy(SHL[i]).applyMatrix4(ub.matrix);
+function arms(){armsP();bodyPose()}
+function armsP(){ub.updateMatrix();for(let i=0;i<2;i++){const sx=i?1:-1,A=ARM[i],G=GRP[i];_s.copy(SHL[i]).applyMatrix4(ub.matrix);
  const l1=.3,l2=.31;_d.subVectors(G,_s);let d=_d.length();d=Math.min(d,l1+l2-.004);_d.normalize();const a=(l1*l1-l2*l2+d*d)/(2*d),h=Math.sqrt(Math.max(0,l1*l1-a*a));
  _p.set(sx*.85,-.5,-.15);_p.addScaledVector(_d,-_p.dot(_d)).normalize();_e.copy(_s).addScaledVector(_d,a).addScaledVector(_p,h);
  const W=_w.copy(G).addScaledVector(_d,-.075);_u.subVectors(_s,_e).normalize();_z.copy(_s).addScaledVector(_u,.04);
@@ -955,6 +956,55 @@ function arms(){ub.updateMatrix();for(let i=0;i<2;i++){const sx=i?1:-1,A=ARM[i],
  // elbow armour cup on the outer/upper side of the bend, cuff on the wrist
  _q.subVectors(W,_s).normalize();_u.copy(A.ref).addScaledVector(_q,-A.ref.dot(_q)).normalize();A.el.position.copy(_e).addScaledVector(_u,.05);A.el.quaternion.setFromUnitVectors(UP,_u);
  _q.subVectors(G,_e).normalize();A.cf.position.copy(G).addScaledVector(_q,-.088);A.cf.quaternion.setFromUnitVectors(UP,_q)}}
+// realistic rider body: CC0 MakeHuman base mesh (male, athletic), skinned on a 20-bone rig; jacket/sleeves/jeans keep their textures (UVs baked per region)
+const BODY={on:0};
+fetch('assets/rider-body.json').then(r=>r.json()).then(d=>{
+ const bones=d.bones.map(([n,p,h])=>{const b=new T.Bone();b.name=n;b.userData.h=V(...h);return b});
+ d.bones.forEach(([n,p],i)=>{const b=bones[i];if(p<0)b.position.copy(b.userData.h);else{b.position.subVectors(b.userData.h,bones[p].userData.h);bones[p].add(b)}});
+ const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(d.pos,3));g.setAttribute('uv',new T.Float32BufferAttribute(d.uv,2));
+ g.setAttribute('skinIndex',new T.Uint16BufferAttribute(d.si,4));g.setAttribute('skinWeight',new T.Float32BufferAttribute(d.sw,4));
+ const ix=[];d.g.forEach((a,k)=>{g.addGroup(ix.length,a.length,k);ix.push(...a)});g.setIndex(ix);g.computeVertexNormals();
+ const sm=new T.SkinnedMesh(g,[suit,sleeveL,sleeveR,jeans]);sm.castShadow=sm.receiveShadow=true;sm.frustumCulled=false;
+ const rg=new T.Group();rg.position.set(0,.93-d.bones[d.bones.findIndex(b=>b[0]=='ul.L')][2][1],-.276);lean.add(rg);rg.add(bones[0]);rg.add(sm);rg.updateMatrixWorld(true);sm.bind(new T.Skeleton(bones));
+ const B={};bones.forEach(b=>B[b.name]=b);
+ // hide the old procedural torso/sleeves/legs (keep helmet, gloves, boots)
+ ub.children.forEach(c=>{if(c!==hg)c.visible=false});lean.children.forEach(c=>{if(c.material===jeans)c.visible=false});ARM.forEach(A=>{A.ua.visible=false;A.el.visible=false});
+ hg.scale.setScalar(.87);Object.assign(BODY,{on:1,B,rg,hg0:hg.position.clone(),hd0:null});bodyPose()}).catch(()=>{});
+const _bq=new T.Quaternion(),_bq2=new T.Quaternion(),_bm=new T.Matrix4(),_bv=new T.Vector3(),_bv2=new T.Vector3(),_bx=new T.Vector3(),_by=new T.Vector3(),_bz=new T.Vector3(),_be=new T.Euler();
+// world rotation that maps the rest frame (dir,pole) of a bone onto (dir',pole'); rest bones carry no rotation
+function bFrame(d,p,out){_bz.copy(d).normalize();_bx.copy(p).addScaledVector(_bz,-p.dot(_bz)).normalize();_by.crossVectors(_bz,_bx);return out.makeBasis(_bx,_by,_bz)}
+const _bmA=new T.Matrix4(),_bmB=new T.Matrix4();
+function bAim(b,d0,p0,d1,p1){bFrame(d1,p1,_bmA);bFrame(d0,p0,_bmB);_bmA.multiply(_bmB.transpose());_bq.setFromRotationMatrix(_bmA);
+ b.parent.getWorldQuaternion(_bq2);const rq=BODY.rg.getWorldQuaternion(new T.Quaternion());_bq2.premultiply(rq.invert());b.quaternion.copy(_bq2.invert().multiply(_bq))}
+function bRest(n){return BODY.B[n].userData.h}
+function bWorld(n,out){BODY.B[n].getWorldPosition(out);return BODY.rg.worldToLocal(out)}
+function ik2(a,b,c,T_,pole,l1,l2){// returns elbow position for a 2-bone chain from a towards T_
+ const dd=_bv.subVectors(T_,a);let L=dd.length();L=Math.min(L,l1+l2-.002);dd.normalize();const x=(l1*l1-l2*l2+L*L)/(2*L),h=Math.sqrt(Math.max(0,l1*l1-x*x));
+ const pp=pole.clone().addScaledVector(dd,-pole.dot(dd)).normalize();return a.clone().addScaledVector(dd,x).addScaledVector(pp,h)}
+function bodyPose(){if(!BODY.on)return;const{B,rg}=BODY;ub.updateMatrix();
+ const qU=_bq.setFromEuler(ub.rotation),I=new T.Quaternion();
+ // torso: pelvis rolls a little, spine takes the tuck/lean progressively
+ B.hip.quaternion.copy(I).slerp(qU,.25).multiply(_bq2.setFromAxisAngle(_bx.set(1,0,0),.17));B.sp1.quaternion.copy(I).slerp(qU,.3);B.sp2.quaternion.copy(I).slerp(qU,.3);B.sp3.quaternion.copy(I).slerp(qU,.25);
+ B.neck.quaternion.copy(I).slerp(qU,-.35);
+ rg.updateMatrixWorld(true);
+ // legs: fixed knee against the tank and ball of the foot on the peg (lean frame -> rig frame)
+ for(const s of['L','R']){const sx=s=='L'?1:-1,u=B['ul.'+s],l=B['ll.'+s];
+  const K=rg.worldToLocal(lean.localToWorld(V(sx*.2,.76,.13))),A=rg.worldToLocal(lean.localToWorld(V(sx*.18,.5,-.17)));
+  const h=bWorld('ul.'+s,new T.Vector3()),l1=bRest('ll.'+s).distanceTo(bRest('ul.'+s)),l2=bRest('ft.'+s).distanceTo(bRest('ll.'+s));
+  const k=ik2(h,null,null,A,_bv2.copy(K).sub(h),l1,l2);
+  bAim(u,_bv.subVectors(bRest('ll.'+s),bRest('ul.'+s)).clone(),V(0,0,1),k.clone().sub(h),V(0,.3,1));u.updateMatrixWorld(true);
+  bAim(l,_bv.subVectors(bRest('ft.'+s),bRest('ll.'+s)).clone(),V(0,0,-1),A.clone().sub(k),V(0,-.2,-1));l.updateMatrixWorld(true)}
+ // arms: two-bone IK from the shoulder to the wrist behind each grip
+ for(let i=0;i<2;i++){const s=i?'L':'R',sx=i?1:-1,u=B['ua.'+s],l=B['la.'+s];
+  const G=rg.worldToLocal(lean.localToWorld(GRP[i].clone())),sh=bWorld('ua.'+s,new T.Vector3());
+  const dd=G.clone().sub(sh).normalize(),W=G.clone().addScaledVector(dd,-.075);
+  const l1=bRest('la.'+s).distanceTo(bRest('ua.'+s)),l2=bRest('hd.'+s).distanceTo(bRest('la.'+s));
+  const e=ik2(sh,null,null,W,V(sx*.85,-.5,-.15),l1,l2);
+  bAim(u,_bv.subVectors(bRest('la.'+s),bRest('ua.'+s)).clone(),V(0,0,-1),e.clone().sub(sh),V(sx*.6,.5,-.3));u.updateMatrixWorld(true);
+  bAim(l,_bv.subVectors(bRest('hd.'+s),bRest('la.'+s)).clone(),V(0,1,0),W.clone().sub(e),V(0,1,0));l.updateMatrixWorld(true)}
+ // helmet follows the neck of the body
+ const hp=bWorld('head',new T.Vector3());if(!BODY.hd0){BODY.hd0=1;BODY.hoff=null}
+ hp.add(_bv.set(0,.072,.025).applyQuaternion(B.neck.getWorldQuaternion(_bq2)));rg.localToWorld(hp);ub.worldToLocal(hp);hg.position.copy(hp)}
 const head=new T.SpotLight(0xf2f6ff,0,90,.5,.55,1);head.position.set(0,.9,.75);lean.add(head);head.target.position.set(0,-.4,16);lean.add(head.target);
 const tail=new T.PointLight(0xff2a10,0,6,2);tail.position.set(0,.96,-1.0);lean.add(tail);
 // bake static parts: merge meshes sharing a material inside each moving group (big draw-call saving)
