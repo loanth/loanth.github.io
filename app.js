@@ -832,7 +832,7 @@ const soleT=rdTexC(_cv(128,128,(x,w,h)=>{x.fillStyle='#808080';x.fillRect(0,0,w,
 const soleM=Ph(0x0b0b0c,{metalness:0,roughness:.9,bumpMap:soleT,bumpScale:2.4});
 const gloveF=(()=>{const t=rdTexC(_cv(64,128,(x,w,h)=>{x.fillStyle='#16161a';x.fillRect(0,0,w,h);x.strokeStyle='#050506';x.lineWidth=4;for(const v of[.33,.66]){x.beginPath();x.moveTo(0,v*h);x.lineTo(w,v*h);x.stroke()}x.strokeStyle='#5a5b62';x.lineWidth=1;x.setLineDash([3,2]);for(const v of[.33,.66]){for(const o of[-5,5]){x.beginPath();x.moveTo(0,v*h+o);x.lineTo(w,v*h+o);x.stroke()}}x.setLineDash([]);x.fillStyle='rgba(0,0,0,.35)';for(let i=0;i<60;i++)x.fillRect(rr_()*w,rr_()*h,1.5,1.5)}));return Ph(0xffffff,{map:t,bumpMap:rdGr(5,5),bumpScale:1.2,roughness:.55,clearcoat:.12})})();
 const helmCr=Ph(0x101013,{metalness:.2,roughness:.32,clearcoat:.7,clearcoatRoughness:.25});
-const helmet=Ph(0x0c0c0e,{metalness:.1,roughness:.7,clearcoat:.12,clearcoatRoughness:.7});
+const helmet=Ph(0x16171a,{metalness:.05,roughness:.5,clearcoat:.4,clearcoatRoughness:.42,sheen:.5,sheenRoughness:.45,sheenColor:new T.Color(0x6a6e78)});
 const J=(x,y,z)=>V(x,y,z);
 // ---- torso: sculpted body, UV wraps around (front u=.75, back u=.25)
 const RT_K=[[-.10,.22,.158],[-.05,.212,.152],[.05,.2,.137],[.15,.21,.134],[.28,.243,.152],[.40,.262,.158],[.49,.24,.142],[.55,.15,.104],[.585,.082,.072],[.60,.073,.067]];
@@ -900,7 +900,7 @@ const rdPatch=(A,th0,th1,off,NA=40,NV=10,a0=0)=>{const pos=[],idx=[];for(let i=0
  const vA=1.3,vT=a=>1.08-.09*Math.pow(a/vA,2),vB=a=>1.88-.3*Math.pow(Math.abs(a)/vA,1.5);
  // eye port rim (matte), smoked visor following the shell, bottom edge gasket, visor pivot
  mesh(rdPatch(vA+.07,a=>vT(a)-.06,a=>vB(a)+.04,.0016),graph,hg);
- const vs=mesh(rdPatch(vA,vT,vB,.0045),visor,hg);vs.material=visor.clone();vs.material.side=T.DoubleSide;vs.material.envMapIntensity=.7;vs.material.color.setHex(0x020203);vs.material.roughness=.12;
+ const vs=mesh(rdPatch(vA,vT,vB,.0045),visor,hg);vs.material=visor.clone();vs.material.side=T.DoubleSide;vs.material.envMapIntensity=1.7;vs.material.color.setHex(0x06080c);vs.material.roughness=.04;vs.material.metalness=.65;vs.material.iridescence=.6;vs.material.iridescenceIOR=1.5;vs.material.iridescenceThicknessRange=[250,420];
  mesh(rdPatch(vA,a=>vB(a)-.03,vB,.0062,40,2),graph,hg);
  mesh(rdPatch(vA,a=>vT(a),a=>vT(a)+.035,.0058,40,2),graph,hg);
  // brow ridge: a proud band over the eye port, sharp stepped edge
@@ -908,13 +908,9 @@ const rdPatch=(A,th0,th1,off,NA=40,NV=10,a0=0)=>{const pos=[],idx=[];for(let i=0
  // angular cheek plates + chin bar crease + chin vent
  const cv=put(bkRB(.07,.032,.024,.008,graph,hg),0,-.122,.208,-.5);for(let i=0;i<4;i++)put(bkRB(.058,.003,.012,.001,helmet,hg),0,-.112-i*.0068,.222-i*.003,-.5);
  // rear wing: broad swept spoiler, glossy smoke, on a short central pylon
- {const wm=vs.material,hgW=new T.Group();hgW.scale.set(.92,.62,.78);hgW.position.set(0,.012,0);hg.add(hgW);
-  // broad thin wing swept up and back, on a flat base plate, with small end fins (smoke black)
-  bkLoft([LS(-.13,.04,.06,.1,0,2.4),LS(-.18,.05,.065,.112,0,2.5),LS(-.235,.062,.074,.12,0,2.6),LS(-.285,.074,.084,.114,0,2.8),LS(-.31,.082,.09,.085,0,3)],wm,hgW,{sub:3,N:26});
-  bkLoft([LS(-.12,-.02,.07,.05,0,2.2),LS(-.19,.02,.076,.04,0,2.2),LS(-.25,.07,.09,.018,0,2.2)],wm,hgW,{sub:3,N:14});
-  for(const sx of[-1,1]){const fn=put(bkRB(.008,.03,.1,.003,wm,hgW),sx*.121,.074,-.23);fn.rotation.x=-.1;
-   }
-  
+ {const wm=helmCr;
+  // discreet rear spoiler: a raised glossy duck-tail band across the back of the crown
+  mesh(rdPatch(.55,a=>2.02+.12*Math.pow(Math.abs(a)/.55,2),a=>2.2+.05*Math.pow(Math.abs(a)/.55,2),.012,30,4,PI),wm,hg);mesh(rdPatch(.55,a=>2.2+.05*Math.pow(Math.abs(a)/.55,2),a=>2.24,.006,30,2,PI),graph,hg);
   // sharp crease plates on the sides of the shell (proud by 6 mm) leading back to the wing
   for(const sx of[-1,1]){mesh(rdPatch(.62,a=>1.05+.18*Math.abs(a)/.62,a=>1.8-.14*Math.abs(a)/.62,.006,30,8,sx*1.9),helmCr,hg);
    mesh(rdPatch(.4,a=>1.5,a=>1.56,.008,20,2,sx*2.25),graph,hg)}}
@@ -969,7 +965,7 @@ fetch('assets/rider-body.json').then(r=>r.json()).then(d=>{
  const B={};bones.forEach(b=>B[b.name]=b);
  // hide the old procedural torso/sleeves/legs (keep helmet, gloves, boots)
  ub.children.forEach(c=>{if(c!==hg)c.visible=false});lean.children.forEach(c=>{if(c.material===jeans)c.visible=false});ARM.forEach(A=>{A.ua.visible=false;A.el.visible=false});
- hg.scale.setScalar(.87);Object.assign(BODY,{on:1,B,rg,hg0:hg.position.clone(),hd0:null});bodyPose()}).catch(()=>{});
+ hg.scale.setScalar(.82);Object.assign(BODY,{on:1,B,rg,hg0:hg.position.clone(),hd0:null});bodyPose()}).catch(()=>{});
 const _bq=new T.Quaternion(),_bq2=new T.Quaternion(),_bm=new T.Matrix4(),_bv=new T.Vector3(),_bv2=new T.Vector3(),_bx=new T.Vector3(),_by=new T.Vector3(),_bz=new T.Vector3(),_be=new T.Euler();
 // world rotation that maps the rest frame (dir,pole) of a bone onto (dir',pole'); rest bones carry no rotation
 function bFrame(d,p,out){_bz.copy(d).normalize();_bx.copy(p).addScaledVector(_bz,-p.dot(_bz)).normalize();_by.crossVectors(_bz,_bx);return out.makeBasis(_bx,_by,_bz)}
@@ -1004,7 +1000,7 @@ function bodyPose(){if(!BODY.on)return;const{B,rg}=BODY;ub.updateMatrix();
   bAim(l,_bv.subVectors(bRest('hd.'+s),bRest('la.'+s)).clone(),V(0,1,0),W.clone().sub(e),V(0,1,0));l.updateMatrixWorld(true)}
  // helmet follows the neck of the body
  const hp=bWorld('head',new T.Vector3());if(!BODY.hd0){BODY.hd0=1;BODY.hoff=null}
- hp.add(_bv.set(0,.072,.025).applyQuaternion(B.neck.getWorldQuaternion(_bq2)));rg.localToWorld(hp);ub.worldToLocal(hp);hg.position.copy(hp)}
+ hp.add(_bv.set(0,.046,.03).applyQuaternion(B.neck.getWorldQuaternion(_bq2)));rg.localToWorld(hp);ub.worldToLocal(hp);hg.position.copy(hp)}
 const head=new T.SpotLight(0xf2f6ff,0,90,.5,.55,1);head.position.set(0,.9,.75);lean.add(head);head.target.position.set(0,-.4,16);lean.add(head.target);
 const tail=new T.PointLight(0xff2a10,0,6,2);tail.position.set(0,.96,-1.0);lean.add(tail);
 // bake static parts: merge meshes sharing a material inside each moving group (big draw-call saving)
