@@ -1242,13 +1242,18 @@ const LM={};
 LM.cv=(w,h)=>{const c=document.createElement('canvas');c.width=w;c.height=h;return c};
 LM.tx=(c,srgb,rep)=>{const t=new T.CanvasTexture(c);if(srgb)t.colorSpace=T.SRGBColorSpace;t.anisotropy=ANI;if(rep){t.wrapS=t.wrapT=T.RepeatWrapping}return t};
 // dirt/AO gradient at the base + low-frequency colour/roughness noise, object-space (works on merged vertex-coloured parts)
-LM.dirt=m=>{m.onBeforeCompile=sh=>{sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 vLP;').replace('#include <begin_vertex>','#include <begin_vertex>\nvLP=position;');
+LM.cwT={value:null};{const t=new T.DataTexture(new Uint8Array([128,128,128,255]),1,1);t.needsUpdate=true;LM.cwT.value=t;if(QL>0)new T.TextureLoader().load('assets/ph/concrete_wall_008_pk.webp',tx=>{tx.wrapS=tx.wrapT=T.RepeatWrapping;tx.anisotropy=ANI;tx.colorSpace=T.NoColorSpace;LM.cwT.value=tx})}
+LM.dirt=(m,cw)=>{m.onBeforeCompile=sh=>{if(cw)sh.uniforms.cwT=LM.cwT;sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 vLP;'+(cw?'varying vec3 vLN,vAx,vAy,vAz;':'')).replace('#include <begin_vertex>','#include <begin_vertex>\nvLP=position;'+(cw?'vLN=normal;vAx=normalize(normalMatrix*vec3(1.,0.,0.));vAy=normalize(normalMatrix*vec3(0.,1.,0.));vAz=normalize(normalMatrix*vec3(0.,0.,1.));':''));
  sh.fragmentShader=sh.fragmentShader.replace('#include <common>',`#include <common>
 varying vec3 vLP;float lh(vec3 p){return fract(sin(dot(p,vec3(127.1,311.7,74.7)))*43758.5453);}
-float ln3(vec3 p){vec3 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(mix(lh(i),lh(i+vec3(1,0,0)),f.x),mix(lh(i+vec3(0,1,0)),lh(i+vec3(1,1,0)),f.x),f.y),mix(mix(lh(i+vec3(0,0,1)),lh(i+vec3(1,0,1)),f.x),mix(lh(i+vec3(0,1,1)),lh(i+vec3(1,1,1)),f.x),f.y),f.z);}`)
- .replace('#include <color_fragment>','#include <color_fragment>\nfloat dn=ln3(vLP*2.3)*.55+ln3(vLP*9.)*.3+ln3(vLP*31.)*.15;float dg=smoothstep(.0,1.5,vLP.y);diffuseColor.rgb*=(.82+.36*dn)*mix(.55,1.,dg);')
- .replace('#include <roughnessmap_fragment>','#include <roughnessmap_fragment>\nroughnessFactor=clamp(roughnessFactor+.22*(1.-dg)+.2*(dn-.5),.06,1.);')};m.customProgramCacheKey=()=>'lmdirt';return m};
-LM.archM=()=>LM.dirt(new T.MeshStandardMaterial({vertexColors:true,roughness:.8,metalness:.04,envMapIntensity:.9}));
+float ln3(vec3 p){vec3 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(mix(lh(i),lh(i+vec3(1,0,0)),f.x),mix(lh(i+vec3(0,1,0)),lh(i+vec3(1,1,0)),f.x),f.y),mix(mix(lh(i+vec3(0,0,1)),lh(i+vec3(1,0,1)),f.x),mix(lh(i+vec3(0,1,1)),lh(i+vec3(1,1,1)),f.x),f.y),f.z);}`+(cw?`
+uniform sampler2D cwT;varying vec3 vLN,vAx,vAy,vAz;vec3 cwW;vec4 cwS(){vec3 n=normalize(vLN),w=pow(abs(n),vec3(4.));w/=w.x+w.y+w.z;cwW=w;vec2 sc=vec2(1./5.);
+ vec4 a=texture2D(cwT,vLP.zy*sc),b=texture2D(cwT,vLP.xz*sc),c=texture2D(cwT,vLP.xy*sc);vec2 na=a.xy*2.-1.,nb=b.xy*2.-1.,nc=c.xy*2.-1.;
+ vec3 o=normalize(vec3(n.x,na.y,na.x*sign(n.x))*w.x+vec3(nb.x,n.y,nb.y*sign(n.y))*w.y+vec3(nc.x*sign(n.z),nc.y,n.z)*w.z);
+ return vec4(normalize(vAx*o.x+vAy*o.y+vAz*o.z),a.z*w.x+b.z*w.y+c.z*w.z);}vec4 cwV;`:''))
+ .replace('#include <color_fragment>','#include <color_fragment>\nfloat dn=ln3(vLP*2.3)*.55+ln3(vLP*9.)*.3+ln3(vLP*31.)*.15;float dg=smoothstep(.0,1.5,vLP.y);diffuseColor.rgb*=(.82+.36*dn)*mix(.55,1.,dg);'+(cw?'cwV=cwS();diffuseColor.rgb*=(.3+1.4*cwV.w)*.6;':''))
+ .replace('#include <roughnessmap_fragment>','#include <roughnessmap_fragment>\nroughnessFactor=clamp(roughnessFactor+.22*(1.-dg)+.2*(dn-.5)'+(cw?'+.25*(.5-cwV.w)':'')+',.06,1.);');if(cw)sh.fragmentShader=sh.fragmentShader.replace('#include <normal_fragment_maps>','#include <normal_fragment_maps>\nnormal=normalize(mix(normal,cwV.xyz*(gl_FrontFacing?1.:-1.),.85));')};m.customProgramCacheKey=()=>cw?'lmdirtcw':'lmdirt';return m};
+LM.archM=()=>LM.dirt(new T.MeshStandardMaterial({vertexColors:true,roughness:.8,metalness:.04,envMapIntensity:.9}),QL>0);
 LM.steelM=()=>LM.dirt(new T.MeshStandardMaterial({vertexColors:true,roughness:.45,metalness:.75,envMapIntensity:1.1}));
 LM.glassM=()=>new T.MeshStandardMaterial({color:0x5d768c,metalness:.92,roughness:.07,envMapIntensity:1.5});
 // roof coverings: terracotta tiles / standing-seam zinc (2 m x 2 m repeat)
@@ -1423,7 +1428,7 @@ function campus(){const rr=LM.rr,archM=LM.archM(),glassM=LM.glassM(),roofT=LM.ro
    hedge(-w/2+3,zf+3,5,.8);tree(-w/2-4,2,1.2);tree(w/2+4,-4,1.3);tree(w/2+4,5,1);lamp(-6,zf+5.8);lamp(7,zf+5.8);
    wins=fc.wins;b.sgW=12;b.sgH=1.4;b.sgY=h+.8;b.sgZ=.4;b.sgX=-2}
   // ---- facade plane (PBR: ORM packed), build merged meshes
-  const fM=new T.MeshStandardMaterial({map:fc.map,roughnessMap:fc.orm,metalnessMap:fc.orm,bumpMap:fc.orm,bumpScale:1.6,roughness:1,metalness:1,emissive:0xffffff,emissiveMap:fc.em,emissiveIntensity:0,envMapIntensity:1.25});mats.push(fM);
+  const fM=new T.MeshStandardMaterial({map:fc.map,roughnessMap:fc.orm,metalnessMap:fc.orm,bumpMap:fc.orm,bumpScale:1.6,roughness:1,metalness:1,emissive:0xffffff,emissiveMap:fc.em,emissiveIntensity:0,envMapIntensity:1.25});mats.push(fM);if(QL>0){fM.onBeforeCompile=sh=>{sh.uniforms.cwT=LM.cwT;sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nuniform sampler2D cwT;').replace('#include <map_fragment>','#include <map_fragment>\n{vec4 cq=texture2D(cwT,vMapUv*vec2('+(w/5).toFixed(3)+','+(h/5).toFixed(3)+'));float lw=dot(diffuseColor.rgb,vec3(.33));diffuseColor.rgb*=mix(1.,(.45+1.1*cq.z)*.82,smoothstep(.45,.75,lw));}');};fM.customProgramCacheKey=()=>'facCw'}
   const fp=new T.Mesh(new T.PlaneGeometry(w,h),fM);fp.position.set(0,h/2,zf+.012);fp.receiveShadow=true;g.add(fp);
   m.build(archM,g);if(LV.length){const lm=new T.Mesh(mergeGeometries(LV),LEAF.m);lm.customDepthMaterial=LEAF.d;lm.castShadow=lm.receiveShadow=true;g.add(lm)}rf.build(roofM,g);gl.build(glassM,g,false);
   // ---- name sign: backing box + letters printed with bump relief + night glow
