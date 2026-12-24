@@ -2006,6 +2006,19 @@ const PED={u:.165};function pedBuild(){const i=at(PED.u),g=new T.Group(),p=SP[i]
 function pedDraw(k){const x=PED.x;if(!x)return;x.fillStyle='#08090b';x.fillRect(0,0,256,256);if(k<=0){PED.tx.needsUpdate=true;return}const ok=k<=130,col=ok?'#3dff6a':'#ff3a2a';x.shadowColor=col;x.shadowBlur=14;x.fillStyle=col;x.strokeStyle=col;
  x.font='800 104px "Saira Condensed",monospace';x.textAlign='center';x.textBaseline='middle';x.fillText(String(k),128,82);x.lineWidth=10;x.lineCap='round';x.beginPath();x.arc(128,190,46,0,PI*2);x.stroke();x.beginPath();x.arc(110,178,6,0,PI*2);x.arc(146,178,6,0,PI*2);x.fill();x.beginPath();
  if(ok)x.arc(128,190,26,.2*PI,.8*PI);else x.arc(128,222,26,1.2*PI,1.8*PI);x.stroke();x.shadowBlur=0;PED.tx.needsUpdate=true}
+// péage : auvent au-dessus de la route, cabines sur les bas-côtés, barrières qui se lèvent quand la moto approche (télépéage)
+const TOLL={u:.548,k:0,arms:[]};function tollBuild(){const i=at(TOLL.u),g=new T.Group();g.position.copy(SP[i]);g.rotation.y=Math.atan2(TG[i].x,TG[i].z);S.add(g);TOLL.s=TOLL.u*L;
+ const cM=new T.MeshStandardMaterial({color:0xd9d6cf,roughness:.7}),dM=new T.MeshStandardMaterial({color:0x2a2c31,roughness:.5,metalness:.4}),gl=new T.MeshStandardMaterial({color:0x8fb4c8,roughness:.08,metalness:.1,transparent:true,opacity:.55,envMapIntensity:1.4});
+ const sT=tex(1024,96,(x,w,h)=>{x.fillStyle='#16151a';x.fillRect(0,0,w,h);x.fillStyle='#d8321f';x.fillRect(0,h-12,w,12);x.fillStyle='#f4f1ea';x.font="800 62px 'Saira Condensed',Saira,sans-serif";x.textAlign='center';x.textBaseline='middle';x.fillText('PÉAGE  ·  TÉLÉPÉAGE  ·  BONNE ROUTE',w/2,h/2-4)});
+ const box=(w,h,d,m,x,y,z)=>{const o=new T.Mesh(new T.BoxGeometry(w,h,d),m);o.position.set(x,y,z);o.castShadow=o.receiveShadow=QL>0;g.add(o);return o};
+ const CW=2*W+7;box(CW,.5,6,cM,0,6.1,0);const fr=box(CW,.9,.12,new T.MeshStandardMaterial({map:sT,roughness:.6}),0,5.55,-3.06);fr.rotation.y=PI;box(CW,.9,.12,new T.MeshStandardMaterial({map:sT,roughness:.6}),0,5.55,3.06);
+ for(const sx of[-1,1]){for(const z of[-2.4,2.4])box(.45,5.6,.45,cM,sx*(W+2.9),2.9,z);
+  box(1.7,2.5,2.6,cM,sx*(W+1.6),1.25,0);box(1.72,1.1,2.4,gl,sx*(W+1.6),1.75,0);box(1.9,.18,2.9,dM,sx*(W+1.6),2.6,0);
+  const lamp=box(.22,.22,.08,new T.MeshStandardMaterial({color:0x220404,emissive:0xff2a12,emissiveIntensity:2}),sx*(W+.65),1.4,-1.33);
+  const pv=new T.Group();pv.position.set(sx*(W+.7),1.05,-1.2);g.add(pv);const L_=W-.4,arm=new T.Mesh(new T.BoxGeometry(L_,.09,.09),new T.MeshStandardMaterial({map:tex(256,8,(x,w,h)=>{for(let k=0;k<8;k++){x.fillStyle=k%2?'#f4f1ea':'#d8321f';x.fillRect(k*w/8,0,w/8,h)}}),roughness:.5}));arm.position.x=-sx*L_/2;pv.add(arm);box(.3,1,.3,dM,sx*(W+.7),.5,-1.2);
+  TOLL.arms.push({pv,sx,lamp,a:0})}}
+function tollUpd(dt){if(!TOLL.s)return;const d=TOLL.s-s,want=started&&d<45&&d>-12?1:0;if(want&&!TOLL.k){TOLL.k=1;beep(1560,.08);setTimeout(()=>beep(1980,.1),110)}else if(!want)TOLL.k=0;
+ for(const A of TOLL.arms){A.a+=(want-A.a)*Math.min(1,dt*(want?3.2:1.4));A.pv.rotation.z=-A.sx*A.a*1.45;const gn=A.a>.6;A.lamp.material.emissive.setHex(gn?0x22ff55:0xff2a12)}}
 let pedT=0;function pedUpd(dt,kmh){if(!PED.x)return;const d=PED.s-s;let k=d<160&&d>-8&&started?kmh:0;pedT-=dt;if(k!==PED.k&&(pedT<=0||!k)){pedT=.15;PED.k=k;pedDraw(k)}}
 function radBuild(){const gry=new T.MeshStandardMaterial({color:0x8d9399,metalness:.6,roughness:.45}),dk=new T.MeshStandardMaterial({color:0x15171a,roughness:.4}),yl=new T.MeshStandardMaterial({color:0xf2c200,roughness:.6});
  RAD.forEach(r=>{r.i=at(r.u);r.s=r.u*L;const g=new T.Group(),p=SP[r.i].clone().addScaledVector(SD[r.i],W+2.2);g.position.copy(p);g.position.y=SP[r.i].y-.2;S.add(g);r.g=g;g.lookAt(v2.copy(g.position).addScaledVector(TG[r.i],-1).addScaledVector(SD[r.i],-.35));
@@ -2041,7 +2054,7 @@ function runUpd(ps,kmh){if(!started||cine>=0)return;const n=performance.now();if
   if((s-RUN.s0)/Math.max(sec,.1)*3.6>290||RUN.s0>S0+200)RUN.jump=true;const rec=!RUN.jump&&sec>20&&(!best||sec<best);ach('end');if(rec&&best)ach('rec');if(rec)try{localStorage.setItem('lt-best',sec.toFixed(1));GH.rec.push(+s.toFixed(1));localStorage.setItem('lt-ghost',JSON.stringify(GH.rec));GH.best=GH.rec.slice()}catch(e){}
   const fl=radN-RUN.f0;setTimeout(()=>{RUN.pc={tm:RUN.jump?'':tm,v:RUN.vmax,fl}},4200);setTimeout(()=>toast('<b>Balade terminée</b>'+(RUN.jump?'':' en '+tm)+' · max '+RUN.vmax+' km/h · '+(fl?fl+' flash'+(fl>1?'s':''):'aucun flash')+' · '+eggGot.length+'/'+EGGS.length+' pièces'+(rec&&best?' · <b>nouveau record !</b>':!RUN.jump&&best&&!rec?' · record : '+Math.floor(best/60)+' min '+String(Math.round(best%60)).padStart(2,'0')+' s':''),7),2200)}
  else if(RUN.done&&s<S1-400){RUN.done=false;RUN.t0=0}}
-function radUpd(dt,ps,kmh){pedUpd(dt,kmh);runUpd(ps,kmh);for(const r of RAD){r.k=Math.max(0,r.k-dt*4);r.fm.emissiveIntensity=r.k*14;
+function radUpd(dt,ps,kmh){pedUpd(dt,kmh);tollUpd(dt);runUpd(ps,kmh);for(const r of RAD){r.k=Math.max(0,r.k-dt*4);r.fm.emissiveIntensity=r.k*14;
   if(started&&cine<0&&ps<r.s-RDD&&s>=r.s-RDD&&kmh>(window.__radK||250)){r.k=1;radN++;radQ={r,kmh,n:RAD.indexOf(r)+1};ach('flash');if(radN-(RUN.f0||0)>=3)ach('flash3');flashW.classList.remove('on');void flashW.offsetWidth;flashW.classList.add('on');shut();
    toast('<b>Flashé à '+kmh+' km/h !</b> '+(radN<2?'Rassure-toi, pas de retrait de points sur ce portfolio.':radN<3?'Encore ? Le radar commence à te connaître.':'Record personnel. Tes photos sont jolies.'),4)}}}
 /* ---------- décor : construction ---------- */
@@ -2968,7 +2981,7 @@ async function boot(){
  {const done=new Set();bike.traverse(o=>{if(!o.isMesh)return;for(const m of[].concat(o.material)){if(!m||!m.isMeshStandardMaterial||done.has(m))continue;done.add(m);const ob=m._obc,ck=m.customProgramCacheKey;
   m.onBeforeCompile=function(sh,r){if(ob)ob.call(this,sh,r);sh.fragmentShader=sh.fragmentShader.replace('#include <lights_fragment_end>','#include <lights_fragment_end>\n#ifdef FOG_EXP2\n{vec3 vv=normalize(vViewPosition);float fr=pow(1.-clamp(dot(normal,vv),0.,1.),3.);vec3 sd=normalize((viewMatrix*vec4(fogSunD,0.)).xyz);float bk=max(dot(sd,-vv),0.);reflectedLight.indirectSpecular+=fogSunC*fr*(.3+1.4*bk);}\n#endif')};
   m.customProgramCacheKey=function(){return (ck?ck.call(this):'')+'|rim'};m.needsUpdate=true}})}
- build();gates();startGate();billboards();tunnel();campus();balloons();pitlane();finale();eggBuild();radBuild();pedBuild();deco();prog(100);const wP=warmA();
+ build();gates();startGate();billboards();tunnel();campus();balloons();pitlane();finale();eggBuild();radBuild();pedBuild();tollBuild();deco();prog(100);const wP=warmA();
  import('./interact.js').then(m=>m.default({T,S,R,cam,PI,V,UP,W,SP,SD,TG,N,L,at,tex,emis,graph,BAL,PIT,PICK,ACT,ONF,FACE2D,PROJ,PF,enterPR,goF,toast,RM,MOB:MOBUI,$,state:()=>({s,u:s/L,started,view:VIEW,pr:PRD.on,bike:bike.position,lane})})).then(()=>warm()).catch(e=>console.warn('interact',e));
  day(0);updEnv(0,true);cam.position.copy(SP[0]).add(V(-3,1.2,-5));camLook.copy(SP[0]);
  scrollTo(0,0);requestAnimationFrame(frame);
