@@ -1318,16 +1318,20 @@ LM.ground=(w,dp,o)=>{const GW=w+10,GD=dp+10,PW=1024,S=PW/GW,PH=Math.round(GD*S),
 const LEAF={};
 function leafKit(){if(LEAF.m)return LEAF;
  let sd=7;const rn=()=>(sd=(sd*16807)%2147483647)/2147483647;
- const t=tex(256,256,(c,w,h)=>{c.clearRect(0,0,w,h);const blob=(x,y,rx,col)=>{c.save();c.translate(x,y);c.rotate(rn()*6.28);c.fillStyle=col;c.beginPath();c.ellipse(0,0,rx,rx*.5,0,0,7);c.fill();c.restore()};
-  const cols=['#2b4a22','#35602a','#42742f','#58882f','#6f9a3a','#294221'];
-  for(let i=0;i<150;i++){const a=rn()*6.28,d=Math.sqrt(rn())*.44*w,x=w/2+Math.cos(a)*d,y=h/2+Math.sin(a)*d*.9,k=d/(.44*w);blob(x,y,w*(.035+rn()*.03),cols[Math.min(5,Math.floor((rn()*.6+(1-k)*.5+(y<h/2?.25:0))*5))])}
-  for(let i=0;i<40;i++){const a=rn()*6.28,d=(.3+rn()*.14)*w;blob(w/2+Math.cos(a)*d,h/2+Math.sin(a)*d*.9,w*.03,cols[1+(rn()*3|0)])}});
+ // feuillage peint en haute résolution : ~1600 vraies feuilles (limbe pointu, nervure, dégradé), plus sombres au cœur et plus claires en haut
+ const TS=QL===0?512:1024,t=tex(TS,TS,(c,w,h)=>{c.clearRect(0,0,w,h);const q=w/1024;
+  const leaf=(x,y,L,a,k)=>{c.save();c.translate(x,y);c.rotate(a);const W_=L*(.36+rn()*.12),hu=88+rn()*34-k*10,sa=38+rn()*22,li=Math.max(10,Math.min(62,18+k*30+rn()*10));
+   const g=c.createLinearGradient(-W_,0,W_,0);g.addColorStop(0,`hsl(${hu},${sa}%,${li*.78}%)`);g.addColorStop(.5,`hsl(${hu},${sa}%,${li}%)`);g.addColorStop(1,`hsl(${hu},${sa}%,${li*.66}%)`);c.fillStyle=g;
+   c.beginPath();c.moveTo(0,L*.5);c.quadraticCurveTo(W_*1.15,L*.05,0,-L*.5);c.quadraticCurveTo(-W_*1.15,L*.05,0,L*.5);c.fill();
+   c.strokeStyle=`hsla(${hu},${sa}%,${Math.min(80,li*1.35)}%,.55)`;c.lineWidth=Math.max(1,L*.04);c.beginPath();c.moveTo(0,L*.5);c.lineTo(0,-L*.42);c.stroke();c.restore()};
+  for(let i=0;i<1600;i++){const a=rn()*6.28,d=Math.pow(rn(),.6)*.46*w,x=w/2+Math.cos(a)*d,y=h/2+Math.sin(a)*d*.9,r=d/(.46*w);
+   const k=Math.min(1,.15+.55*r+(h/2-y)/h*.6+rn()*.15)*(i<300?.45:1);leaf(x,y,(26+rn()*22)*q,a+PI/2+(rn()-.5)*1.4,k)}});
  LEAF.m=new T.MeshStandardMaterial({map:t,vertexColors:true,alphaTest:.5,side:T.DoubleSide,roughness:.88,envMapIntensity:.55});
- LEAF.m.onBeforeCompile=sh=>{sh.fragmentShader=sh.fragmentShader.replace('float faceDirection = gl_FrontFacing ? 1.0 : - 1.0;','float faceDirection = 1.0;')};LEAF.m.customProgramCacheKey=()=>'leafc1';
+ LEAF.m.onBeforeCompile=sh=>{sh.fragmentShader=sh.fragmentShader.replace('float faceDirection = gl_FrontFacing ? 1.0 : - 1.0;','float faceDirection = 1.0;').replace('#include <lights_fragment_end>','#include <lights_fragment_end>\nreflectedLight.indirectDiffuse+=diffuseColor.rgb*.32;')};LEAF.m.customProgramCacheKey=()=>'leafc2';
  LEAF.d=new T.MeshDepthMaterial({depthPacking:T.RGBADepthPacking,map:t,alphaTest:.5,side:T.DoubleSide});
  // one cluster = 3 crossed vertical cards + 1 tilted card; normals radiate from the crown centre for soft volume lighting
  LEAF.cl=(cx,cy,cz,r,ox,oy,oz,tint,yaw)=>{const out=[];const tc=new T.Color(tint);
-  for(let k=0;k<4;k++){const g=new T.PlaneGeometry(r*2,r*1.8);if(k===3)g.rotateX(-PI/2+.25);else g.rotateY(yaw+k*PI/3);g.translate(cx,cy,cz);
+  for(let k=0;k<5;k++){const g=new T.PlaneGeometry(r*2,r*1.8);if(k>=3){g.rotateX(-PI/2+(k===3?.3:-.3));g.rotateY(yaw+k)}else g.rotateY(yaw+k*PI/3);g.translate(cx,cy,cz);
    const P=g.attributes.position,N=new Float32Array(P.count*3),C=new Float32Array(P.count*3),n=new T.Vector3();
    for(let i=0;i<P.count;i++){n.set(P.getX(i)-ox,P.getY(i)-oy+.5*r,P.getZ(i)-oz).normalize();N.set([n.x,n.y,n.z],i*3);const sh=.75+.25*Math.min(1,Math.max(0,(P.getY(i)-oy)/(r*2)+.5));C.set([tc.r*sh,tc.g*sh,tc.b*sh],i*3)}
    g.setAttribute('normal',new T.BufferAttribute(N,3));g.setAttribute('color',new T.BufferAttribute(C,3));out.push(g)}
