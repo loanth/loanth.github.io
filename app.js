@@ -2221,6 +2221,12 @@ function deco(){
    // street lamps along the road side of the village
    for(let a=-33;a<=33;a+=11)lampAt(SP[i].x+TG[i].x*a+SD[i].x*(W+2.6),SP[i].z+TG[i].z*a+SD[i].z*(W+2.6));
    for(const [x,z] of lampPts){const y=hAtG(x,z);det.add(new T.CylinderGeometry(.045,.07,4.4,6),dzM(x,y+2.2,z),[.1,.1,.11]);det.add(dzBox(.8,.05,.05,1),dzM(x+SD[i].x*-.0,y+4.35,z),[.1,.1,.11]);glow.add(new T.CylinderGeometry(.17,.12,.4,6),dzM(x,y+4.1,z),[1,1,1]);det.add(new T.ConeGeometry(.24,.18,6),dzM(x,y+4.4,z),[.1,.1,.11])}}
+  // guirlandes de Noël sous les avant-toits (décembre et jusqu'au 6 janvier)
+  {const d0=new Date(),xm=d0.getMonth()===11||(d0.getMonth()===0&&d0.getDate()<=6);if(xm){const P=[],C=[],pal=[[1,.25,.15],[1,.75,.25],[.35,1,.45],[.4,.6,1],[1,.95,.8]],v=new T.Vector3();let q=0;
+   for(const hs of VIL){if(hs.ch)continue;const HM=new T.Matrix4().compose(V(hs.x,hs.y-.25,hs.z),new T.Quaternion().setFromAxisAngle(UP,hs.ry),V(1,1,1)),nb=Math.round(hs.w/.42);
+    const nd=Math.round(hs.dp/.42),add=(x,y,z)=>{v.set(x,y,z).applyMatrix4(HM);P.push(v.x,v.y,v.z);C.push(...pal[q++%pal.length])};for(const sd of[-1,1]){for(let k=0;k<=nb;k++){const f=k/nb;add((f-.5)*hs.w,hs.h-.12-.22*Math.sin(f*PI*3)**2,sd*(hs.dp/2+.32))}for(let k=1;k<nd;k++){const f=k/nd;add(sd*(hs.w/2+.06),hs.h-.25-.18*Math.sin(f*PI*2)**2,(f-.5)*hs.dp)}}}
+   const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(P,3));g.setAttribute('color',new T.Float32BufferAttribute(C,3));
+   const xmM=new T.PointsMaterial({size:.62,map:puffT,vertexColors:true,transparent:true,depthWrite:false,blending:T.AdditiveBlending,opacity:.9});const xp=new T.Points(g,xmM);xp.frustumCulled=true;S.add(xp);DECO.xmas=xmM}}
   const wm=walls.mesh(stoneM),rm=roofs.mesh(roofM),dm=det.mesh(detM),gm=glow.mesh(glowM,false);S.add(wm,rm,dm,gm)}
  /* --- autumn trees --- */
  {const n=MOB?26:48,crG=(()=>{const P=[],N_=[],U=[],I=[],AO=[];let vi=0;const q=new T.Quaternion(),e=new T.Euler(),c=new T.Vector3(),o=new T.Vector3();
@@ -2343,7 +2349,7 @@ function decoUpd(dt,t,u,spd){if(!DECO.rain)return;const tt=RM?0:t;
  // weather amounts along the ride
  const rk=RM?0:sm(DU.rain[0]-.012,DU.rain[0]+.006,u)*sm(DU.rain[1]+.012,DU.rain[1]-.006,u),sk=RM?0:sm(DU.snow[0]-.012,DU.snow[0]+.008,u)*sm(DU.snow[1]+.012,DU.snow[1]-.008,u),ak=RM?0:sm(DU.aut[0]-.01,DU.aut[0]+.01,u)*sm(DU.aut[1]+.01,DU.aut[1]-.01,u),mk=sm(.26,.16,u);
  const W2=sm(DU.rain[0]-.012,DU.rain[0]+.006,u)*sm(DU.rain[1]+.04,DU.rain[1]+.004,u);wet+=(W2-wet)*Math.min(1,dt*1.5);
- {const r=skyMat.uniforms.rbD.value;r.set(-sunV.x,0,-sunV.z).normalize().multiplyScalar(.978);r.y=-.208}skyMat.uniforms.rbK.value=RM?0:sm(DU.rain[1]-.004,DU.rain[1]+.012,u)*sm(DU.rain[1]+.07,DU.rain[1]+.04,u);if(DECO.pud){const P_=DECO.pud;P_.o.visible=wet>.03;P_.m.opacity=.78*sm(.05,.7,wet);if(P_.o.visible&&!RM){P_.tj-=dt;if(P_.tj<0){P_.tj=.09;P_.t.offset.set(Math.random(),Math.random())}}}
+ {const r=skyMat.uniforms.rbD.value;r.set(-sunV.x,0,-sunV.z).normalize().multiplyScalar(.978);r.y=-.208}skyMat.uniforms.rbK.value=RM?0:sm(DU.rain[1]-.004,DU.rain[1]+.012,u)*sm(DU.rain[1]+.07,DU.rain[1]+.04,u);if(DECO.xmas)DECO.xmas.opacity=(.45+.55*Math.max(sm(.5,.62,u),NIGHT))*(RM?1:.85+.15*Math.sin(t*2.3));if(DECO.pud){const P_=DECO.pud;P_.o.visible=wet>.03;P_.m.opacity=.78*sm(.05,.7,wet);if(P_.o.visible&&!RM){P_.tj-=dt;if(P_.tj<0){P_.tj=.09;P_.t.offset.set(Math.random(),Math.random())}}}
  roadM.roughness=lerp(1,.2,wet);roadM.color.setScalar(lerp(1,.55,wet));roadM.envMapIntensity=lerp(.7,1.9,wet);
  S.fog.color.lerp(ca.setHex(0x7d8791),rk*.75).lerp(cb.setHex(0xd9dee3),mk*.55).lerp(ca.setHex(0xc9d3dc),sk*.4);hemi.color.copy(S.fog.color);
  {const fr=lerp(lerp(lerp(1700,780,mk),430,rk),650,sk);S.fog.density=1.1/fr;FOGU.fogHg.value.set(lerp(.0032,.0012,rk+sk),cam.position.y-3,lerp(110,40,rk));FOGU.fogSunC.value.multiplyScalar(1-rk-.5*sk)}
@@ -2415,7 +2421,7 @@ const gs=$('#gsvg');{let h='<path d="M34.4 120 A70 70 0 1 1 155.6 120" fill="non
 const garc=$('#garc'),ndl=$('#ndl'),kmhE=$('#kmh'),gearE=$('#gear'),odoE=$('#odo');
 const S0=6,S1=L-26;
 const toProg=f=>Math.min(1,Math.max(0,(f*L-S0)/(S1-S0)));
-window.__to=f=>{scrollTo({top:toProg(f)*(document.documentElement.scrollHeight-innerHeight),behavior:'instant'});window.__snap=1};
+window.__crv={curve,L,W};window.__to=f=>{scrollTo({top:toProg(f)*(document.documentElement.scrollHeight-innerHeight),behavior:'instant'});window.__snap=1};
 const goF=f=>{const m=document.documentElement.scrollHeight-innerHeight;scrollTo({top:toProg(f)*m,behavior:RM?'auto':'smooth'})};
 const nav=$('#nav'),ms=$('#mapsvg');
 SECS.forEach(s=>{if(s.id==='intro')return;const b=document.createElement('button');b.textContent=s.n;b.style.left=(toProg(s.g??s.a)*100)+'%';b.onclick=()=>goF(s.a+.006);b.dataset.id=s.id;nav.appendChild(b)});
