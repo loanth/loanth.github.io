@@ -830,7 +830,7 @@ const helmCr=Ph(0x101013,{metalness:.2,roughness:.32,clearcoat:.7,clearcoatRough
 const helmet=Ph(0x0c0c0e,{metalness:.1,roughness:.7,clearcoat:.12,clearcoatRoughness:.7});
 const J=(x,y,z)=>V(x,y,z);
 // ---- torso: sculpted body, UV wraps around (front u=.75, back u=.25)
-const RT_K=[[-.10,.215,.155],[-.05,.205,.148],[.05,.19,.130],[.15,.198,.126],[.28,.225,.142],[.40,.238,.148],[.49,.215,.132],[.55,.14,.10],[.585,.08,.07],[.60,.072,.066]];
+const RT_K=[[-.10,.22,.158],[-.05,.212,.152],[.05,.2,.137],[.15,.21,.134],[.28,.243,.152],[.40,.262,.158],[.49,.24,.142],[.55,.15,.104],[.585,.082,.072],[.60,.073,.067]];
 function rdTorsoP(y,f,cl=1,o=[0,0,0]){let i=0;const K=RT_K;while(i<K.length-2&&y>K[i+1][0])i++;const a=K[i],b=K[i+1],t=Math.min(1,Math.max(0,(y-a[0])/(b[0]-a[0]))),rx=a[1]+(b[1]-a[1])*t,rz=a[2]+(b[2]-a[2])*t;
  const ph=PI/2+f*PI*2,s=Math.sin(ph),c=Math.cos(ph);let X=rx*s*cl,Z=rz*c*cl,Y=y;
  if(c<0){Z-=.04*rdG(y-.31,.12)*Math.pow(-c,1.5)*rdG(X,.15);                 // back protector hump
@@ -872,7 +872,7 @@ const ub=new T.Group();ub.position.set(0,.93,-.27);lean.add(ub);
  {const keys=[];for(let k=0;k<=8;k++){const y=.58-k*.083;keys.push(V(...rdTorsoP(y,.75,1,[0,0,.004])))}const zp=rdTube(keys,t=>.0042,28,6,satin,ub,{ref:V(1,0,0)})}
  const collM=leather.clone();collM.side=T.DoubleSide;const col=mesh(new T.LatheGeometry([[.0745,.57],[.082,.598],[.086,.64],[.076,.648],[.071,.6]].map(([r,y])=>new T.Vector2(r,y)),36),collM,ub);col.scale.set(1,1,.92);
  const pip=put(mesh(new T.TorusGeometry(.079,.0035,6,40),Ph(0xf2efe8,{roughness:.5}),ub),0,.646,0,PI/2);pip.scale.set(1,.92,1)}
-const hg=new T.Group();hg.position.set(0,.74,.035);ub.add(hg);
+const hg=new T.Group();hg.position.set(0,.735,.035);hg.scale.setScalar(.91);ub.add(hg);
 const HR=.145;
 // helmet shell: sphere deformed into an elongated race shell with a chin bar and raised neck cut-out
 const rdHdef=g=>{const p=g.attributes.position;for(let i=0;i<p.count;i++){let x=p.getX(i)/HR,y=p.getY(i)/HR,z=p.getZ(i)/HR;const lo=Math.max(0,-y),fr=Math.max(0,z);
@@ -917,8 +917,8 @@ const rdPatch=(A,th0,th1,off,NA=40,NV=10,a0=0)=>{const pos=[],idx=[];for(let i=0
  for(const sx of[-1,1])put(bkRB(.04,.008,.06,.003,helmCr,hg),sx*.034,.142,.07,-.3,sx*.12);
  const nr=put(mesh(new T.TorusGeometry(.098,.022,10,32),rubber,hg),0,-.13,-.02,PI/2);nr.scale.set(1,1.15,1)}
 // arms: two-bone IK from the shoulders to the grips; a custom swept tube is refilled each frame (19 rings x 15)
-const SHL=[V(-.2,.47,0),V(.2,.47,0)],GRP=[V(-.33,1.04,.41),V(.33,1.04,.41)],ARM=[];
-const RDN=18,RDM=14,slK=[[0,.07],[.08,.094],[.24,.088],[.42,.069],[.52,.065],[.62,.064],[.82,.053],[1,.046]];
+const SHL=[V(-.222,.468,0),V(.222,.468,0)],GRP=[V(-.33,1.04,.41),V(.33,1.04,.41)],ARM=[];
+const RDN=18,RDM=14,slK=[[0,.078],[.08,.106],[.24,.1],[.42,.08],[.52,.074],[.62,.072],[.82,.059],[1,.05]];
 for(let i=0;i<2;i++){const sx=i?1:-1,g=RdSweep(RDN,RDM),ua=mesh(g,i?sleeveR:sleeveL);ua.frustumCulled=false;
  const RA=new Float32Array(RDN+1),RB=new Float32Array(RDN+1),P=[];for(let k=0;k<=RDN;k++){const t=k/RDN,cp=Math.sqrt(Math.max(0,1-Math.pow(1-Math.min(1,t/.06),2)));RA[k]=rdProf(slK,t)*cp;RB[k]=RA[k]*.92;P.push(new T.Vector3())}
  const el=mesh(new T.SphereGeometry(.05,18,12),leather);el.scale.set(.8,.3,1.0);
