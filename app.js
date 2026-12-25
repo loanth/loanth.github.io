@@ -388,7 +388,7 @@ vec2 hs(vec2 w){vec2 g=(w-uO)/uCs,i=floor(g),f=g-i,t=(i+.5)/uSz,d=1./uSz;vec2 a=
 }
 
 /* ---------- sky: three photographed skies blended through the ride ---------- */
-const HD=[{u:.6,v:136/512,rot:-.239},{u:.6,v:238/512,rot:.289},{u:.35,v:.3,rot:0}];
+const HD=[{u:.6,v:136/512,rot:-.239},{u:.336,v:238/512,rot:.025},{u:.35,v:.3,rot:0}];
 const sunDirOf=h=>{const th=2*PI*(h.u-.5-h.rot),el=(.5-h.v)*PI;return V(Math.cos(el)*Math.cos(th),Math.sin(el),Math.cos(el)*Math.sin(th)).normalize()};
 const SUN=[sunDirOf(HD[0]),sunDirOf(HD[1]),V(.35,.8,.25).normalize()];
 const skyFrag=`uniform sampler2D d0,d1,d2;uniform vec3 w,rot,sunD;uniform float sunK,bgEx,maxV,fy,rg,rbK;uniform vec3 rbD;uniform vec4 clV;uniform vec3 clC;
@@ -2812,7 +2812,7 @@ function day(u){const a=sm(.42,.62,u),b=sm(.8,.95,u),w0=1-a,w1=a*(1-b),w2=b;
  skyMat.uniforms.bgEx.value=1.35*w0+1.12*w1+.16*w2;envMat.uniforms.bgEx.value=(w0+w1)+.25*w2;
  sunV.copy(SUN[0]).multiplyScalar(w0).addScaledVector(SUN[1],w1).addScaledVector(SUN[2],w2).normalize();
  skyMat.uniforms.sunD.value.copy(sunV);skyMat.uniforms.sunK.value=w0+w1*.9;
- for(const M of[skyMat]){const v=M.uniforms.clV.value;v.x=RM?.85*w0+.8*w1:.95*w0+.85*w1;v.y=RM?0:performance.now()/1000;v.z=.5;v.w=0;M.uniforms.clC.value.setRGB(1,.97,.92).lerp(ca.setRGB(1.25,.62,.32),w1)}
+ for(const M of[skyMat]){const v=M.uniforms.clV.value;v.x=RM?.85*w0+.3*w1:.95*w0+.35*w1;v.y=RM?0:performance.now()/1000;v.z=.5;v.w=0;M.uniforms.clC.value.setRGB(1,.97,.92).lerp(ca.setRGB(1.25,.62,.32),w1)}
  S.fog.color.copy(FOGC[0]).multiplyScalar(w0).add(ca.copy(FOGC[1]).multiplyScalar(w1)).add(cb.copy(FOGC[2]).multiplyScalar(w2));
  sunL.color.setHex(0xfff1dc).lerp(ca.setHex(0xffa868),w1).lerp(cb.setHex(0x8aa0ff),w2);
  sunL.intensity=3.1*w0+2.4*w1+.3*w2;hemi.intensity=.1*(w0+w1)+.2*w2;FOGU.fogSunD.value.copy(sunV);FOGU.fogSunC.value.copy(sunL.color).multiplyScalar(.5*w0+.5*w1+.04*w2);FOGU.uCl.value.y=QL===0||RM?0:.55*w0+.32*w1;FOGU.uCl.value.x=performance.now()/1000;
@@ -3371,7 +3371,7 @@ async function boot(){
  Object.assign(TX,{grass:r[0],grassN:r[1],rock:r[2],asph:r[3],asphN:r[4],asphR:r[5],grav:r[6]});{const t=new T.DataTexture(new Uint8Array([128,128,255,255]),1,1);t.needsUpdate=true;TX.gravN=t;TX.gravMs=[];if(QL>0)lt('gravel_road_nor_gl.webp',false).then(n=>{TX.gravN=n;for(const m of TX.gravMs){n.repeat.copy(m.map.repeat);m.normalMap=n}}).catch(()=>{})}
  const sc_=i=>r[i]&&r[i].scene;Object.assign(MODELS,{grass:sc_(13)});const GL2=new GLTFLoader(),lateP=Promise.all([opt(glb(GL2,'grass_medium_02')),opt(glb(GL2,'celandine_01')),opt(glb(GL2,'fern_02')),opt(glb(GL2,'rock_moss_set_01'))]);Object.assign(TX,{imp:r[18],impN:r[19],gcard:r[20]});if(r[20])r[20].wrapS=r[20].wrapT=T.ClampToEdgeWrapping;for(const q of[r[18],r[19]])q.wrapS=q.wrapT=T.ClampToEdgeWrapping;
  ['d0','d1','d2'].forEach((k,i)=>{skyMat.uniforms[k].value=r[7];envMat.uniforms[k].value=r[10]});envMat.uniforms.rg.value=1;
- setTimeout(()=>{[['d1','goegap_road'],['d2','dikhololo_night']].forEach(([k,n])=>{const L2=new T.TextureLoader();Promise.all([L2.loadAsync('assets/'+n+'_bg'+SFX),L2.loadAsync('assets/'+n+'_env'+ESFX)]).then(([b,e])=>{b.colorSpace=T.SRGBColorSpace;b.wrapS=T.RepeatWrapping;b.minFilter=T.LinearFilter;b.generateMipmaps=false;e.wrapS=T.RepeatWrapping;e.minFilter=e.magFilter=T.NearestFilter;e.generateMipmaps=false;try{R.initTexture(b);R.initTexture(e)}catch(_){}skyMat.uniforms[k].value=b;envMat.uniforms[k].value=e;envK=-1}).catch(()=>{})})},1200);
+ setTimeout(()=>{[['d1','champagne_castle_1'],['d2','dikhololo_night']].forEach(([k,n])=>{const L2=new T.TextureLoader();Promise.all([L2.loadAsync('assets/'+n+'_bg'+SFX),L2.loadAsync('assets/'+n+'_env'+ESFX)]).then(([b,e])=>{b.colorSpace=T.SRGBColorSpace;b.wrapS=T.RepeatWrapping;b.minFilter=T.LinearFilter;b.generateMipmaps=false;e.wrapS=T.RepeatWrapping;e.minFilter=e.magFilter=T.NearestFilter;e.generateMipmaps=false;try{R.initTexture(b);R.initTexture(e)}catch(_){}skyMat.uniforms[k].value=b;envMat.uniforms[k].value=e;envK=-1}).catch(()=>{})})},1200);
  prog(88);await new Promise(res=>setTimeout(res,30));
  {const done=new Set();bike.traverse(o=>{if(!o.isMesh)return;for(const m of[].concat(o.material)){if(!m||!m.isMeshStandardMaterial||done.has(m))continue;done.add(m);const ob=m._obc,ck=m.customProgramCacheKey;
   m.onBeforeCompile=function(sh,r){if(ob)ob.call(this,sh,r);sh.fragmentShader=sh.fragmentShader.replace('#include <lights_fragment_end>','#include <lights_fragment_end>\n#ifdef FOG_EXP2\n{vec3 vv=normalize(vViewPosition);float fr=pow(1.-clamp(dot(normal,vv),0.,1.),3.);vec3 sd=normalize((viewMatrix*vec4(fogSunD,0.)).xyz);float bk=max(dot(sd,-vv),0.);reflectedLight.indirectSpecular+=fogSunC*fr*(.3+1.4*bk);}\n#endif')};
