@@ -406,6 +406,15 @@ const matte=Ph(0x111214,{metalness:.25,roughness:.55,clearcoat:.35,clearcoatRoug
 const plas=Ph(0x131416,{metalness:.15,roughness:.58,bumpMap:bkNoise,bumpScale:.45,clearcoat:.4,clearcoatRoughness:.32,envMapIntensity:1.15,roughnessMap:bkRough}),steel=Ph(0x1a1b1e,{metalness:.7,roughness:.4,roughnessMap:bkRough}),
  casing=Ph(0x2a2b30,{metalness:.7,roughness:.44,bumpMap:bkNoise,bumpScale:.7,roughnessMap:bkRough}),wheelM=Ph(0x1a1b1e,{metalness:.7,roughness:.34,clearcoat:.3,clearcoatRoughness:.3,roughnessMap:bkRough}),
  clearM=new T.MeshPhysicalMaterial({color:0xffd9a0,roughness:.05,metalness:0,clearcoat:1,transmission:0,transparent:true,opacity:.85,emissive:0xff8a00,emissiveIntensity:.15});
+// --- realism pass (QL>0): metallic-flake paint on tank/shrouds/tail, cast-alloy engine cases, satin graphite frame, machined alloy
+if(QL>0){const fl=tex(512,512,(x,w,h)=>{const im=x.createImageData(w,h),d=im.data;for(let i=0;i<w*h;i++){const a=Math.random()*6.283,r=Math.random()<.35?Math.random()*.9:0;d[i*4]=128+Math.cos(a)*r*127;d[i*4+1]=128+Math.sin(a)*r*127;d[i*4+2]=255;d[i*4+3]=255}x.putImageData(im,0,0)});
+ fl.colorSpace=T.NoColorSpace;fl.wrapS=fl.wrapT=T.RepeatWrapping;fl.repeat.set(14,14);
+ for(const m of[gloss,plas]){m.color.setHex(m===gloss?0x15171b:0x111215);m.metalness=.62;m.roughness=m===gloss?.36:.48;m.normalMap=fl;m.normalScale=new T.Vector2(.16,.16);m.bumpMap=null;m.clearcoat=1;m.clearcoatRoughness=m===gloss?.04:.12;m.envMapIntensity=1.35;m.needsUpdate=true}
+ const cast=tex(256,256,(x,w,h)=>{x.fillStyle='#7a7a7a';x.fillRect(0,0,w,h);for(let i=0;i<9000;i++){const v=60+Math.random()*140|0;x.fillStyle=`rgba(${v},${v},${v},.35)`;x.beginPath();x.arc(Math.random()*w,Math.random()*h,.5+Math.random()*1.6,0,7);x.fill()}});cast.colorSpace=T.NoColorSpace;cast.wrapS=cast.wrapT=T.RepeatWrapping;cast.repeat.set(4,4);
+ casing.color.setHex(0x34363b);casing.metalness=.78;casing.roughness=.5;casing.bumpMap=cast;casing.bumpScale=1.1;casing.clearcoat=.25;casing.clearcoatRoughness=.4;casing.needsUpdate=true;
+ steel.color.setHex(0x23252a);steel.metalness=.75;steel.roughness=.36;steel.clearcoat=.6;steel.clearcoatRoughness=.2;steel.needsUpdate=true;
+ wheelM.color.setHex(0x16171a);wheelM.clearcoat=.8;wheelM.clearcoatRoughness=.08;wheelM.roughness=.3;wheelM.needsUpdate=true;
+ rubber.roughness=.78;rubber.sheen=.35;rubber.sheenColor=new T.Color(0x2a2a2c);rubber.needsUpdate=true}
 bkNoise.repeat.set(5,5);seatM.map.repeat.set(2,5);seatM.bumpMap.repeat.set(2,5);
 emis.push([lensM,3,12],[tailM,3,8]);gloss.side=T.DoubleSide;
 const mirRT=new T.WebGLRenderTarget(256,128,{type:HF}),mirCam=new T.PerspectiveCamera(42,2,.4,QL===2?400:180);let mirF=0;mirRT.texture.repeat.x=-1;mirRT.texture.offset.x=1;
@@ -587,7 +596,8 @@ put(mesh(new T.CylinderGeometry(.04,.042,.012,28),alu),0,1.092,.285,-.04);put(me
 bkLoft([LS(.5,.8,.97,.07,0,3),LS(.35,.72,.88,.12,0,3),LS(.1,.7,.82,.09,0,3),LS(-.05,.74,.8,.07)],plas,lean,{sub:3,N:24});
 for(const sx of[-1,1]){
  // main shroud: wide at the front, sweeping back into the knee recess; upper edge forms the crease
- bkFacet([[.6,.01,.012,.84,.985,sx*.105,.008,sx*-.012],[.54,.018,.016,.7,1.0,sx*.19,.014,sx*-.038],[.46,.026,.02,.63,1.0,sx*.19,.02,sx*-.04],[.38,.024,.018,.645,.99,sx*.19,.02,sx*-.042],[.3,.018,.012,.7,.95,sx*.17,.014,sx*-.03],[.235,.01,.008,.76,.9,sx*.145,.008,sx*-.012]],gloss,lean,true,{sub:4,cols:3,bulge:.05});
+ if(QL>0)bkFacet([[.6,.01,.012,.86,.985,sx*.105,.008,sx*-.012],[.55,.018,.016,.72,1.0,sx*.178,.014,sx*-.038],[.48,.022,.018,.68,1.0,sx*.182,.018,sx*-.04],[.41,.02,.016,.74,.99,sx*.176,.016,sx*-.04],[.33,.014,.01,.83,.965,sx*.16,.012,sx*-.03],[.25,.008,.006,.9,.93,sx*.14,.006,sx*-.012]],gloss,lean,true,{sub:4,cols:3,bulge:.06});
+ else bkFacet([[.6,.01,.012,.84,.985,sx*.105,.008,sx*-.012],[.54,.018,.016,.7,1.0,sx*.19,.014,sx*-.038],[.46,.026,.02,.63,1.0,sx*.19,.02,sx*-.04],[.38,.024,.018,.645,.99,sx*.19,.02,sx*-.042],[.3,.018,.012,.7,.95,sx*.17,.014,sx*-.03],[.235,.01,.008,.76,.9,sx*.145,.008,sx*-.012]],gloss,lean,true,{sub:4,cols:3,bulge:.05});
  // lower air-scoop layer and the angular vent plate beneath
  rdLattice(sx);
  // sharp crease line along the upper shroud edge + a short lower edge beam
@@ -612,9 +622,9 @@ const tankDec=[1,-1].map(sx=>rdDecM(tex(512,512,(x,w,h)=>{const K=1422,px=z=>w/2
   for(const yy of[.77,.9])put(mesh(new T.CylinderGeometry(.0145,.0145,.014,10),satin),sx*(yy<.8?.158:.126),yy<.8?.8:yy,yy<.8?.41:.28,0,0,PI/2).scale.set(1,1,1)}}
 // seat, pillion, tail, side covers, tail light
 bkLoft([LS(.08,.745,.812,.075,0,2.8),LS(-.04,.73,.822,.108,0,2.7),LS(-.2,.73,.83,.14,0,2.6),LS(-.36,.74,.84,.148,0,2.6),LS(-.5,.77,.85,.132,0,2.6)],seatM,lean,{sub:3,N:24,uS:1,vS:1});
-bkLoft([LS(-.46,.79,.9,.13,0,2.6),LS(-.62,.8,.92,.118,0,2.6),LS(-.76,.82,.945,.095,0,2.6),LS(-.83,.84,.945,.072,0,2.6)],seatM,lean,{sub:3,N:26});
-bkLoft([LS(-.4,.77,.86,.115,0,2.7),LS(-.55,.78,.885,.108,0,2.7),LS(-.7,.8,.92,.092,0,2.7),LS(-.85,.85,.965,.066,0,2.6),LS(-.945,.9,.98,.036,0,2.4)],plas,lean,{sub:3,N:26});
-put(bkRB(.11,.02,.022,.008,tailM),0,.972,-.94,.5);bkRB(.14,.012,.05,.005,graph).position.set(0,.94,-.9);
+bkLoft(QL>0?[LS(-.46,.8,.905,.13,0,2.6),LS(-.62,.83,.94,.116,0,2.6),LS(-.76,.87,.975,.092,0,2.6),LS(-.83,.9,.985,.07,0,2.6)]:[LS(-.46,.79,.9,.13,0,2.6),LS(-.62,.8,.92,.118,0,2.6),LS(-.76,.82,.945,.095,0,2.6),LS(-.83,.84,.945,.072,0,2.6)],seatM,lean,{sub:3,N:26});
+bkLoft(QL>0?[LS(-.4,.77,.86,.115,0,2.7),LS(-.55,.8,.9,.106,0,2.7),LS(-.7,.84,.95,.09,0,2.7),LS(-.85,.9,1.0,.062,0,2.6),LS(-.945,.96,1.02,.032,0,2.4)]:[LS(-.4,.77,.86,.115,0,2.7),LS(-.55,.78,.885,.108,0,2.7),LS(-.7,.8,.92,.092,0,2.7),LS(-.85,.85,.965,.066,0,2.6),LS(-.945,.9,.98,.036,0,2.4)],plas,lean,{sub:3,N:26});
+put(bkRB(.11,.02,.022,.008,tailM),0,QL>0?1.008:.972,-.94,.5);bkRB(.14,.012,.05,.005,graph).position.set(0,QL>0?.975:.94,-.9);
 for(const sx of[-1,1]){bkLoft([LS(-.06,.7,.8,.014,sx*.122,2.4),LS(-.22,.67,.83,.02,sx*.138,2.5),LS(-.42,.69,.85,.018,sx*.13,2.5),LS(-.5,.76,.85,.01,sx*.118,2.4)],gloss,lean,{sub:3,N:20})}
 // frame (steel trellis, satin black), subframe, pivot plates, footpegs
 for(const sx of[-1,1]){curveT([V(sx*.05,.97,.47),V(sx*.12,.9,.3),V(sx*.14,.78,.05),V(sx*.14,.6,-.12)],.023,steel,lean,24);
