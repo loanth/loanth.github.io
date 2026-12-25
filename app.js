@@ -260,7 +260,11 @@ float rWt(){float a=(vRu-.25)/.075,b=(vRu-.75)/.075;return exp(-a*a)+exp(-b*b);}
  // photo-scanned plants (grass, flowers, ferns) and mossy rocks, all swaying in the wind
  const meshesOf=(g,re)=>{const a=[];if(g)g.traverse(o=>{if(o.isMesh&&(!re||re.test(o.name)))a.push(o)});return a};
  const prep=mt=>{if(mt.userData.ok)return;mt.userData.ok=1;mt.alphaTest=.5;mt.transparent=false;mt.side=T.DoubleSide;mt.envMapIntensity=.5};
- const scatter=(list,cnt,pos,s0,s1,{wind=0,H=1,shadow=false,dy=0}={})=>list.forEach(o=>{prep(o.material);if(wind&&!o.material.userData.w){o.material.userData.w=1;windy(o.material,H,wind)}
+ const scatter=(list,cnt,pos,s0,s1,{wind=0,H=1,shadow=false,dy=0,snow=false}={})=>list.forEach(o=>{prep(o.material);if(wind&&!o.material.userData.w){o.material.userData.w=1;windy(o.material,H,wind)}
+  if(snow&&!o.material.userData.sn){o.material.userData.sn=1;const mt=o.material;mt.onBeforeCompile=sh=>{Object.assign(sh.uniforms,DZ);   // snow caps on the photoscanned rocks inside the snow zone
+   sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 vSw;varying float vSny;').replace('#include <begin_vertex>','#include <begin_vertex>\nvSw=(modelMatrix*instanceMatrix*vec4(position,1.)).xyz;vSny=normalize(mat3(modelMatrix*instanceMatrix)*normal).y;');
+   sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nuniform vec4 uSn;varying vec3 vSw;varying float vSny;').replace('#include <color_fragment>',`#include <color_fragment>
+ {float zs=(1.-smoothstep(uSn.x-50.,uSn.x+30.,vSw.z))*smoothstep(uSn.y-30.,uSn.y+50.,vSw.z);float cap=smoothstep(.05,.45,vSny+.18*sin(vSw.x*7.3)*sin(vSw.z*6.1));diffuseColor.rgb=mix(diffuseColor.rgb*mix(1.,.75,zs),vec3(.86,.9,.98),zs*cap*.96);}`)};mt.customProgramCacheKey=()=>'rksn1';mt.needsUpdate=true}
   const im=new T.InstancedMesh(o.geometry,o.material,cnt);let n=0;
   for(let j=0;j<cnt;j++){if(!pos())continue;const s=s0+rnd()*(s1-s0);sc.set(s,s*(.8+rnd()*.45),s);q.setFromAxisAngle(UP,rnd()*6);v.y+=dy*s;m.compose(v,q,sc);im.setMatrixAt(n++,m)}
   im.count=n;im.receiveShadow=true;im.castShadow=shadow;S.add(im)});
@@ -303,7 +307,7 @@ vec2 hs(vec2 w){vec2 g=(w-uO)/uCs,i=floor(g),f=g-i,t=(i+.5)/uSz,d=1./uSz;vec2 a=
  BLD.late=()=>{field(meshesOf(MODELS.grass2),(MOB?2000:6000)*(QL===2?.6:.35),4,6,.05,W+1.8);
  field(meshesOf(MODELS.flower),MOB?350:1100,2.6,3.6,.04,W+2.2);
  scatter(meshesOf(MODELS.fern),Math.round((MOB?50:140)*(QL===2?1:.5)),grove,1.5,2.5,{wind:.05,H:.45});
- scatter(meshesOf(MODELS.rocks),Math.round((MOB?10:22)*(QL===2?1:.6)),()=>place(W+3.2,45,1.4,W+2.8),.45,1.5,{shadow:QL===2,dy:-.18})};
+ scatter(meshesOf(MODELS.rocks),Math.round((MOB?10:22)*(QL===2?1:.6)),()=>place(W+3.2,45,1.4,W+2.8),.45,1.5,{shadow:QL===2,dy:-.18,snow:true})};
  // far grass: photo clump cards (from the same scan) extend the meadow to the horizon around the camera
  if(TX.gcard){const G2=MOB?110:170,cnt=MOB?9000:24000,qa=[];for(const r of[0,PI/2]){const q=new T.PlaneGeometry(1,.36);q.translate(0,.17,0);q.rotateY(r);qa.push(q)}
   const qg=mergeGeometries(qa),g=new T.InstancedBufferGeometry();g.index=qg.index;for(const a of['position','normal','uv'])g.setAttribute(a,qg.attributes[a]);g.instanceCount=cnt;
