@@ -1286,7 +1286,7 @@ function tunnel(){const g=new T.Group();S.add(g);const {len,hw,wh,ah}=TUN;
  for(let y=0;y<1024;y+=32){let x=-rr()*400;while(x<2048){const bl=380+rr()*520,v=(rr()-.5)*28;a.fillStyle=`rgb(${169+v|0},${166+v|0},${159+v|0})`;a.fillRect(x,y,bl,32);b.fillStyle=`rgb(${118+rr()*34|0},${198+rr()*34|0},0)`;b.fillRect(x,y,bl,32);
   for(let k=0;k<20;k++){a.fillStyle=rr()<.5?`rgba(60,55,48,${.04+rr()*.07})`:`rgba(240,235,225,${.04+rr()*.07})`;a.fillRect(x+rr()*bl,y+rr()*30,20+rr()*90,1)}
   a.fillStyle='rgba(40,36,30,.35)';a.fillRect(x,y,bl,1);a.fillRect(x+bl-1,y,1,32);b.fillStyle='rgb(55,225,0)';b.fillRect(x,y,bl,2);b.fillRect(x+bl-2,y,2,32);x+=bl}}
- for(let x=0;x<2048;x+=384){a.fillStyle='rgba(28,26,22,.55)';a.fillRect(x,0,3,1024);b.fillStyle='rgb(40,225,0)';b.fillRect(x,0,3,1024)}for(let y=0;y<1024;y+=192){a.fillStyle='rgba(28,26,22,.5)';a.fillRect(0,y,2048,3);b.fillStyle='rgb(45,225,0)';b.fillRect(0,y,2048,3)}
+ for(let x=0;x<2048;x+=384){a.fillStyle=QL>0?'rgba(28,26,22,.2)':'rgba(28,26,22,.55)';a.fillRect(x,0,3,1024);b.fillStyle='rgb(40,225,0)';b.fillRect(x,0,3,1024)}for(let y=0;y<1024;y+=192){a.fillStyle=QL>0?'rgba(28,26,22,.18)':'rgba(28,26,22,.5)';a.fillRect(0,y,2048,3);b.fillStyle='rgb(45,225,0)';b.fillRect(0,y,2048,3)}
  for(let x=96;x<2048;x+=192)for(let y=96;y<1024;y+=192){const rg=a.createLinearGradient(0,y,0,y+90+rr()*160);rg.addColorStop(0,'rgba(120,72,40,.30)');rg.addColorStop(1,'rgba(120,72,40,0)');a.fillStyle=rg;a.fillRect(x-3,y,6,250);a.fillStyle='rgba(18,16,13,.9)';a.beginPath();a.arc(x,y,6,0,7);a.fill();b.fillStyle='rgb(25,235,0)';b.beginPath();b.arc(x,y,7,0,7);b.fill()}
  for(let k=0;k<90;k++){const x=rr()*2048,y0=rr()*600,l=200+rr()*600,w2=4+rr()*18,gr=a.createLinearGradient(0,y0,0,y0+l);gr.addColorStop(0,'rgba(34,32,28,0)');gr.addColorStop(.25,`rgba(34,32,28,${.12+rr()*.16})`);gr.addColorStop(1,'rgba(34,32,28,0)');a.fillStyle=gr;a.fillRect(x,y0,w2,l);
   const gb=b.createLinearGradient(0,y0,0,y0+l);gb.addColorStop(0,'rgba(128,70,0,0)');gb.addColorStop(.25,'rgba(128,70,0,.7)');gb.addColorStop(1,'rgba(128,70,0,0)');b.fillStyle=gb;b.fillRect(x,y0,w2,l)}
@@ -1298,6 +1298,18 @@ function tunnel(){const g=new T.Group();S.add(g);const {len,hw,wh,ah}=TUN;
  const wing=sd=>{const ws=new T.Shape([new T.Vector2(0,-.6),new T.Vector2(9,-.6),new T.Vector2(9,2.4),new T.Vector2(0,wh+ah+2.8)]),wg=new T.ExtrudeGeometry(ws,{depth:.9,bevelEnabled:false});wg.translate(0,0,-.45);wg.rotateY(sd>0?.61:PI-.61);wg.translate(sd*(hw+3.4),0,-1.3-.2);return wg};
  const wg1=wing(1),wg2=wing(-1),pgs=[pg,wg1,wg2];for(const q of pgs){const ps=q.attributes.position,cl=new Float32Array(ps.count*3);for(let k=0;k<ps.count;k++){const y=ps.getY(k),kk=sm(-.6,1.8,y),gn=sm(0,2.4,y);cl[k*3]=lerp(.46,1,kk);cl[k*3+1]=lerp(.55,1,kk)*(1+.03*(1-gn));cl[k*3+2]=lerp(.4,1,kk)}q.setAttribute('color',new T.BufferAttribute(cl,3));q.applyMatrix4(M0)}
  const portal=new T.Mesh(mergeGeometries(pgs),pm);portal.castShadow=portal.receiveShadow=true;g.add(portal);
+ if(QL>0){
+  // dressed-stone portal facing (Poly Haven sandstone_blocks_05) instead of the gridded formwork concrete, with a ring of voussoirs and a keystone round the arch
+  pm.bumpMap=null;pm.roughnessMap=null;pm.roughness=.9;const ld=new T.TextureLoader();
+  ld.load('assets/ph/sandstone_blocks_05_diff.webp',t=>{t.colorSpace=T.SRGBColorSpace;t.wrapS=t.wrapT=T.RepeatWrapping;t.anisotropy=ANI;t.repeat.set(.36,.36);pm.map=t;pm.color.setRGB(1,.98,.95);pm.needsUpdate=true});
+  ld.load('assets/ph/sandstone_blocks_05_nor_gl.webp',t=>{t.wrapS=t.wrapT=T.RepeatWrapping;t.anisotropy=ANI;t.repeat.set(.36,.36);pm.normalMap=t;pm.normalScale=new T.Vector2(1.4,1.4);pm.needsUpdate=true});
+  const vs=LM.mg(),n=17;for(let i=0;i<=n;i++){const a=PI-i/n*PI,c=Math.cos(a),s2=Math.sin(a),r0x=hw+.05,r0y=ah+.05,x=c*(r0x+.55),y=wh+s2*(r0y+.55),key=i===Math.round(n/2),L=key?1.5:1.1;
+   const ang=Math.atan2(s2*r0x,c*r0y);vs.box(key?1.0:.78,L,.5,x,y+(key?.15:0),-1.56,key?0xe2d6bf:(i%2?0xcfc3ab:0xd8ccb4),0,0,ang-PI/2)}
+  for(const sd of[-1,1]){for(let y=0;y<wh;y+=.62){const w2=(Math.round(y/.62)%2)?.9:.6;vs.box(w2,.56,.4,sd*(hw+.05+w2/2),y+.28,-1.52,0xd4c8b0)}
+   vs.box(1.3,.5,.6,sd*(hw+.6),wh-.02,-1.6,0xe2d6bf)}
+  vs.box(2*(hw+3.4)+.3,.38,.7,0,wh+ah+2.0,-1.6,0xd8ccb4);vs.box(2*(hw+3.4)+.5,.2,.85,0,wh+ah+2.29,-1.66,0xe2d6bf);
+  const vm=vs.build(new T.MeshStandardMaterial({vertexColors:true,roughness:.88,map:pm.map}),g);vm.geometry.applyMatrix4(M0);
+  ld.load('assets/ph/sandstone_blocks_05_diff.webp',t=>{t.colorSpace=T.SRGBColorSpace;t.wrapS=t.wrapT=T.RepeatWrapping;t.repeat.set(.6,.6);vm.material.map=t;vm.material.needsUpdate=true})}
  const lm2=LM.mg();lm2.box(2*(hw+3.6),.5,1.7,0,wh+ah+3.05,-.65,0xb9b6ae);lm2.box(2*(hw+3.5),.12,.4,0,wh+ah+2.7,-1.45,0x8d8a83);for(const sd of[-1,1]){lm2.box(.5,wh+.6,.4,sd*(hw+.35),(wh-.6)/2+.0,-1.52,0x9a978f);lm2.box(.35,.35,.55,sd*(hw+1.6),wh+ah+1.1,-1.5,0x25282c);lm2.box(1.6,.2,.4,sd*(hw+1.9),wh+ah-.2,-1.55,0x25282c)}
  const lmb=lm2.build(LM.archM(),g);lmb.geometry.applyMatrix4(M0);
  const ring=new T.Shape(archPts(hw+.6,wh,ah+.6,22).map(([x,y])=>new T.Vector2(x,y)));ring.holes.push(new T.Path(archPts(hw,wh,ah,22).map(([x,y])=>new T.Vector2(x,y))));
