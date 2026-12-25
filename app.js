@@ -1420,7 +1420,10 @@ function campus(){const rr=LM.rr,archM=LM.archM(),glassM=LM.glassM(),roofT=LM.ro
   const mats=[],m=LM.mg(),rf=LM.mg(),gl=LM.mg(),LH=LM.mg(),zf=dp/2;let roofM=roofT;
   const lamp=(x,z,hh=6.2)=>{m.cyl(.07,.1,hh,x,hh/2,z,0x4a4e53,8);m.bar(new T.Vector3(x,hh,z),new T.Vector3(x,hh+.25,z+.9),.07,0x4a4e53);LH.box(.5,.1,.22,x,hh+.2,z+.95,0xfff0d0,0,.1);m.box(.5,.07,.26,x,hh+.27,z+.95,0x33363a)};
   const LV=[],BRD=[];const tree=(x,z,s=1)=>{g.updateMatrixWorld();const w=g.localToWorld(V(x,0,z));BRD.push(w.x,w.y,w.z,s*1.3)};   // photoscanned broadleaf impostor (Poly Haven tree_small_02)
-  const hedge=(x,z,ww,dd)=>m.box(ww,.9,dd,x,.45,z,0x35552b,0,0,0,undefined);
+  // clipped hedge: dark core + overlapping leaf-card clusters along it (shared painted foliage texture), slightly irregular top
+  const hedge=(x,z,ww,dd)=>{m.box(ww-.1,.8,dd-.15,x,.4,z,0x22381c,0,0,0,undefined);const K=leafKit(),nC=Math.max(2,Math.round(ww/.55)),ct=[0x4f7a3a,0x5a8642,0x46703a,0x638e46];
+   for(let k=0;k<nC;k++){const xx=x-ww/2+.3+(ww-.6)*k/(nC-1),ph=(xx*7.3+z*3.1)%6.28;for(let j=0;j<2;j++){const yy=.32+j*.38+.05*Math.sin(ph*3+j),zz=z+(j?0:(k%2?.12:-.12));
+    LV.push(...K.cl(xx,yy,zz,.42+.06*Math.sin(ph+j),xx,yy-.3,z,ct[(k+j)%4],ph+j))}}};
   const flag=(x,z,cols)=>{m.cyl(.045,.07,9,x,4.5,z,0xc9ccd0,8);cols.forEach((c,k)=>m.box(.21,.9,.02,x+.16+k*.21,8.3,z,c));};
   const sills=(wins,zp,dz=.12)=>{for(const wn of wins)m.box(wn.ww+.26,.07,.26,wn.x,wn.y-.035,zp+dz,0xd8d2c6)};
   const sideWin=(rows,nC,ww,hh,fr,sc)=>{for(const sx of[-1,1])for(const [y] of rows)for(let k=0;k<nC;k++){const z=-zf+2.6+k*((dp-5.2)/Math.max(1,nC-1));m.box(.1,hh+.16,ww+.16,sx*(w/2+.04),y+hh/2,z,fr);gl.box(.06,hh,ww,sx*(w/2+.09),y+hh/2,z,0x5d768c);m.box(.2,.06,ww+.3,sx*(w/2+.1),y-.03,z,sc||0xd8d2c6)}};
