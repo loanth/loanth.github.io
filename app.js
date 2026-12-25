@@ -1365,7 +1365,7 @@ LM.fac=(w,h,o)=>{const PW=o.px||1024,PH=Math.round(PW*h/w),S=PW/w,A=LM.cv(PW,PH)
  const bg=a.createLinearGradient(0,Y(0),0,Y(1.3));bg.addColorStop(0,'rgba(36,30,22,.55)');bg.addColorStop(1,'rgba(36,30,22,0)');a.fillStyle=bg;a.fillRect(0,Y(1.3),PW,1.3*S);b.fillStyle='rgba(0,0,0,0)';
  const rg=b.createLinearGradient(0,Y(0),0,Y(1.0));rg.addColorStop(0,'rgba(0,255,0,.0)');
  for(let i=0;i<46;i++){const x=r()*PW,y0=r()*PH*.7,l=PH*(.08+r()*.25),gr=a.createLinearGradient(0,y0,0,y0+l);gr.addColorStop(0,'rgba(40,34,26,.0)');gr.addColorStop(.2,`rgba(40,34,26,${.06+r()*.08})`);gr.addColorStop(1,'rgba(40,34,26,0)');a.fillStyle=gr;a.fillRect(x,y0,1+r()*3,l)}
- return{map:LM.tx(A,true),orm:LM.tx(B,false),em:LM.tx(E,true),wins}};
+ return{map:LM.tx(A,true),orm:LM.tx(B,false),em:LM.tx(E,true),wins,bg:o.bg,frame:o.frame,sill:o.sill,fw:o.fw||.07}};
 // ground plan under a campus building: lawn, forecourt with parking bays, pavement, kerb
 LM.ground=(w,dp,o)=>{const GW=w+10,GD=dp+10,PW=1024,S=PW/GW,PH=Math.round(GD*S),c=LM.cv(PW,PH),x=c.getContext('2d'),r=LM.rr;
  const X=m=>(m+GW/2)*S,Z=m=>(m-2+GD/2)*S;     // plane is centred on z=2
@@ -1505,12 +1505,37 @@ function campus(){const rr=LM.rr,archM=LM.archM(),glassM=LM.glassM(),roofT=LM.ro
    const nT=5,td=dp/nT,y0=h+.3;for(let k=0;k<nT;k++){const z0=-zf+k*td,z1=z0+td;const sl2=Math.hypot(td,2.4),an=Math.atan2(2.4,td);rf.box(w,.1,sl2,0,y0+1.2+.05,(z0+z1)/2,0xffffff,0,-an,0,[w/2,sl2/2]);gl.box(w-.4,2.3,.06,0,y0+1.2,z1-.03,0x5d768c);m.box(w,.14,.14,0,y0+2.45,z1-.05,0x8f9499);m.box(w,.12,.14,0,y0+.05,z1,0x6b7075);for(let x=-w/2;x<=w/2;x+=3)m.box(.1,2.4,.12,x,y0+1.2,z1-.02,0x6b7075);for(const sx of[-1,1])m.add(rtG(td,2.4,.18),0xaeb3b6,LM.mx(sx*(w/2-.1),y0,(z0+z1)/2,0,-PI/2,0))}
    for(const x of[-12,-7,8]){m.cyl(.45,.45,1.6,x,h+1.6,-3,0x9aa0a5,12);m.cyl(.62,.5,.2,x,h+2.5,-3,0x5d6168,12)}m.cyl(.3,.3,w*.5,0,h+3.3,-dp/2+1.5,0x9aa0a5,10,0,0,PI/2);m.box(3,1.6,2,-w/2+6,h+1.8,3,0xc8ccd0);m.cyl(.35,.35,4.5,w/2-4,h+2.3,-4,0x8a8f93,12);
    // yard: bus, bollards
-   const bus=(ox,oz,ry)=>{const bg2=new T.Shape(),R=.45,L2=12,H2=3.0;bg2.moveTo(-L2/2+R,0);bg2.lineTo(L2/2-R,0);bg2.quadraticCurveTo(L2/2,0,L2/2,R);bg2.lineTo(L2/2,H2-.9);bg2.quadraticCurveTo(L2/2,H2,L2/2-.7,H2);bg2.lineTo(-L2/2+.5,H2);bg2.quadraticCurveTo(-L2/2,H2,-L2/2,H2-.5);bg2.lineTo(-L2/2,R);bg2.quadraticCurveTo(-L2/2,0,-L2/2+R,0);
-    const bgg=new T.ExtrudeGeometry(bg2,{depth:2.3,bevelEnabled:true,bevelThickness:.12,bevelSize:.12,bevelSegments:2});bgg.translate(0,0,-1.15);const M2=(x,y,z,a=0)=>LM.mx(ox+x*Math.cos(ry)+z*Math.sin(ry),y,oz-x*Math.sin(ry)+z*Math.cos(ry),0,ry+a,0);
-    m.add(bgg,0xeef0ee,M2(0,.5,0),.02);m.add(new T.BoxGeometry(12.05,.4,2.6),0x2b2e32,M2(0,.62,0));m.add(new T.BoxGeometry(11.9,.18,2.62),0x1e64b4,M2(0,1.1,0));
-    gl.add(new T.BoxGeometry(11.0,1.0,2.62),0x2a3a4a,M2(-.2,2.35,0));gl.add(new T.BoxGeometry(.06,1.5,2.2),0x2a3a4a,M2(6.12,2.2,0));m.add(new T.BoxGeometry(3.4,.3,1.6),0xd9dcdd,M2(-1,3.65,0));
-    for(const wx of[-3.8,3.9])for(const wz of[-1.15,1.15]){m.add(new T.CylinderGeometry(.52,.52,.32,18).rotateX(PI/2),0x151515,M2(wx,.52,wz));m.add(new T.CylinderGeometry(.3,.3,.34,12).rotateX(PI/2),0xb5b8bb,M2(wx,.52,wz))}
-    for(const sx of[-1,1])m.add(new T.BoxGeometry(.9,.1,.1),0xd8261a,M2(6.05,.8,sx*.85));};
+   // city bus (low-floor, 12 m): glossy painted shell, flush dark glazing with black pillars, raked windscreen, glazed doors,
+   // wheel arches with tyres and polished rims, LED lamps, roof HVAC pod, mirrors on stalks, blue livery band
+   const bus=(ox,oz,ry)=>{const G=new T.Group();G.position.set(ox,0,oz);G.rotation.y=ry;g.add(G);
+    const paint=new T.MeshPhysicalMaterial({color:0xf3f4f2,roughness:.28,metalness:.05,clearcoat:.9,clearcoatRoughness:.12,envMapIntensity:1.1}),
+     blue=new T.MeshPhysicalMaterial({color:0x1e5fb0,roughness:.3,clearcoat:.9,clearcoatRoughness:.12}),dark=new T.MeshStandardMaterial({color:0x1c1f22,roughness:.6,metalness:.2}),
+     glz=new T.MeshPhysicalMaterial({color:0x141c24,roughness:.04,metalness:.35,clearcoat:1,clearcoatRoughness:.02,envMapIntensity:2}),rub=new T.MeshStandardMaterial({color:0x141414,roughness:.92}),
+     rim=new T.MeshStandardMaterial({color:0xc9ccd0,roughness:.22,metalness:.95}),led=new T.MeshStandardMaterial({color:0xffffff,emissive:0xfff4e0,emissiveIntensity:.6,roughness:.1}),
+     red=new T.MeshStandardMaterial({color:0x7a0808,emissive:0xff1a10,emissiveIntensity:.4,roughness:.2});
+    const add=(geo,mt,x,y,z,rx=0,ryy=0,rz=0)=>{const o=new T.Mesh(geo,mt);o.position.set(x,y,z);o.rotation.set(rx,ryy,rz);o.castShadow=o.receiveShadow=true;G.add(o);return o};
+    const L2=12,H2=3.05,Wd=2.5,R=.35;const pr=new T.Shape();pr.moveTo(-L2/2+R,.3);pr.lineTo(L2/2-.25,.3);pr.quadraticCurveTo(L2/2,.3,L2/2,.6);pr.lineTo(L2/2+.05,2.5);pr.quadraticCurveTo(L2/2,H2,L2/2-.55,H2);
+    pr.lineTo(-L2/2+.4,H2);pr.quadraticCurveTo(-L2/2,H2,-L2/2,H2-.4);pr.lineTo(-L2/2,.3+R);pr.quadraticCurveTo(-L2/2,.3,-L2/2+R,.3);
+    // wheel arches cut out of the side profile
+    for(const wx of[-3.3,3.6]){const hp=new T.Path();hp.absarc(wx,.62,.62,0,PI,false);pr.holes.push(hp)}
+    const bg=new T.ExtrudeGeometry(pr,{depth:Wd-.2,bevelEnabled:true,bevelThickness:.1,bevelSize:.1,bevelSegments:4,curveSegments:16});bg.translate(0,0,-(Wd-.2)/2);add(bg,paint,0,0,0);
+    // arch liners (dark half tubes) and tyres with rims and hub
+    for(const wx of[-3.3,3.6])for(const sz of[-1,1]){add(new T.CylinderGeometry(.64,.64,.5,24,1,true,PI/2,PI),dark,wx,.62,sz*.98,PI/2,0,0).material.side=T.DoubleSide;
+     add(new T.CylinderGeometry(.5,.5,.32,28).rotateX(PI/2),rub,wx,.5,sz*1.0);add(new T.CylinderGeometry(.31,.31,.34,20).rotateX(PI/2),rim,wx,.5,sz*1.0);add(new T.CylinderGeometry(.1,.1,.36,12).rotateX(PI/2),dark,wx,.5,sz*1.0)}
+    // skirt + livery band
+    for(const sz of[-1,1]){add(new T.PlaneGeometry(L2-.4,.28),dark,0,.48,sz*(Wd/2+.002),0,sz<0?PI:0,0);add(new T.PlaneGeometry(L2-.5,.16),blue,-.1,1.12,sz*(Wd/2+.003),0,sz<0?PI:0,0);
+     // flush side glazing band and black pillars
+     add(new T.PlaneGeometry(10.6,1.18),glz,-.35,2.15,sz*(Wd/2+.004),0,sz<0?PI:0,0);for(let k=0;k<8;k++)add(new T.PlaneGeometry(.09,1.2),dark,-5.5+k*1.48,2.15,sz*(Wd/2+.006),0,sz<0?PI:0,0)}
+    // doors on the kerb side (+z): full height glass leaves with black frames
+    for(const dx of[4.7,.4]){add(new T.PlaneGeometry(1.25,2.45),glz,dx,1.55,Wd/2+.008);add(new T.PlaneGeometry(.05,2.45),dark,dx,1.55,Wd/2+.01);for(const e of[-.62,.62])add(new T.PlaneGeometry(.05,2.45),dark,dx+e,1.55,Wd/2+.01)}
+    // raked windscreen, destination display, rear window, lamps, mirrors, roof pod
+    add(new T.PlaneGeometry(Wd-.1,2.0),glz,L2/2+.1,1.75,0,0,PI/2,0).rotation.set(0,PI/2,-.04);
+    {const dsp=tex(512,64,(x,W2,H2)=>{x.fillStyle='#0b0b0b';x.fillRect(0,0,W2,H2);x.fillStyle='#ffb020';x.font='700 40px "Saira Condensed",sans-serif';x.textBaseline='middle';x.fillText('12  ANNONAY · GARE',16,34)});
+     add(new T.PlaneGeometry(1.8,.24),new T.MeshStandardMaterial({map:dsp,emissive:0xffffff,emissiveMap:dsp,emissiveIntensity:.8}),L2/2+.13,2.88,0,0,PI/2,0)}
+    add(new T.PlaneGeometry(Wd-.5,.9),glz,-L2/2-.11,2.35,0,0,-PI/2,0);
+    for(const sz of[-1,1]){add(new T.BoxGeometry(.06,.14,.42),led,L2/2+.1,.85,sz*.82);add(new T.BoxGeometry(.06,.3,.16),red,-L2/2-.1,1.0,sz*1.0);
+     const ma=add(new T.CylinderGeometry(.025,.025,.7,6),dark,L2/2+.1,2.65,sz*1.35,PI/2-.3*sz,0,0);add(new T.BoxGeometry(.12,.42,.22),dark,L2/2+.18,2.35,sz*1.62)}
+    {const pd=new T.BoxGeometry(3.6,.32,1.7,1,1,1);add(pd,paint,-1,H2+.18,0);add(new T.BoxGeometry(3.4,.04,1.5),dark,-1,H2+.35,0)}};
    bus(-w/2+9,zf+5.6,.05);
    for(let k=0;k<6;k++)m.cyl(.1,.1,.8,-w/2+2+k*1.4,.4,zf+3.2,0xe0b020,8);hedge(w/2-3,zf+3.8,8,.8);tree(-w/2-4,zf-2,1.2);tree(w/2+4,0,1.3);tree(w/2+4.5,7,1);lamp(0,zf+5.5);lamp(14,zf+5.5);lamp(-14,zf+5.5);
    wins=fc.wins;sills(wins,zf,.1);roofM=roofZ;b.sgW=14;b.sgH=2.1;b.sgY=8.5;b.sgZ=.12;b.sgX=0}
@@ -1529,6 +1554,27 @@ function campus(){const rr=LM.rr,archM=LM.archM(),glassM=LM.glassM(),roofT=LM.ro
   // ---- facade plane (PBR: ORM packed), build merged meshes
   const fM=new T.MeshStandardMaterial({map:fc.map,roughnessMap:fc.orm,metalnessMap:fc.orm,bumpMap:fc.orm,bumpScale:1.6,roughness:1,metalness:1,emissive:0xffffff,emissiveMap:fc.em,emissiveIntensity:0,envMapIntensity:1.25});mats.push(fM);if(QL>0){fM.onBeforeCompile=sh=>{sh.uniforms.cwT=LM.cwT;sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nuniform sampler2D cwT;').replace('#include <map_fragment>','#include <map_fragment>\n{vec4 cq=texture2D(cwT,vMapUv*vec2('+(w/5).toFixed(3)+','+(h/5).toFixed(3)+'));float lw=dot(diffuseColor.rgb,vec3(.33));diffuseColor.rgb*=mix(1.,(.45+1.1*cq.z)*.82,smoothstep(.45,.75,lw));}');};fM.customProgramCacheKey=()=>'facCw'}
   const fp=new T.Mesh(new T.PlaneGeometry(w,h),fM);fp.position.set(0,h/2,zf+.012);fp.receiveShadow=true;g.add(fp);
+  // real wall thickness: the facade is rebuilt as a solid skin standing 22 cm proud, with openings for every window; the painted
+  // window (frame, glass, night light) stays on the back plane, so each opening reads as a deep recess with lit reveals and a stone sill
+  if(QL>0){const D=.22,sh2=new T.Shape([V(-w/2,0),V(w/2,0),V(w/2,h),V(-w/2,h)].map(p=>new T.Vector2(p.x,p.y)));
+   for(const wn of fc.wins){const x0=wn.x-wn.ww/2-.02,x1=wn.x+wn.ww/2+.02,y0=wn.y-.01,y1=wn.y+wn.hh+.02;sh2.holes.push(new T.Path([new T.Vector2(x0,y0),new T.Vector2(x0,y1),new T.Vector2(x1,y1),new T.Vector2(x1,y0)]))}
+   const wg=new T.ShapeGeometry(sh2),wp=wg.attributes.position,wu=new Float32Array(wp.count*2);for(let k=0;k<wp.count;k++){wu[k*2]=(wp.getX(k)+w/2)/w;wu[k*2+1]=wp.getY(k)/h}wg.setAttribute('uv',new T.BufferAttribute(wu,2));wg.computeVertexNormals();
+   const wm=new T.Mesh(wg,fM);wm.position.set(0,0,zf+.012+D);wm.receiveShadow=wm.castShadow=true;g.add(wm);
+   const bgc=new T.Color(fc.bg||'#cccccc').multiplyScalar(.82).getHex(),slc=new T.Color(fc.sill||'#d8d2c6').getHex(),frc=new T.Color(fc.frame||'#ffffff').getHex();
+   const fzz=zf+.012+D/2;
+   // side and top returns so the thicker skin closes against the building box
+   m.box(D,h,.0+D,-w/2+D/2-.0,h/2,fzz,bgc);m.box(D,h,D,w/2-D/2,h/2,fzz,bgc);m.box(w,.12,D,0,h-.06,fzz,bgc);
+   for(const wn of fc.wins){const x0=wn.x-wn.ww/2-.02,x1=wn.x+wn.ww/2+.02,y0=wn.y-.01,y1=wn.y+wn.hh+.02,cw=x1-x0,ch=y1-y0;
+    m.box(.03,ch,D,x0+.015,y0+ch/2,fzz,bgc);m.box(.03,ch,D,x1-.015,y0+ch/2,fzz,bgc);m.box(cw,.03,D,wn.x,y1-.015,fzz,new T.Color(bgc).multiplyScalar(.7).getHex());   // reveals (head darker: shade)
+    m.box(cw+.16,.07,D+.1,wn.x,y0-.035,fzz+.05,slc);                                                       // projecting sill with drip
+    m.box(cw-.04,.05,.05,wn.x,y0+.025,zf+.04,frc)}                                                          // bottom rail of the real frame
+   // plinth band and a stepped cornice along the front
+   m.box(w+.06,.62,D+.06,0,.31,fzz+.03,new T.Color(bgc).multiplyScalar(.62).getHex());m.box(w+.3,.2,D+.34,0,h-.1,fzz+.17,slc);m.box(w+.18,.1,D+.2,0,h-.25,fzz+.1,slc);
+   // real glazing: reflective panes in every opening (semi-transparent so the painted interior and the night lights show through)
+   {if(!LM.paneM)LM.paneM=new T.MeshPhysicalMaterial({color:0x3e4e5c,metalness:.1,roughness:.03,transparent:true,opacity:.42,envMapIntensity:2.2,clearcoat:1,clearcoatRoughness:.02,depthWrite:false});
+    const pg=[];for(const wn of fc.wins){const q=new T.PlaneGeometry(wn.ww-.04,wn.hh-.04);q.translate(wn.x,wn.y+wn.hh/2,zf+.07);pg.push(q)}
+    if(pg.length){const pm=new T.Mesh(mergeGeometries(pg),LM.paneM);pm.renderOrder=2;g.add(pm)}}
+   b.sgZ=(b.sgZ||0)+D}
   m.build(archM,g);if(BRD.length)S.add(broadImp(BRD));if(LV.length){const lm=new T.Mesh(mergeGeometries(LV),LEAF.m);lm.customDepthMaterial=LEAF.d;lm.castShadow=lm.receiveShadow=true;g.add(lm)}rf.build(roofM,g);gl.build(glassM,g,false);
   // ---- name sign: backing box + letters printed with bump relief + night glow
   const sgW=b.sgW,sgH=b.sgH,st=sign(kind===2?'IVECO BUS':b.t.toUpperCase(),kind===3?'Saint-Étienne':null,sgW,sgH,kind===2?'#1e64b4':kind===3?'#d8261a':'#16161a','#ffffff');
