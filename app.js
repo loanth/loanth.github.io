@@ -398,7 +398,7 @@ vec2 hs(vec2 w){vec2 g=(w-uO)/uCs,i=floor(g),f=g-i,t=(i+.5)/uSz,d=1./uSz;vec2 a=
 const HD=[{u:.6,v:136/512,rot:-.239},{u:.336,v:238/512,rot:.025},{u:.35,v:.3,rot:0}];
 const sunDirOf=h=>{const th=2*PI*(h.u-.5-h.rot),el=(.5-h.v)*PI;return V(Math.cos(el)*Math.cos(th),Math.sin(el),Math.cos(el)*Math.sin(th)).normalize()};
 const SUN=[sunDirOf(HD[0]),sunDirOf(HD[1]),V(.35,.8,.25).normalize()];
-const skyFrag=`uniform sampler2D d0,d1,d2;uniform vec3 w,rot,sunD;uniform float sunK,bgEx,maxV,fy,rg,rbK;uniform vec3 rbD;uniform vec4 clV;uniform vec3 clC;
+const skyFrag=`uniform sampler2D d0,d1,d2;uniform vec3 w,rot,sunD;uniform float sunK,bgEx,maxV,fy,rg,rbK;uniform vec3 rbD;uniform vec4 clV;uniform vec3 clC;uniform float snK;
 float cH(vec2 p){p=fract(p*vec2(.1031,.103));p+=dot(p,p.yx+33.33);return fract((p.x+p.y)*p.x);}
 float cN(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(cH(i),cH(i+vec2(1,0)),f.x),mix(cH(i+vec2(0,1)),cH(i+vec2(1,1)),f.x),f.y);}
 const mat2 cM=mat2(1.6,1.2,-1.2,1.6);
@@ -408,7 +408,13 @@ float cD(vec2 p,float cv){vec2 q=p+.55*vec2(cN(p*.6+4.1),cN(p*.6+9.7));float b=c
 vec2 eq(vec3 d,float r){return vec2(fract(atan(d.z,d.x)/6.2831853+.5+r),abs(fy-(asin(clamp(d.y,-1.,1.))/3.14159265+.5)));}
 void main(){vec3 d=normalize(vP);vec3 c=vec3(0.);
  c+=w.x*min(tx(d0,eq(d,rot.x)),vec3(maxV));c+=w.y*min(tx(d1,eq(d,rot.y)),vec3(maxV));c+=w.z*min(tx(d2,eq(d,rot.z)),vec3(maxV));
- float hL=dot(c,vec3(.3,.45,.25));c*=bgEx;{float up=smoothstep(.02,.55,d.y);c*=mix(vec3(1.),vec3(.82,.94,1.14),up*w.x);vec2 hz=normalize(d.xz+1e-4),sz=normalize(sunD.xz+1e-4);float az=max(dot(hz,sz),0.),lo=exp(-max(d.y,0.)*5.);c+=w.y*bgEx*(vec3(1.,.42,.12)*pow(az,4.)*lo*.55+vec3(.9,.5,.3)*lo*.12);c*=mix(vec3(1.),vec3(1.05,.92,.86),w.y*(1.-up));}if(rbK>.001){float ag=degrees(acos(clamp(dot(d,rbD),-1.,1.))),h=smoothstep(-.01,.06,d.y)*(1.-smoothstep(.35,.7,d.y));float t1=(42.4-ag)/2.6,t2=(ag-50.6)/3.2;vec3 b1=clamp(vec3(1.-abs(t1*3.-.4),1.-abs(t1*3.-1.4),1.-abs(t1*3.-2.5)),0.,1.)*step(0.,t1)*step(t1,1.),b2=clamp(vec3(1.-abs(t2*3.-.4),1.-abs(t2*3.-1.4),1.-abs(t2*3.-2.5)),0.,1.)*step(0.,t2)*step(t2,1.);float dk=smoothstep(42.6,44.,ag)*(1.-smoothstep(49.,50.6,ag));c=c*(1.-.1*dk*rbK*h)+rbK*h*bgEx*(b1*.16+b2*.06)*(.6+.4*dot(c,vec3(.33)));}if(clV.x>.001&&d.y>0.){
+ float hL=dot(c,vec3(.3,.45,.25));
+ if(snK>.001&&d.y>-.02){// zone de neige : les reliefs du panorama (pas le ciel) se couvrent de neige, davantage en altitude et sur les zones claires
+  float sk=1.-smoothstep(.42,.62,hL),sat=max(c.r,max(c.g,c.b))-min(c.r,min(c.g,c.b));sk*=1.-smoothstep(.55,.7,d.y*2.+hL);
+  vec2 q=vec2(atan(d.z,d.x)*40.,d.y*90.);float n=cN(q)*.6+cN(q*2.7)*.4,line=smoothstep(.02,.1,d.y+(n-.5)*.06)*.85+.15;
+  float cov=clamp(line*(.6+.5*smoothstep(.05,.26,hL))+(n-.5)*.4,0.,1.)*sk*snK*(.6+.4*smoothstep(.03,.12,hL));
+  vec3 snc=vec3(.8,.84,.93)*(.26+2.1*hL)*(.85+.3*n)+vec3(.1,.07,.05)*w.y*hL;c=mix(c,snc,cov);}
+ c*=bgEx;{float up=smoothstep(.02,.55,d.y);c*=mix(vec3(1.),vec3(.82,.94,1.14),up*w.x);vec2 hz=normalize(d.xz+1e-4),sz=normalize(sunD.xz+1e-4);float az=max(dot(hz,sz),0.),lo=exp(-max(d.y,0.)*5.);c+=w.y*bgEx*(vec3(1.,.42,.12)*pow(az,4.)*lo*.55+vec3(.9,.5,.3)*lo*.12);c*=mix(vec3(1.),vec3(1.05,.92,.86),w.y*(1.-up));}if(rbK>.001){float ag=degrees(acos(clamp(dot(d,rbD),-1.,1.))),h=smoothstep(-.01,.06,d.y)*(1.-smoothstep(.35,.7,d.y));float t1=(42.4-ag)/2.6,t2=(ag-50.6)/3.2;vec3 b1=clamp(vec3(1.-abs(t1*3.-.4),1.-abs(t1*3.-1.4),1.-abs(t1*3.-2.5)),0.,1.)*step(0.,t1)*step(t1,1.),b2=clamp(vec3(1.-abs(t2*3.-.4),1.-abs(t2*3.-1.4),1.-abs(t2*3.-2.5)),0.,1.)*step(0.,t2)*step(t2,1.);float dk=smoothstep(42.6,44.,ag)*(1.-smoothstep(49.,50.6,ag));c=c*(1.-.1*dk*rbK*h)+rbK*h*bgEx*(b1*.16+b2*.06)*(.6+.4*dot(c,vec3(.33)));}if(clV.x>.001&&d.y>0.){
   // cumulus deck: ray hits a plane, 2-scale fbm density, self-shadow toward the sun (two taps), silver lining, horizon fade
   vec2 p=d.xz/(d.y+.06)*.9+vec2(clV.y*.012,clV.y*.005);float cv=clV.z,dn=cD(p,cv);
   if(dn>.002){vec2 sd=normalize(sunD.xz+1e-4)*(.09+.05*(1.-sunD.y));float d1=cD(p+sd,cv),d2=cD(p+sd*2.4,cv);
@@ -422,7 +428,7 @@ void main(){vec3 d=normalize(vP);vec3 c=vec3(0.);
  }
  float s=max(dot(d,sunD),0.);c+=sunK*(pow(s,4000.)*25.+pow(s,300.)*.8+pow(s,28.)*.1+pow(s,6.)*.02);gl_FragColor=vec4(c,1.);}`;
 const skyVert='varying vec3 vP;void main(){vP=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}';
-const mkSky=(ex,maxV)=>new T.ShaderMaterial({uniforms:{d0:{value:null},d1:{value:null},d2:{value:null},w:{value:new T.Vector3(1,0,0)},rot:{value:new T.Vector3(HD[0].rot,HD[1].rot,HD[2].rot)},sunD:{value:new T.Vector3()},sunK:{value:0},fy:{value:0},rg:{value:0},bgEx:{value:ex},maxV:{value:maxV},rbK:{value:0},rbD:{value:new T.Vector3(0,-1,0)},clV:{value:new T.Vector4(0,0,.5,0)},clC:{value:new T.Color(1,1,1)}},vertexShader:skyVert,fragmentShader:skyFrag,side:T.BackSide,depthWrite:false,fog:false});
+const mkSky=(ex,maxV)=>new T.ShaderMaterial({uniforms:{d0:{value:null},d1:{value:null},d2:{value:null},w:{value:new T.Vector3(1,0,0)},rot:{value:new T.Vector3(HD[0].rot,HD[1].rot,HD[2].rot)},sunD:{value:new T.Vector3()},sunK:{value:0},fy:{value:0},rg:{value:0},bgEx:{value:ex},maxV:{value:maxV},rbK:{value:0},rbD:{value:new T.Vector3(0,-1,0)},snK:{value:0},clV:{value:new T.Vector4(0,0,.5,0)},clC:{value:new T.Color(1,1,1)}},vertexShader:skyVert,fragmentShader:skyFrag,side:T.BackSide,depthWrite:false,fog:false});
 const skyMat=mkSky(1.35,10),envMat=mkSky(1,300);
 const sky=new T.Mesh(new T.SphereGeometry(4500,48,24),skyMat);sky.renderOrder=-1;sky.frustumCulled=false;S.add(sky);
 const pmrem=new T.PMREMGenerator(R),envS=new T.Scene();envS.add(new T.Mesh(new T.SphereGeometry(10,48,24),envMat));
@@ -2767,7 +2773,7 @@ function decoUpd(dt,t,u,spd){if(!DECO.rain)return;const tt=RM?0:t;
  roadM.roughness=lerp(1,.2,wet);roadM.color.setScalar(lerp(1,.55,wet));roadM.envMapIntensity=lerp(.7,1.9,wet);
  S.fog.color.lerp(ca.setHex(0x7d8791),rk*.75).lerp(cb.setHex(0xd9dee3),mk*.55).lerp(ca.setHex(0xc9d3dc),sk*.4);hemi.color.copy(S.fog.color);
  {const fr=lerp(lerp(lerp(1700,780,mk),430,rk),650,sk);S.fog.density=1.1/fr;FOGU.fogHg.value.set(lerp(.0032,.0012,rk+sk),cam.position.y-3,lerp(110,40,rk));FOGU.fogSunC.value.multiplyScalar(1-rk-.5*sk)}
- sunL.intensity*=1-.75*rk-.3*sk;skyMat.uniforms.bgEx.value*=1-.5*rk;skyMat.uniforms.sunK.value*=1-rk;{const v=skyMat.uniforms.clV.value;v.z=.5-.32*rk-.12*sk-.06*mk;v.w=rk;v.x=Math.max(v.x,rk*.95)}
+ sunL.intensity*=1-.75*rk-.3*sk;skyMat.uniforms.bgEx.value*=1-.5*rk;skyMat.uniforms.sunK.value*=1-rk;skyMat.uniforms.snK.value=QL>0||!MOB?sk:0;{const v=skyMat.uniforms.clV.value;v.z=.5-.32*rk-.12*sk-.06*mk;v.w=rk;v.x=Math.max(v.x,rk*.95)}
  for(const q of DECO.mistB){const k=mk*(.75+.25*Math.sin(tt*.3+q.userData.ph));q.material.opacity=q.userData.o*k;q.visible=k>.01;q.position.x=q.userData.x0+Math.sin(tt*.05+q.userData.ph)*8}
  // rain streaks
  {const R0=DECO.rain,on=rk>.01;R0.o.visible=on;if(on){const cx=cam.position.x,cy=cam.position.y,cz=cam.position.z,bx=46,by=30,sl=.05+spd*.0015;R0.o.material.opacity=.42*rk;
