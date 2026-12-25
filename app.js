@@ -1702,7 +1702,8 @@ function pitlane(){const sv=[...document.querySelectorAll('#p-services .svc div'
  const cT=bpTx(bpCv(512,512,concF,0),true),cN=bpNrm(bpCv(512,512,concF,1),1.6);
  const concM=new T.MeshStandardMaterial({map:cT,normalMap:cN,color:0xe6e2da,roughness:.85}),inM=new T.MeshStandardMaterial({map:cT,normalMap:cN,color:0xf2efe8,roughness:.6,emissive:0xffffff,emissiveMap:cT,emissiveIntensity:.3});emis.push([inM,.3,1]);
  const asT=bpTx(bpCv(512,512,(x,w,h)=>{x.fillStyle='#8a8a8e';x.fillRect(0,0,w,h);for(let k=0;k<14000;k++){const v=100+bpR()*90|0;x.fillStyle=`rgba(${v},${v},${v+3},.5)`;x.fillRect(bpR()*w,bpR()*h,1+bpR()*2,1+bpR()*2)}x.strokeStyle='rgba(20,20,22,.45)';x.lineWidth=2;for(let k=0;k<4;k++){x.beginPath();let px=bpR()*w,py=0;x.moveTo(px,py);for(let j=0;j<8;j++){px+=(bpR()-.5)*60;py+=h/8;x.lineTo(px,py)}x.stroke()}}),true);
- const asM=new T.MeshStandardMaterial({map:asT,roughness:.92,envMapIntensity:.6});
+ const asM=QL>0&&TX.asph?new T.MeshStandardMaterial({map:TX.asph,normalMap:TX.asphN,roughnessMap:TX.asphR,normalScale:new T.Vector2(.9,.9),color:0x9a9aa0,roughness:1,envMapIntensity:.7}):new T.MeshStandardMaterial({map:asT,roughness:.92,envMapIntensity:.6});
+ if(QL>0){LM.dirt(concM,true);concM.color.setHex(0xb8b4ac)}
  const miscM=new T.MeshStandardMaterial({vertexColors:true,roughness:.55,metalness:.25}),steelM=new T.MeshStandardMaterial({color:0xb9bdc2,metalness:.9,roughness:.35,envMapIntensity:1.2}),lampM=new T.MeshStandardMaterial({color:0x222222,emissive:0xfff2d8,emissiveIntensity:0});emis.push([lampM,.5,5]);
  // ground: apron, garage floor
  aIn.box(LL,.25,D+.4,0,.1,0,null,3);
@@ -1713,7 +1714,20 @@ function pitlane(){const sv=[...document.querySelectorAll('#p-services .svc div'
  aCo.box(LL+1.4,.5,D+3.4,0,H+.25,1.3,null,3);
  for(let k=0;k<nb;k++){const x0=-LL/2+.6+bw*(k+.5);aCo.box(bw-.2,H-3.7,.5,x0,(3.7+H)/2,Zf-.25,null,3);aMs.box(bw-.2,.12,.52,x0,3.7,Zf-.25,'#2b2d31')}
  // pit wall + fence, lane markings
- aCo.box(LL+6,1.1,.45,0,.65,12.5,null,3);aMs.box(LL+6,.12,.5,0,1.25,12.5,RED);
+ if(QL>0){const nj=new T.Shape();nj.moveTo(-.4,0);nj.lineTo(.4,0);nj.lineTo(.4,.08);nj.lineTo(.27,.3);nj.lineTo(.14,1.2);nj.lineTo(-.14,1.2);nj.lineTo(-.27,.3);nj.lineTo(-.4,.08);nj.closePath();
+   const ng=new T.ExtrudeGeometry(nj,{depth:LL+6,bevelEnabled:false});ng.rotateY(PI/2);ng.translate(-(LL+6)/2,.1,12.5);{const u=ng.attributes.uv,q=ng.attributes.position;for(let k=0;k<u.count;k++)u.setXY(k,q.getX(k)/3,(q.getY(k)+q.getZ(k))/3);const nm=new T.Mesh(ng,concM);nm.castShadow=nm.receiveShadow=true;g.add(nm)}aMs.box(LL+6,.1,.3,0,1.33,12.5,RED);
+   // sponsor boards on the lane side + timing stands on the pit wall
+   const SPN=['LOAN THOMAS','WEB · APPS · SEO','ANNONAY','SAINT-ÉTIENNE','DEV · DESIGN','PIT LANE 80'],spT=tex(2048,128,(x,w,h)=>{const n=SPN.length,cw=w/n;SPN.forEach((t,k)=>{x.fillStyle=k%2?'#f4f0e8':'#16161a';x.fillRect(k*cw,0,cw,h);x.fillStyle=k%2?'#d8261a':'#f4f0e8';x.textAlign='center';x.textBaseline='middle';x.font='800 70px "Saira Condensed",sans-serif';x.fillText(t,k*cw+cw/2,h/2+4)})});
+   spT.wrapS=T.RepeatWrapping;spT.repeat.set(Math.round((LL+6)/18),1);for(const sz of[-1,1]){const sp=new T.Mesh(new T.PlaneGeometry(LL+6,.42),new T.MeshStandardMaterial({map:spT,roughness:.5}));sp.position.set(0,.9,12.5+sz*.205);sp.rotation.set(-sz*.145,sz<0?PI:0,0);g.add(sp)}
+   for(const sx of[-.3,.05,.32]){const x=sx*LL;aMs.box(4.2,.1,1.6,x,3.2,12.3,'#1c1e22');for(const dx of[-1.9,1.9])aSt.cyl(V3(x+dx,1.3,12.6),V3(x+dx,3.2,12.6),.05,null,6);aMs.box(4,.08,.9,x,1.75,12.1,'#2b2e33');
+    for(let k=0;k<4;k++){aMs.box(.7,.45,.06,x-1.35+k*.9,2.15,12.05,'#0d0e10');aLp.box(.62,.36,.02,x-1.35+k*.9,2.15,12.02,null)}
+    for(let k=0;k<3;k++){aMs.box(.45,.06,.45,x-1.2+k*1.2,.75,11.5,'#202226');aSt.cyl(V3(x-1.2+k*1.2,.24,11.5),V3(x-1.2+k*1.2,.75,11.5),.03,null,5);aMs.box(.42,.5,.06,x-1.2+k*1.2,1.0,11.7,'#202226')}}
+   // apron kit in front of each box: tyre stacks with red warmers, trolley, jack, cones, pit board
+   for(let k=0;k<nb;k++){const x0=-LL/2+.6+bw*(k+.5);for(const [dx,n] of[[-2.2,4],[-1.55,3]])for(let t=0;t<n;t++){aMs.put(new T.CylinderGeometry(.31,.31,.24,18),bpM4.makeTranslation(x0+dx,.36+t*.25,Zf+1.4),'#141416');aMs.put(new T.CylinderGeometry(.33,.33,.2,18,1,true),bpM4.makeTranslation(x0+dx,.36+t*.25,Zf+1.4),k%2?'#d8261a':'#2b2e33')}
+    aMs.box(1.1,.06,.6,x0+1.9,.62,Zf+1.3,'#9aa0a6');aMs.box(1.1,.06,.6,x0+1.9,.3,Zf+1.3,'#9aa0a6');for(const ex of[-.5,.5])for(const ez of[-.25,.25])aSt.cyl(V3(x0+1.9+ex,.24,Zf+1.3+ez),V3(x0+1.9+ex,.95,Zf+1.3+ez),.02,null,4);aMs.box(.5,.32,.4,x0+1.7,.82,Zf+1.3,RED);
+    aMs.box(.25,.12,1.3,x0+.6,.32,Zf+2.2,RED);aSt.cyl(V3(x0+.6,.36,Zf+2.8),V3(x0+.6,1.1,Zf+3.4),.03,null,5);
+    for(const cz of[0,1])aMs.put(new T.ConeGeometry(.16,.45,10),bpM4.makeTranslation(x0-.4+cz*.9,.45,Zf+4.4),'#f26a10')}}
+ else{aCo.box(LL+6,1.1,.45,0,.65,12.5,null,3);aMs.box(LL+6,.12,.5,0,1.25,12.5,RED)}
  for(let x=-LL/2-2.8;x<=LL/2+2.9;x+=3.05)aSt.cyl(V3(x,1.2,12.5),V3(x,2.9,12.5),.04,null,6);aSt.cyl(V3(-LL/2-2.8,2.9,12.5),V3(LL/2+2.9,2.9,12.5),.03,null,6);
  const fT=bpTx(bpCv(64,64,(x,w,h)=>{x.strokeStyle='#aab0b6';x.lineWidth=3;x.beginPath();x.moveTo(0,0);x.lineTo(w,h);x.moveTo(w,0);x.lineTo(0,h);x.moveTo(-w,0);x.lineTo(0,h);x.moveTo(w,h);x.lineTo(2*w,0);x.moveTo(0,-h);x.lineTo(w,0);x.moveTo(0,h);x.lineTo(w,2*h);x.stroke()}),true,(LL+6)/.5,1.7/.5);
  const fence=new T.Mesh(new T.PlaneGeometry(LL+6,1.7),new T.MeshStandardMaterial({map:fT,alphaTest:.4,side:T.DoubleSide,roughness:.5,metalness:.6}));fence.position.set(0,2.05,12.5);g.add(fence);
@@ -1722,6 +1736,16 @@ function pitlane(){const sv=[...document.querySelectorAll('#p-services .svc div'
   for(let k=0;k<nb;k++){const x0=-LL/2+.6+bw*(k+.5);x.lineWidth=.14*pm;x.strokeRect(mx(x0-bw/2+.6),mz(5.2),(bw-1.2)*pm,3.4*pm);x.globalAlpha=.85;x.fillText('0'+(k+1),mx(x0),mz(6.9));x.globalAlpha=1}
   for(const sx of[-1,1]){const cx=mx(sx*(LL/2+1.6)),cy=mz(10.4);x.strokeStyle='#d8261a';x.lineWidth=.22*pm;x.beginPath();x.arc(cx,cy,1.25*pm,0,PI*2);x.stroke();x.fillStyle='#f1eee6';x.font=`800 ${pm*1.1}px "Saira Condensed",sans-serif`;x.fillText('80',cx,cy+2)}}),true);
  const dec=new T.Mesh(new T.PlaneGeometry(DW,DZ1-DZ0),new T.MeshStandardMaterial({map:dT,transparent:true,depthWrite:false,roughness:.6,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2}));dec.rotation.x=-PI/2;dec.position.set(0,.236,(DZ0+DZ1)/2);g.add(dec);
+ // upper hospitality floor: glazed curtain wall set back over the boxes, slab edges, roof terrace railing, stair towers at both ends
+ if(QL>0){const U0=H+.5,UH=3.4,uz=Zf-.6;aCo.box(LL,.35,D-.2,0,U0+.17,-.1,null,3);aCo.box(LL+.8,.4,D+1.2,0,U0+UH+.2,.4,null,3);aCo.box(LL,UH,.3,0,U0+UH/2,-Zf+.15,null,3);
+  const gw=new T.Mesh(new T.PlaneGeometry(LL-.4,UH-.1),new T.MeshPhysicalMaterial({color:0x34414b,metalness:.55,roughness:.04,clearcoat:1,clearcoatRoughness:.03,envMapIntensity:1.6}));gw.position.set(0,U0+.35+UH/2-.1,uz);g.add(gw);
+  for(let x=-LL/2+.2;x<=LL/2-.19;x+=1.6)aMs.box(.09,UH-.1,.14,x,U0+.3+UH/2-.05,uz+.03,'#2b2e33');aMs.box(LL-.4,.09,.14,0,U0+1.45,uz+.03,'#2b2e33');
+  for(let x=-LL/2+1;x<LL/2;x+=3.2)aLp.box(2.2,.05,.25,x,U0+UH-.05,uz-1.4,null);
+  for(let x=-LL/2+.6;x<LL/2;x+=2.2)aMs.box(1.6,.75,.06,x,U0+.75,uz-2.6,x%4<2?'#d8261a':'#e8e4da');
+  for(let x=-LL/2+.3;x<=LL/2-.29;x+=1.4)aSt.cyl(V3(x,U0+UH+.4,Zf+.9),V3(x,U0+UH+1.4,Zf+.9),.025,null,5);aSt.cyl(V3(-LL/2+.3,U0+UH+1.4,Zf+.9),V3(LL/2-.3,U0+UH+1.4,Zf+.9),.035,null,6);
+  const rg=new T.Mesh(new T.PlaneGeometry(LL-.6,.95),new T.MeshPhysicalMaterial({color:0xa8c0cc,transparent:true,opacity:.28,roughness:.05,metalness:.1,depthWrite:false}));rg.position.set(0,U0+UH+.88,Zf+.92);g.add(rg);
+  for(const sx of[-1,1]){aCo.box(2.6,U0+UH+2.2,3.2,sx*(LL/2+1.5),(U0+UH+2.2)/2,-2.2,null,3);aMs.box(.06,U0+UH-.5,1.1,sx*(LL/2+2.81)-sx*.0,(U0+UH)/2+.6,-2.2,'#1c2228');aMs.box(2.7,.12,3.3,sx*(LL/2+1.5),U0+UH+2.26,-2.2,RED)}
+  for(const sx of[-.35,0,.35])for(const dz of[0])aMs.box(2.4,.9,1.2,sx*LL,U0+UH+.85,-2.4+dz,'#9aa0a6')}
  // checker fascia + gantry truss + floodlights
  const ck=bpTx(bpCv(1024,32,(x,w,h)=>{for(let k=0;k<64;k++)for(let r=0;r<2;r++){x.fillStyle=(k+r)%2?'#111':'#f4f0e8';x.fillRect(k*16,r*16,16,16)}}),true,3,1),fas=new T.Mesh(new T.PlaneGeometry(LL+1.4,.5),new T.MeshStandardMaterial({map:ck,roughness:.6}));fas.position.set(0,H+.25,Zf+3.02);g.add(fas);
  const GZ=Zf+2.6,GY0=H+2.3,GY1=H+3.9;
