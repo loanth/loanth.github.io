@@ -1981,6 +1981,10 @@ function finale(){const g=new T.Group();S.add(g);FIN.g=g;const SDE=new T.Vector3
   const rfC=bpCv(256,256,(x,w,h)=>{x.fillStyle='#808080';x.fillRect(0,0,w,h);for(let k=0;k<8;k++){const g_=x.createLinearGradient(k*32,0,k*32+32,0);g_.addColorStop(0,'#808080');g_.addColorStop(.45,'#808080');g_.addColorStop(.5,'#ffffff');g_.addColorStop(.55,'#808080');x.fillStyle=g_;x.fillRect(k*32,0,32,h)}});
   const roofM=new T.MeshStandardMaterial({color:0x2a2d32,metalness:.6,roughness:.42,normalMap:bpNrm(rfC,3,1,1)}),snowM=new T.MeshStandardMaterial({color:0xeef2f6,roughness:.85});
   const sN=dzStone(512,512,{seed:19,rows:5,sw:90,str:1.6}),plM=new T.MeshStandardMaterial({map:sN.map,normalMap:sN.nrm,roughness:.9});sN.map.repeat.set(.6,.6);sN.nrm.repeat.set(.6,.6);
+  // QL>0 : bardage en planches à recouvrement photographiées (Poly Haven weathered_plank_siding) et soubassement en moellons (old_stone_wall), chargés après coup
+  if(QL>0){const ld=new T.TextureLoader(),sw_=(m,f,k,rp,srgb)=>ld.load('assets/ph/'+f,t=>{if(srgb)t.colorSpace=T.SRGBColorSpace;t.wrapS=t.wrapT=T.RepeatWrapping;t.anisotropy=ANI;t.repeat.set(rp,rp);m[k]=t;m.needsUpdate=true});
+   sw_(extM,'weathered_plank_siding_diff.webp','map',.42,true);sw_(extM,'weathered_plank_siding_nor_gl.webp','normalMap',.42);extM.color.setRGB(1.25,1.18,1.1);extM.normalScale.set(1.3,1.3);
+   sw_(plM,'old_stone_wall_diff.webp','map',.45,true);sw_(plM,'old_stone_wall_nor_gl.webp','normalMap',.45);plM.normalScale=new T.Vector2(1.4,1.4)}
   // ---- murs : bardage sombre dehors, lambris clair dedans, soubassement en pierre ----
   const wall=(w,h,x,y,z,ry,inner)=>{box(w,h,TH,extM,x,y,z,{ry});const nx=Math.sin(ry)*inner,nz=Math.cos(ry)*inner;box(w-.02,h-.06,.03,intM,x+nx*(TH/2+.016),y+.03,z+nz*(TH/2+.016),{ry,sh:false})};
   wall(DZ,WH,WX,WH/2,DZ/2,PI/2,-1);wall(DZ,WH,-WX,WH/2,DZ/2,PI/2,1);
@@ -1996,6 +2000,10 @@ function finale(){const g=new T.Group();S.add(g);FIN.g=g;const SDE=new T.Vector3
    box(rL,.22,.05,trimM,sd*rL/2,-.08,(DZ+1.3)/2,o);box(rL,.22,.05,trimM,sd*rL/2,-.08,-(DZ+1.3)/2,o);box(.05,.22,DZ+1.3,trimM,sd*rL,-.08,0,o);
    const ce=new T.Group();ce.position.set(0,-.3,0);r.add(ce);box(rL-.6,.03,DZ-.1,ceilM,sd*(rL-.6)/2,0,0,{p:ce,sh:false})}
   box(.26,.2,DZ+1.35,roofM,0,RH+.12,DZ/2);
+  if(QL>0){// chevrons apparents sous l'avant-toit, pannes qui dépassent des pignons, cheminée en pierre avec chapeau, poutre de rive sculptée
+   for(const sd of[-1,1])for(let z=-.5;z<=DZ+.5;z+=.9){const r=new T.Group();r.position.set(0,RH+.04,z);r.rotation.z=-sd*ra;G.add(r);box(rL+.05,.16,.12,beamM,sd*(rL/2+.05),-.17,0,{p:r})}
+   for(const f of[.2,.5,.8])for(const sd of[-1,1]){const x=sd*(WX+EV)*f,y=RH-(RH-WH)*f*((WX+EV)/(WX+EV))+.02;box(.2,.24,DZ+2.1,beamM,x,y-.18,DZ/2)}
+   box(.75,2.6,.75,plM,-WX*.45,RH-.2,DZ*.7);box(.92,.12,.92,blackM,-WX*.45,RH+1.15,DZ*.7);for(const q of[-1,1])box(.08,.3,.08,blackM,-WX*.45+q*.36,RH+1.0,DZ*.7+q*.36);}
   // charpente intérieure : entraits, faîtière
   for(const z of[1.6,5,8.4])box(2*WX-.1,.26,.2,beamM,0,WH-.13,z);box(.2,.26,DZ-.1,beamM,0,RH-.42,DZ/2);
   // rideau métallique (animé), coffre, encadrement
