@@ -866,7 +866,10 @@ function rdTorso(){const NR=52,NS=72,pos=[],uv=[],idx=[];
   rdTube([k0,hp,mid1,kn,mid2,an,endp],t=>rdProf(lg,t),34,16,jeans,lean,{capA:.04,ref:V(sx,0,0),ea:1,eb:.94});
   // boot: ankle shaft (inside the cuff) + foot with sole, toe slider, heel block
   rdTube([an.clone().addScaledVector(dn,-.06),an.clone().addScaledVector(dn,.0),an.clone().addScaledVector(dn,.08)],t=>.056-.004*t,4,12,bootM,lean,{ref:V(sx,0,0)});
-  const ft=ext([[-.31,.43],[-.31,.397],[-.255,.386],[-.2,.386],[-.03,.386],[.004,.396],[.012,.416],[-.005,.44],[-.07,.468],[-.13,.49],[-.16,.525],[-.2,.535],[-.27,.52],[-.3,.5]],.086,bootM,.014);ft.position.x=sx*.178;
+  {const X=sx*.178,FK=[[-.3,.452,.054,1.08],[-.255,.458,.058,1.04],[-.19,.46,.056,.98],[-.12,.448,.05,.98],[-.06,.43,.042,1.02],[-.015,.416,.032,1.06],[.012,.408,.018,1.1]];   // rounded boot foot: lofted heel, instep, toe box
+  rdTube(FK.map(f=>V(X,f[1],f[0])),t=>{const k=t*(FK.length-1),i=Math.min(FK.length-2,Math.floor(k)),f=k-i;return FK[i][2]+(FK[i+1][2]-FK[i][2])*f},22,14,bootM,lean,{ref:V(1,0,0),ea:.84,eb:1,capA:.12,capB:.18});
+  // shin plate up the front of the shaft
+  rdTube([V(X,.47,-.12),V(X,.5,-.15),V(X,.54,-.17)],t=>.04-.01*t,6,10,bootM,lean,{ref:V(1,0,0),ea:.9,eb:.7})}
   const so=ext([[-.315,.4],[-.315,.382],[-.2,.378],[-.03,.378],[.012,.388],[.016,.4],[-.03,.4],[-.2,.396]],.1,soleM,.008);so.position.x=sx*.178;
   // toe slider (hard plastic cap), heel cup, ankle protector, velcro strap + buckle, welt stitch
   {const X=sx*.178,sli=put(bkRB(.07,.026,.042,.012,bootSl),X,.412,-.006,.1);sli.scale.set(1,1,1);
