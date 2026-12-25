@@ -221,16 +221,23 @@ float rWt(){float a=(vRu-.25)/.075,b=(vRu-.75)/.075;return exp(-a*a)+exp(-b*b);}
  const nm=gg.attributes.normal,rk=new Float32Array(ga.count),col=new Float32Array(ga.count*3),c=new T.Color();
  for(let i=0;i<ga.count;i++){const ny=nm.getY(i);rk[i]=Math.min(1,sm(.93,.78,ny)+sm(5,2,DD[i]-W)*.0);
   const dirt=sm(9,6.5,DD[i]);c.setRGB(1,1,1).lerp(new T.Color(.62,.6,.48),dirt*.2);col.set([c.r,c.g,c.b],i*3)}
- gg.setAttribute('rk',new T.BufferAttribute(rk,1));gg.setAttribute('color',new T.BufferAttribute(col,3));
+ gg.setAttribute('rk',new T.BufferAttribute(rk,1));gg.setAttribute('dd',new T.BufferAttribute(DD,1));gg.setAttribute('color',new T.BufferAttribute(col,3));
  TX.grass.repeat.set(1,1);
  const tm=new T.MeshStandardMaterial({map:TX.grass,normalMap:TX.grassN,vertexColors:true,roughness:.95,envMapIntensity:.6,normalScale:new T.Vector2(1.2,1.2)});
  tm.onBeforeCompile=sh=>{sh.uniforms.rockMap={value:TX.rock};Object.assign(sh.uniforms,DZ);sh.uniforms.uGc={value:new T.Vector4(GBR.x,GBR.z,GA_.x,GA_.z)};sh.uniforms.uGs={value:new T.Vector2(GS_.x,GS_.z)};
-  sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nattribute float rk;varying float vRk;varying vec3 vWp;').replace('#include <begin_vertex>','#include <begin_vertex>\nvRk=rk;vWp=(modelMatrix*vec4(position,1.)).xyz;');
-  sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nuniform sampler2D rockMap;uniform vec4 uSn,uAu,uGc;uniform vec2 uGs;varying float vRk;varying vec3 vWp;float gSn;')
+  sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nattribute float rk,dd;varying float vRk,vDd;varying vec3 vWp;').replace('#include <begin_vertex>','#include <begin_vertex>\nvRk=rk;vDd=dd;vWp=(modelMatrix*vec4(position,1.)).xyz;');
+  sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nuniform sampler2D rockMap;uniform vec4 uSn,uAu,uGc;uniform vec2 uGs;varying float vRk,vDd;varying vec3 vWp;float gSn;\nvec2 bH2(vec2 p){p=vec2(dot(p,vec2(127.1,311.7)),dot(p,vec2(269.5,183.3)));return fract(sin(p)*43758.5453);}\n// bocage : cellules de Voronoï (parcelles) ; renvoie id, distance au bord\nvec3 bVo(vec2 x){vec2 n=floor(x),f=fract(x),mg,mr;float md=8.;for(int j=-1;j<=1;j++)for(int i=-1;i<=1;i++){vec2 g=vec2(i,j),o=bH2(n+g),r=g+o-f;float d=dot(r,r);if(d<md){md=d;mr=r;mg=g;}}\n md=8.;for(int j=-2;j<=2;j++)for(int i=-2;i<=2;i++){vec2 g=mg+vec2(i,j),o=bH2(n+g),r=g+o-f;if(dot(mr-r,mr-r)>1e-5)md=min(md,dot(.5*(mr+r),normalize(r-mr)));}\n return vec3(bH2(n+mg),md);}')
    .replace('#include <map_fragment>',`{vec2 gd=vWp.xz-uGc.xy;if(abs(dot(gd,uGc.zw))<41.&&abs(dot(gd,uGs))<950.)discard;}
     vec4 g1=texture2D(map,vMapUv);vec4 g2=texture2D(map,vMapUv*.21+.31);vec4 sampledDiffuseColor=mix(g1,g2,.4);sampledDiffuseColor.rgb*=vec3(.6,.8,.42);
     float mac=.85+.3*sin(vWp.x*.013+sin(vWp.z*.011)*2.)*cos(vWp.z*.017);sampledDiffuseColor.rgb*=mac;
     {float pt=sin(vWp.x*.045+sin(vWp.z*.037)*2.3)*sin(vWp.z*.052+cos(vWp.x*.041)*1.7);sampledDiffuseColor.rgb*=mix(vec3(1.),vec3(1.08,1.02,.84),smoothstep(.2,.75,pt)*(1.-vRk));sampledDiffuseColor.rgb*=1.+.18*sin(vWp.x*.31+sin(vWp.z*.27)*2.)*sin(vWp.z*.29);}
+    {// parcelles agricoles au-delà de la bande proche de la route : cultures, labours, fauche, haies sombres
+     float bk=smoothstep(30.,70.,vDd)*(1.-smoothstep(.2,.6,vRk));if(bk>.001){vec2 wq=vWp.xz/72.;wq+=.18*vec2(sin(wq.y*2.3),cos(wq.x*1.9));vec3 vo=bVo(wq);float id=vo.x,ed=vo.z*72.;
+      float an=id*6.283,rw=sin(dot(vWp.xz,vec2(cos(an),sin(an)))*(1.6+id*1.4));vec3 fc;float t=fract(id*7.31);
+      if(t<.28)fc=vec3(.74,.62,.3)*(.92+.08*rw);else if(t<.42)fc=vec3(.38,.27,.17)*(.85+.15*rw);else if(t<.55)fc=vec3(.6,.62,.32)*(.94+.06*rw);else if(t<.7)fc=vec3(.42,.55,.22)*(.9+.1*rw);else fc=vec3(.33,.45,.18);
+      fc*=.9+.2*fract(id*13.7);vec3 base=sampledDiffuseColor.rgb;float lum=dot(base,vec3(.3,.59,.11));vec3 crop=mix(base,fc*(.6+.8*lum/.32),.78);
+      float hg=1.-smoothstep(1.8,5.,ed+1.6*bH2(floor(vWp.xz*.35)).y);crop=mix(crop,vec3(.07,.11,.04)*(.8+.4*bH2(floor(vWp.xz*.6)).x),hg*.92);
+      sampledDiffuseColor.rgb=mix(sampledDiffuseColor.rgb,crop,bk);}}
     vec4 rc=texture2D(rockMap,vWp.xz/9.);sampledDiffuseColor=mix(sampledDiffuseColor,rc,smoothstep(.15,.65,vRk));
     diffuseColor*=sampledDiffuseColor;
     float nzs=sin(vWp.x*.07+sin(vWp.z*.05)*2.)*cos(vWp.z*.06)*4.;float zs=(1.-smoothstep(uSn.x-50.,uSn.x+30.,vWp.z))*smoothstep(uSn.y-30.,uSn.y+50.,vWp.z);
