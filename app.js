@@ -704,6 +704,47 @@ let wheelR;{const RA=V(0,WR,RZ).sub(PV);wheelR=wheel(rearS,RA,.09,false);
 const chainRuns=[];{const fs=V(.12,.43,-.06),rs=V(.12,WR,RZ);for(const s of[1,-1]){const c=bx(V(fs.x,fs.y+s*.048,fs.z),V(rs.x,rs.y+s*.097,rs.z),.012,.014,chainM);chainRuns.push(c)}
  put(mesh(new T.CylinderGeometry(.05,.05,.014,24),satin),fs.x,fs.y,fs.z,0,0,PI/2);chainT.repeat.set(7,1);
  bkRB(.008,.05,.44,.003,graph,lean,1).position.set(.135,.47,-.38)}
+// --- realism pass 2 (QL>0): wavy drilled discs on floating carriers, shaped radial calipers with pistons + logo, machined muffler outlet
+if(QL>0){
+ // turned-steel finish: concentric lathe rings (roughness) + slight heat tint toward the inner track
+ const trnR=tex(512,512,(x,w,h)=>{x.fillStyle='#5a5a5a';x.fillRect(0,0,w,h);for(let r=4;r<256;r+=1.3){const v=70+Math.random()*80|0;x.strokeStyle=`rgb(${v},${v},${v})`;x.lineWidth=.8;x.beginPath();x.arc(256,256,r,0,7);x.stroke()}});trnR.colorSpace=T.NoColorSpace;
+ const trnC=tex(512,512,(x,w,h)=>{const gr=x.createRadialGradient(256,256,120,256,256,256);gr.addColorStop(0,'#8f8a84');gr.addColorStop(.35,'#9a9da3');gr.addColorStop(.75,'#a9acb2');gr.addColorStop(1,'#8e9197');x.fillStyle=gr;x.fillRect(0,0,w,h);for(let r=150;r<256;r+=2.2){x.strokeStyle=`rgba(${Math.random()<.5?40:255},${Math.random()<.5?40:255},${Math.random()<.5?50:255},.05)`;x.lineWidth=1;x.beginPath();x.arc(256,256,r,0,7);x.stroke()}});
+ const discS=Ph(0xffffff,{map:trnC,roughnessMap:trnR,metalness:1,roughness:.5,clearcoat:.15,envMapIntensity:1.3});
+ const carM=Ph(0x8d9096,{metalness:1,roughness:.32,clearcoat:.5,clearcoatRoughness:.15});
+ const wavyG=(R,Ri,nw,amp,rings,th)=>{const sh=new T.Shape(),N=nw*10;for(let i=0;i<=N;i++){const a=i/N*PI*2,r=R-amp*.5+amp*.5*Math.cos(a*nw);i?sh.lineTo(Math.cos(a)*r,Math.sin(a)*r):sh.moveTo(Math.cos(a)*r,Math.sin(a)*r)}
+  const hl=new T.Path();hl.absarc(0,0,Ri,0,PI*2,true);sh.holes.push(hl);
+  rings.forEach(([rr_,n,hr,off])=>{for(let k=0;k<n;k++){const a=k/n*PI*2+off,h=new T.Path();h.absarc(Math.cos(a)*rr_,Math.sin(a)*rr_,hr,0,PI*2,true);sh.holes.push(h)}});
+  const g=new T.ExtrudeGeometry(sh,{depth:th,bevelEnabled:true,bevelThickness:.0007,bevelSize:.0007,bevelSegments:1,curveSegments:6});g.translate(0,0,-th/2);
+  const uv=g.attributes.uv;for(let i=0;i<uv.count;i++)uv.setXY(i,.5+uv.getX(i)/(2*R),.5+uv.getY(i)/(2*R));g.rotateX(-PI/2);return g};
+ const carG=(Ro,Ri,n)=>{const sh=new T.Shape();sh.absarc(0,0,Ro,0,PI*2,false);const hl=new T.Path();hl.absarc(0,0,Ri,0,PI*2,true);sh.holes.push(hl);
+  for(let k=0;k<n;k++){const a0=k/n*PI*2+.2,a1=a0+PI*2/n*.62,r0=Ri+.009,r1=Ro-.008,h=new T.Path();h.absarc(0,0,r1,a1,a0,true);h.absarc(0,0,r0,a0,a1,false);h.closePath();sh.holes.push(h)}
+  const g=new T.ExtrudeGeometry(sh,{depth:.007,bevelEnabled:true,bevelThickness:.0012,bevelSize:.0012,bevelSegments:2,curveSegments:10});g.translate(0,0,-.0035);g.rotateX(-PI/2);return g};
+ const dF=wavyG(.155,.093,13,.009,[[.108,18,.0032,0],[.12,18,.0032,.09],[.132,18,.0032,.18],[.144,18,.0028,.27]],.0055),dR=wavyG(.12,.072,10,.008,[[.085,14,.0032,0],[.099,14,.0032,.11],[.111,14,.0028,.22]],.005);
+ const cF=carG(.094,.03,6),cR=carG(.073,.03,5);
+ const swap=(w,front)=>w.traverse(o=>{if(!o.isMesh)return;const gp=o.geometry.parameters||{};
+  if(o.material===discM){o.geometry=front?dF:dR;o.material=discS;const c=new T.Mesh(front?cF:cR,carM);c.position.copy(o.position);c.rotation.copy(o.rotation);c.castShadow=true;o.parent.add(c)}
+  else if(gp.openEnded&&Math.abs(gp.radiusTop-.088)<1e-4)o.visible=false});
+ swap(wheelF,true);swap(wheelR,false);
+ // calipers: rounded radial 4-piston body, bridge over the disc, visible pistons, NISSIN logo
+ const lgT=tex(256,64,(x,w,h)=>{x.clearRect(0,0,w,h);x.fillStyle='#e8e8e8';x.font='italic 900 46px Arial,sans-serif';x.textAlign='center';x.textBaseline='middle';x.fillText('NISSIN',w/2,h/2+2)});
+ const lgM=new T.MeshBasicMaterial({map:lgT,transparent:true,depthWrite:false,color:0xbfc2c6}),calM=Ph(0x18191c,{metalness:.55,roughness:.3,clearcoat:.9,clearcoatRoughness:.12});
+ const calG=(()=>{const sh=new T.Shape(),H=.068,D=.04;sh.moveTo(-D,-H);sh.quadraticCurveTo(-D-.012,0,-D,H);sh.quadraticCurveTo(-D+.004,H+.012,-D+.018,H+.006);sh.lineTo(D-.006,H*.72);sh.quadraticCurveTo(D+.008,H*.6,D+.006,H*.35);
+  sh.quadraticCurveTo(D+.012,0,D+.006,-H*.35);sh.quadraticCurveTo(D+.008,-H*.6,D-.006,-H*.72);sh.lineTo(-D+.018,-H-.006);sh.quadraticCurveTo(-D+.004,-H-.012,-D,-H);
+  const g=new T.ExtrudeGeometry(sh,{depth:.017,bevelEnabled:true,bevelThickness:.005,bevelSize:.005,bevelSegments:3,curveSegments:8});g.translate(0,0,-.0085);g.rotateY(PI/2);return g})();
+ frontS.traverse(o=>{if(o.isGroup&&o!==frontS&&Math.abs(o.rotation.x-.55)<1e-3&&o.children.length){const cal=o,sx=Math.sign(cal.position.x);cal.children.forEach(c=>c.visible=false);
+  const dx=sx*.078-cal.position.x;for(const sd of[-1,1]){const b=new T.Mesh(calG,calM);b.position.set(dx+sd*.021,0,0);b.castShadow=true;cal.add(b);
+    for(const yy of[-.03,.03]){const pi=new T.Mesh(new T.CylinderGeometry(.013,.013,.006,18).rotateZ(PI/2),alu);pi.position.set(dx+sd*.0105,yy,-.006);cal.add(pi)}}
+  const br=new T.Mesh(new T.BoxGeometry(.048,.11,.016),calM);br.position.set(dx,0,.042);cal.add(br);
+  for(const yy of[-.052,.052]){const bo=new T.Mesh(new T.CylinderGeometry(.0065,.0065,.064,10).rotateZ(PI/2),alu);bo.position.set(dx,yy,.03);cal.add(bo)}
+  const lg=new T.Mesh(new T.PlaneGeometry(.075,.019),lgM);lg.position.set(dx+sd2(sx)*.0347,0,.004);lg.rotation.set(0,sx*PI/2,PI/2);cal.add(lg)}});
+ function sd2(sx){return sx}
+ // muffler outlet: machined alloy ring, perforated baffle, dark inner cone
+ const pfT=tex(128,128,(x,w,h)=>{x.fillStyle='#2a2b2e';x.fillRect(0,0,w,h);x.fillStyle='#000';for(let r=10;r<60;r+=9)for(let k=0,n=Math.round(r*.55);k<n;k++){const a=k/n*PI*2;x.beginPath();x.arc(64+Math.cos(a)*r,64+Math.sin(a)*r,2.4,0,7);x.fill()}x.beginPath();x.arc(64,64,6,0,7);x.fill()});
+ const ex=new T.Group();ex.position.set(-.115,.235,-.345);ex.rotation.x=PI/2;lean.add(ex);
+ const ring=new T.Mesh(new T.TorusGeometry(.046,.007,10,40),alu);ring.rotation.x=PI/2;ring.position.y=-.012;ex.add(ring);
+ const bf=new T.Mesh(new T.CircleGeometry(.041,40),Ph(0xffffff,{map:pfT,metalness:.8,roughness:.5}));bf.rotation.x=PI/2;bf.position.y=-.002;ex.add(bf);
+ const sh=new T.Mesh(new T.CylinderGeometry(.05,.05,.11,30,1,true,PI*.15,PI*.9),Ph(0x0e0f11,{metalness:.7,roughness:.45,clearcoat:.4}));sh.position.y=.06;ex.add(sh);
+ for(let k=0;k<3;k++){const sc=new T.Mesh(new T.CylinderGeometry(.0045,.0045,.006,8),alu);const a=PI*.25+k*PI*.3;sc.position.set(Math.cos(a)*.052,.03+k*.025,-Math.sin(a)*.052);sc.rotation.z=PI/2;ex.add(sc)}}
 window.__bkTri=(()=>{let n=0,c=0;bike.traverse(o=>{if(o.isMesh){c++;n+=(o.geometry.index?o.geometry.index.count:o.geometry.attributes.position.count)/3}});return[c,n|0]})();
 // rider: Joe Rocket Suzuki/Yoshimura leather jacket, dark jeans, black boots/gloves, matte black full-face helmet
 const rdGrain=tex(256,256,(x,w,h)=>{x.fillStyle='#808080';x.fillRect(0,0,w,h);for(let i=0;i<5200;i++){const v=rnd()<.5?20:235,r=.8+rnd()*1.9;x.fillStyle=`rgba(${v},${v},${v},${.05+rnd()*.12})`;x.beginPath();x.arc(rnd()*w,rnd()*h,r,0,PI*2);x.fill()}});
