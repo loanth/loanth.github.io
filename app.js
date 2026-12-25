@@ -2347,11 +2347,24 @@ function deco(){
   const trT=tex(512,128,(x,w,h)=>{x.clearRect(0,0,w,h);x.strokeStyle='#8e2a1c';x.lineWidth=12;x.strokeRect(6,6,w-12,h-12);x.lineWidth=8;for(let k=0;k<4;k++){x.beginPath();x.moveTo(k*128,8);x.lineTo(k*128+128,h-8);x.moveTo(k*128+128,8);x.lineTo(k*128,h-8);x.stroke()}});trT.wrapS=T.RepeatWrapping;
   const trM=new T.MeshStandardMaterial({map:trT,alphaTest:.5,side:T.DoubleSide,metalness:.4,roughness:.55});
   const dk=new dzBag();for(const sd of[-1,1]){const a=sd*(W+2.55);dk.add(strip(a,a,-2.2,.02))}
-  const trus=dk.mesh(trM);g.add(trus);
+  const trus=dk.mesh(trM);if(QL===0)g.add(trus);
+  // QL>0: real riveted Warren trusses under the deck, 3D railings, dressed-stone pylons (Poly Haven sandstone_blocks_05)
+  if(QL>0){const segs=[],rails=[],Z1=V(0,0,1),dv=V(0,0,0),q=new T.Quaternion(),m4=new T.Matrix4(),seg=(L_,a2,b2,t,t2)=>L_.push([a2.clone(),b2.clone(),t,t2??t]);
+   const at2=(f,lat,y)=>{const ix=Math.round(lerp(i0,i1,f)),p=SP[ix],sd=SD[ix];return V(p.x+sd.x*lat,p.y+y,p.z+sd.z*lat)};const np=Math.round(SP[i0].distanceTo(SP[i1])/2.6);
+   for(const sd of[-1,1]){const lat=sd*(W+2.55);for(let k=0;k<np;k++){const f0=k/np,f1=(k+1)/np,T0=at2(f0,lat,-.3),T1=at2(f1,lat,-.3),B0=at2(f0,lat,-2.1),B1=at2(f1,lat,-2.1);
+     seg(segs,T0,T1,.34,.42);seg(segs,B0,B1,.34,.42);seg(segs,B0,T0,.2);seg(segs,k%2?B0:T0,k%2?T1:B1,.18);
+     if(sd>0){const O0=at2(f0,-lat,-2.1);seg(segs,B0,O0,.16);if(k%2===0)seg(segs,B0,at2(f1,-lat,-2.1),.1)}}
+    seg(segs,at2(1,lat,-.3),at2(1,lat,-2.1),.2);
+    const rl=sd*(W+2.05);for(let k=0;k<=np*2;k++){const f=k/(np*2);seg(rails,at2(f,rl,.05),at2(f,rl,1.12),.07)}
+    for(const [y,t] of[[1.12,.09],[.62,.05],[.3,.05]])for(let k=0;k<np;k++)seg(rails,at2(k/np,rl,y),at2((k+1)/np,rl,y),t)}
+   const mk=(L_,mt)=>{const I=new T.InstancedMesh(new T.BoxGeometry(1,1,1),mt,L_.length);L_.forEach(([a2,b2,t,t2],j)=>{dv.subVectors(b2,a2);const ln=dv.length();q.setFromUnitVectors(Z1,dv.normalize());m4.compose(a2.clone().lerp(b2,.5),q,V(t,t2,ln+.02));I.setMatrixAt(j,m4)});I.castShadow=I.receiveShadow=true;g.add(I);return I};
+   mk(segs,red);mk(rails,new T.MeshStandardMaterial({color:0x2e3236,metalness:.7,roughness:.38}));
+   const ld=new T.TextureLoader();ld.load('assets/ph/sandstone_blocks_05_diff.webp',t=>{t.colorSpace=T.SRGBColorSpace;t.wrapS=t.wrapT=T.RepeatWrapping;t.anisotropy=ANI;pylM.map=t;pylM.color.setRGB(1.05,1.02,.98)});
+   ld.load('assets/ph/sandstone_blocks_05_nor_gl.webp',t=>{t.wrapS=t.wrapT=T.RepeatWrapping;t.anisotropy=ANI;pylM.normalMap=t;pylM.normalScale.set(1.3,1.3)})}
   const sb=new dzBag();sb.add(strip(-W-2.6,W+2.6,-.35,-.35,true));sb.add(strip(-W-2.6,W+2.6,-2.2,-2.2,true));g.add(sb.mesh(steel));
   const rlT=tex(256,64,(x,w,h)=>{x.clearRect(0,0,w,h);x.fillStyle='#d9d4ca';x.fillRect(0,0,w,9);x.fillRect(0,30,w,5);for(let k=0;k<w;k+=32)x.fillRect(k,0,6,h)});rlT.wrapS=T.RepeatWrapping;
   const rlM=new T.MeshStandardMaterial({map:rlT,alphaTest:.5,side:T.DoubleSide,metalness:.6,roughness:.4}),rb=new dzBag();
-  for(const sd of[-1,1]){const a=sd*(W+2);rb.add(strip(a,a,.05,1.15))}g.add(rb.mesh(rlM,false));
+  for(const sd of[-1,1]){const a=sd*(W+2);rb.add(strip(a,a,.05,1.15))}if(QL===0)g.add(rb.mesh(rlM,false));
   // expansion joints across the deck and kerbs
   {const jb=new dzBag();for(const f of[0,.34,.67,1]){const ix=Math.round(lerp(i0,i1,f)),p=SP[ix],sd=SD[ix];jb.add(new T.BoxGeometry(2*(W+2.2),.05,.34),dzM(p.x,p.y+.065,p.z,0,Math.atan2(-sd.z,sd.x),0),[.2,.2,.22]);
     for(const e of[-1,1])jb.add(new T.BoxGeometry(.5,.07,.5),dzM(p.x+sd.x*e*(W+1.6),p.y+.07,p.z+sd.z*e*(W+1.6),0,Math.atan2(-sd.z,sd.x),0),[.5,.5,.5])}
@@ -2371,7 +2384,8 @@ function deco(){
    for(const a of[aA,aB])ab.add(dzBox(2.6,1.8,2.6,5),dzM(a.x,a.y,a.z,0,Math.atan2(GA_.x,GA_.z)))}
   g.add(cb2.mesh(red));g.add(ab.mesh(pylM));
   const nh=Math.floor((GHW*2+3)/2.2),hg=new T.InstancedMesh(new T.CylinderGeometry(.04,.04,1,5).translate(0,.5,0),steel,nh*2);let k=0;const m=new T.Matrix4();
-  for(const P of cab){const c0=P[0],c1=P[P.length-1],cv=new T.CatmullRomCurve3(P);for(let j=1;j<nh;j++){const f=j/nh,cp=cv.getPointAt(f),lo=c0.clone().lerp(c1,f);lo.y=ry+.05;const h=cp.y-lo.y;if(h<.3)continue;m.makeScale(1,h,1).setPosition(lo.x,lo.y,lo.z);hg.setMatrixAt(k++,m)}}hg.count=k;g.add(hg);
+  for(const P of cab){const c0=P[0],c1=P[P.length-1],cv=new T.CatmullRomCurve3(P);for(let j=1;j<nh;j++){const f=j/nh,cp=cv.getPointAt(f),lo=c0.clone().lerp(c1,f);lo.y=ry+.05;const h=cp.y-lo.y;if(h<.3)continue;m.makeScale(1,h,1).setPosition(lo.x,lo.y,lo.z);hg.setMatrixAt(k++,m);if(QL>0)(DECO.cbP=DECO.cbP||[]).push(cp.clone(),cv.getTangentAt(f))}}hg.count=k;g.add(hg);
+  if(QL>0&&DECO.cbP){const P_=DECO.cbP,n2=P_.length/2,I=new T.InstancedMesh(new T.CylinderGeometry(.205,.205,.28,12),new T.MeshStandardMaterial({color:0x6e2216,metalness:.6,roughness:.45}),n2),q=new T.Quaternion(),m2=new T.Matrix4();for(let j=0;j<n2;j++){q.setFromUnitVectors(UP,P_[j*2+1].clone().normalize());m2.compose(P_[j*2],q,V(1,1,1));I.setMatrixAt(j,m2)}I.castShadow=true;g.add(I);DECO.cbP=null}
   // river in the gorge (two levels, normal-mapped flowing water with bank foam) and the waterfall between them
   const rvN=dzNrm(256,256,(x,w,h)=>{x.fillStyle='#808080';x.fillRect(0,0,w,h);for(let i=0;i<340;i++){const px=Math.random()*w,py=Math.random()*h,v=Math.random()<.5?40+Math.random()*60|0:170+Math.random()*80|0,rw=2+Math.random()*7,rl=10+Math.random()*44;x.fillStyle=`rgb(${v},${v},${v})`;for(const dx of[-w,0,w])for(const dy of[-h,0,h]){x.beginPath();x.ellipse(px+dx,py+dy,rw,rl,0,0,7);x.fill()}}blurT(x,w,h,1.4)},4.2);
   const fT=tex(256,256,(x,w,h)=>{x.fillStyle='#000';x.fillRect(0,0,w,h);for(const side of[0,1])for(let i=0;i<220;i++){const e=Math.pow(Math.random(),2.2)*.2,px=(side?1-e:e)*w,py=Math.random()*h;x.fillStyle=`rgba(255,255,255,${.12+Math.random()*.5})`;x.beginPath();x.ellipse(px,py,2+Math.random()*7,4+Math.random()*14,0,0,7);x.fill()}
