@@ -1388,18 +1388,38 @@ function leafKit(){if(LEAF.m)return LEAF;
    g.setAttribute('normal',new T.BufferAttribute(N,3));g.setAttribute('color',new T.BufferAttribute(C,3));out.push(g)}
   return out};
  return LEAF}
+// broadleaf trees: 8-angle impostor baked from Poly Haven tree_small_02 (CC0), albedo + object-space normals, wind sway
+let BRM=null;function broadImp(L){const n=L.length/4;
+ if(!BRM){const ld=new T.TextureLoader(),sf=QL<2?'_s':'',c=ld.load('assets/broad_imp_col'+sf+'.webp'),nm=ld.load('assets/broad_imp_nor'+sf+'.webp');c.colorSpace=T.SRGBColorSpace;c.anisotropy=ANI;
+  const vs=(s0)=>s0.replace('#include <common>','#include <common>\nattribute vec4 ip;attribute float iy;uniform float uW;varying float vFr,vYaw;varying vec2 vQ;')
+   .replace('#include <begin_vertex>',`vec2 tc=cameraPosition.xz-ip.xz;float tl=max(length(tc),1e-3);vec2 dd=tc/tl;float Hs=5.94*ip.w;
+ vec3 rg=vec3(dd.y,0.,-dd.x);vec3 transformed=ip.xyz+rg*(position.x*Hs)+vec3(0.,position.y*Hs,0.);
+ float sw=position.y*position.y*.02*Hs;transformed.x+=sin(uW*1.3+ip.x*.07)*sw;transformed.z+=cos(uW*1.1+ip.z*.07)*sw*.7;
+ vFr=mod((atan(dd.x,dd.y)-iy)/6.2831853*8.+16.,8.);vYaw=iy;vQ=uv;`);
+  const fA='float fA=mod(floor(vFr)+(fract(vFr)>.5?1.:0.),8.);vec2 iuv=vec2((fA+clamp(vQ.x,.004,.996))/8.,clamp(vQ.y,.002,.998));';
+  const m=new T.MeshStandardMaterial({map:c,roughness:.85,envMapIntensity:.55,side:T.DoubleSide});
+  m.onBeforeCompile=sh=>{Object.assign(sh.uniforms,{nMap:{value:nm},uW:WU});sh.vertexShader=vs(sh.vertexShader).replace('#include <beginnormal_vertex>','vec2 tc0=cameraPosition.xz-ip.xz;vec2 d0=tc0/max(length(tc0),1e-3);vec3 objectNormal=vec3(d0.x,0.,d0.y);');
+   sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nuniform sampler2D nMap;varying float vFr,vYaw;varying vec2 vQ;')
+    .replace('#include <map_fragment>',fA+'vec4 sc=texture2D(map,iuv);if(sc.a<.45)discard;diffuseColor.rgb*=sc.rgb*1.15;')
+    .replace('#include <normal_fragment_begin>',`#include <normal_fragment_begin>
+ {vec3 tn=texture2D(nMap,iuv).xyz*2.-1.;float cy=cos(vYaw),sy=sin(vYaw);vec3 nw=normalize(vec3(tn.x*cy+tn.z*sy,tn.y,-tn.x*sy+tn.z*cy)+vec3(0.,.2,0.));normal=normalize((viewMatrix*vec4(nw,0.)).xyz);}`)
+    .replace('#include <lights_fragment_end>','#include <lights_fragment_end>\nreflectedLight.indirectDiffuse+=diffuseColor.rgb*.18;')};
+  m.customProgramCacheKey=()=>'brimp1';
+  const d=new T.MeshDepthMaterial({depthPacking:T.RGBADepthPacking,map:c,side:T.DoubleSide});
+  d.onBeforeCompile=sh=>{sh.uniforms.uW=WU;sh.vertexShader=vs(sh.vertexShader).replace('#include <project_vertex>','vec4 mvPosition=modelViewMatrix*vec4(transformed,1.);gl_Position=projectionMatrix*mvPosition;');
+   sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nvarying float vFr,vYaw;varying vec2 vQ;').replace('#include <map_fragment>',fA+'if(texture2D(map,iuv).a<.5)discard;')};
+  d.customProgramCacheKey=()=>'brimpd1';BRM={m,d}}
+ const g=new T.InstancedBufferGeometry(),pg=new T.PlaneGeometry(1,1);pg.translate(0,.5,0);g.index=pg.index;g.setAttribute('position',pg.attributes.position);g.setAttribute('uv',pg.attributes.uv);g.setAttribute('normal',pg.attributes.normal);
+ const iy=new Float32Array(n);for(let k=0;k<n;k++)iy[k]=(L[k*4]*1.7+L[k*4+2]*2.3)%6.283;
+ g.setAttribute('ip',new T.InstancedBufferAttribute(new Float32Array(L),4));g.setAttribute('iy',new T.InstancedBufferAttribute(iy,1));g.instanceCount=n;
+ const me=new T.Mesh(g,BRM.m);me.customDepthMaterial=BRM.d;me.frustumCulled=false;me.castShadow=me.receiveShadow=true;return me}
 function campus(){const rr=LM.rr,archM=LM.archM(),glassM=LM.glassM(),roofT=LM.roofMat('tile'),roofZ=LM.roofMat('zinc');
  const rtG=(w,h,d)=>{const s=new T.Shape([new T.Vector2(-w/2,0),new T.Vector2(w/2,0),new T.Vector2(w/2,h)]),g=new T.ExtrudeGeometry(s,{depth:d,bevelEnabled:false});g.translate(0,0,-d/2);return g};
  const prismG=(w,h,d)=>{const s=new T.Shape([new T.Vector2(-w/2,0),new T.Vector2(w/2,0),new T.Vector2(0,h)]),g=new T.ExtrudeGeometry(s,{depth:d,bevelEnabled:false});g.translate(0,0,-d/2);return g};
  CAMPUS.forEach((b,bi)=>{const {w,h,dp,kind}=b,i=b.i,g=new T.Group(),p=SP[i].clone().addScaledVector(SD[i],b.sd*BOFF);g.position.copy(p);g.position.y=SP[i].y-.05;S.add(g);g.lookAt(SP[i].x,g.position.y,SP[i].z);
   const mats=[],m=LM.mg(),rf=LM.mg(),gl=LM.mg(),LH=LM.mg(),zf=dp/2;let roofM=roofT;
   const lamp=(x,z,hh=6.2)=>{m.cyl(.07,.1,hh,x,hh/2,z,0x4a4e53,8);m.bar(new T.Vector3(x,hh,z),new T.Vector3(x,hh+.25,z+.9),.07,0x4a4e53);LH.box(.5,.1,.22,x,hh+.2,z+.95,0xfff0d0,0,.1);m.box(.5,.07,.26,x,hh+.27,z+.95,0x33363a)};
-  const LV=[];const tree=(x,z,s=1)=>{const K=leafKit(),ph=(x*12.9+z*78.2)%6.28,ct=[0x6f9a50,0x5f8f48,0x7da24f,0x53803f];
-   m.cyl(.1*s,.24*s,2.4*s,x,1.2*s,z,0x4a3a2a,7);
-   for(let k=0;k<6;k++){const a=ph+k*1.05+(k%2)*.3,rd=(.9+.35*((k*5)%3)/2)*s,yy=(3.0+(k%3)*.7)*s;
-    m.bar(new T.Vector3(x,(1.9+k*.28)*s,z),new T.Vector3(x+Math.cos(a)*rd*.9,yy-.25*s,z+Math.sin(a)*rd*.9),.045*s,0x4a3a2a);
-    LV.push(...K.cl(x+Math.cos(a)*rd,yy,z+Math.sin(a)*rd,1.05*s,x,3.3*s,z,ct[k%4],a))}
-   LV.push(...K.cl(x+.2*s,5.0*s,z-.15*s,1.15*s,x,3.3*s,z,ct[1],ph));LV.push(...K.cl(x-.3*s,4.1*s,z+.2*s,1.0*s,x,3.3*s,z,ct[2],ph+1))};
+  const LV=[],BRD=[];const tree=(x,z,s=1)=>{g.updateMatrixWorld();const w=g.localToWorld(V(x,0,z));BRD.push(w.x,w.y,w.z,s*1.3)};   // photoscanned broadleaf impostor (Poly Haven tree_small_02)
   const hedge=(x,z,ww,dd)=>m.box(ww,.9,dd,x,.45,z,0x35552b,0,0,0,undefined);
   const flag=(x,z,cols)=>{m.cyl(.045,.07,9,x,4.5,z,0xc9ccd0,8);cols.forEach((c,k)=>m.box(.21,.9,.02,x+.16+k*.21,8.3,z,c));};
   const sills=(wins,zp,dz=.12)=>{for(const wn of wins)m.box(wn.ww+.26,.07,.26,wn.x,wn.y-.035,zp+dz,0xd8d2c6)};
@@ -1493,7 +1513,7 @@ function campus(){const rr=LM.rr,archM=LM.archM(),glassM=LM.glassM(),roofT=LM.ro
   // ---- facade plane (PBR: ORM packed), build merged meshes
   const fM=new T.MeshStandardMaterial({map:fc.map,roughnessMap:fc.orm,metalnessMap:fc.orm,bumpMap:fc.orm,bumpScale:1.6,roughness:1,metalness:1,emissive:0xffffff,emissiveMap:fc.em,emissiveIntensity:0,envMapIntensity:1.25});mats.push(fM);if(QL>0){fM.onBeforeCompile=sh=>{sh.uniforms.cwT=LM.cwT;sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nuniform sampler2D cwT;').replace('#include <map_fragment>','#include <map_fragment>\n{vec4 cq=texture2D(cwT,vMapUv*vec2('+(w/5).toFixed(3)+','+(h/5).toFixed(3)+'));float lw=dot(diffuseColor.rgb,vec3(.33));diffuseColor.rgb*=mix(1.,(.45+1.1*cq.z)*.82,smoothstep(.45,.75,lw));}');};fM.customProgramCacheKey=()=>'facCw'}
   const fp=new T.Mesh(new T.PlaneGeometry(w,h),fM);fp.position.set(0,h/2,zf+.012);fp.receiveShadow=true;g.add(fp);
-  m.build(archM,g);if(LV.length){const lm=new T.Mesh(mergeGeometries(LV),LEAF.m);lm.customDepthMaterial=LEAF.d;lm.castShadow=lm.receiveShadow=true;g.add(lm)}rf.build(roofM,g);gl.build(glassM,g,false);
+  m.build(archM,g);if(BRD.length)S.add(broadImp(BRD));if(LV.length){const lm=new T.Mesh(mergeGeometries(LV),LEAF.m);lm.customDepthMaterial=LEAF.d;lm.castShadow=lm.receiveShadow=true;g.add(lm)}rf.build(roofM,g);gl.build(glassM,g,false);
   // ---- name sign: backing box + letters printed with bump relief + night glow
   const sgW=b.sgW,sgH=b.sgH,st=sign(kind===2?'IVECO BUS':b.t.toUpperCase(),kind===3?'Saint-Étienne':null,sgW,sgH,kind===2?'#1e64b4':kind===3?'#d8261a':'#16161a','#ffffff');
   const sM2=new T.MeshStandardMaterial({map:st,bumpMap:st,bumpScale:1.6,emissive:0xffffff,emissiveMap:st,emissiveIntensity:0,roughness:.42,metalness:.1,envMapIntensity:1,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-4});mats.push(sM2);
