@@ -330,9 +330,15 @@ vec2 hs(vec2 w){vec2 g=(w-uO)/uCs,i=floor(g),f=g-i,t=(i+.5)/uSz,d=1./uSz;vec2 a=
  posts.castShadow=true;S.add(posts,refl);
  // street lamps
  const NLm=Math.floor(N/38),poleM=new T.MeshStandardMaterial({color:0x5a5d62,metalness:.7,roughness:.45}),bulbM=new T.MeshStandardMaterial({color:0xfff0cf,emissive:0xffc77a,emissiveIntensity:0});emis.push([bulbM,0,9]);
- const pole=new T.InstancedMesh(new T.CylinderGeometry(.09,.13,7,8).translate(0,3.5,0),poleM,NLm),arm=new T.InstancedMesh(new T.BoxGeometry(.1,.1,2.2).translate(0,7,1),poleM,NLm),bulb=new T.InstancedMesh(new T.BoxGeometry(.5,.14,.9).translate(0,6.9,1.9),bulbM,NLm);
- for(let j=0;j<NLm;j++){const i=20+j*38,sd=j%2?1:-1;v.copy(SP[i]).addScaledVector(SD[i],sd*(W+2.7));const o=new T.Object3D();o.position.copy(v);o.lookAt(v.clone().addScaledVector(SD[i],-sd));o.updateMatrix();pole.setMatrixAt(j,o.matrix);arm.setMatrixAt(j,o.matrix);bulb.setMatrixAt(j,o.matrix);lamps.push(new T.Vector3(0,6.6,1.9).applyMatrix4(o.matrix))}
- pole.castShadow=true;S.add(pole,arm,bulb);
+ // tapered galvanised mast on a plinth, swan-neck arm, flat LED luminaire with a glowing lens
+ const lmG=(()=>{const lp=[[.0,0],[.2,0],[.2,.06],[.17,.1],[.16,.45],[.13,.5],[.115,.56],[.095,4],[.075,6.55],[0,6.62]].map(([r,y])=>new T.Vector2(r,y)),ma=new T.LatheGeometry(lp,14);
+  const cv=new T.CubicBezierCurve3(V(0,6.4,0),V(0,7.25,0),V(0,7.25,.6),V(0,7.12,1.55)),ar=new T.TubeGeometry(cv,16,.055,8,false);
+  const hs=new T.SphereGeometry(1,18,10);hs.scale(.26,.075,.5);hs.translate(0,7.1,1.85);const cap=new T.CylinderGeometry(.06,.06,.12,8);cap.rotateX(PI/2);cap.translate(0,7.12,1.5);
+  [ma,ar,hs,cap].forEach(g=>{g.deleteAttribute('uv')});return mergeGeometries([ma,ar.toNonIndexed().index?ar:ar,hs,cap].map(g=>g.index?g.toNonIndexed():g))})();
+ const lnG=new T.CylinderGeometry(.2,.2,.02,20);lnG.scale(1,1,2.1);lnG.translate(0,7.03,1.87);
+ const pole=new T.InstancedMesh(lmG,poleM,NLm),arm=null,bulb=new T.InstancedMesh(lnG,bulbM,NLm);
+ for(let j=0;j<NLm;j++){const i=20+j*38,sd=j%2?1:-1;v.copy(SP[i]).addScaledVector(SD[i],sd*(W+2.7));const o=new T.Object3D();o.position.copy(v);o.lookAt(v.clone().addScaledVector(SD[i],-sd));o.updateMatrix();pole.setMatrixAt(j,o.matrix);bulb.setMatrixAt(j,o.matrix);lamps.push(new T.Vector3(0,6.8,1.87).applyMatrix4(o.matrix))}
+ pole.castShadow=true;S.add(pole,bulb);
  // night: warm light pools of the street lamps on the road + cat's-eye reflectors that flash back the headlight (2 draw calls)
  {const pg=[],qq=new T.Quaternion(),mm=new T.Matrix4(),ps=new T.Vector3();
   for(let j=0;j<NLm;j++){const i=20+j*38,sd=j%2?1:-1;ps.copy(SP[i]).addScaledVector(SD[i],sd*(W-1.6));ps.y+=.085;qq.setFromAxisAngle(UP,Math.atan2(TG[i].x,TG[i].z));mm.compose(ps,qq,new T.Vector3(1,1,1.25));const q=new T.PlaneGeometry(15,15);q.rotateX(-PI/2);q.applyMatrix4(mm);pg.push(q)}
