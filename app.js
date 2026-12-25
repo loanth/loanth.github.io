@@ -2355,7 +2355,12 @@ function deco(){
   const c=new T.Color(),pal=[0xc8501e,0xe08a1e,0xb02a18,0xd9a826,0x9a5a22],L=[],TN=[];let k=0;
   for(let t=0;t<n*8&&k<n;t++){const u=lerp(DU.aut[0],DU.aut[1],Math.random()),i=at(u),sd=Math.random()<.5?-1:1,off=W+9+Math.random()*38,p=SP[i].clone().addScaledVector(SD[i],sd*off);const [nn,d]=near(p.x,p.z);if(d<W+7||nearEnd(p.x,p.z,PR+6))continue;
    p.y=gh(p.x,p.z,SP[nn].y,d)-.1;const s=.9+Math.random()*.7;L.push(p.x,p.y,p.z,s*2.1);c.setHex(pal[k%pal.length]);TN.push(c.r,c.g,c.b,.85+Math.random()*.15);k++}
-  if(k)S.add(broadImp(L,TN))}
+  if(k)S.add(broadImp(L,TN));
+  // green broadleaf trees scattered in the meadows between the fir groves (same photoscanned impostor, summer foliage)
+  {const L2=[],T2=[];const nG=MOB?45:120;let g2=0;const zones=[[.03,.2],[.215,.28],[.41,.47],[.5,.6],[.76,.84]];
+   for(let t=0;t<nG*10&&g2<nG;t++){const z=zones[g2%zones.length],u=lerp(z[0],z[1],Math.random()),i=at(u),sd=Math.random()<.5?-1:1,off=W+10+Math.pow(Math.random(),1.8)*45,p=SP[i].clone().addScaledVector(SD[i],sd*off);const [nn,d]=near(p.x,p.z);if(d<W+8||nearEnd(p.x,p.z,PR+8)||EX.some(e=>Math.hypot(e.x-p.x,e.z-p.z)<e.r+6))continue;
+    p.y=gh(p.x,p.z,SP[nn].y,d)-.1;const s=1.4+Math.random()*.9;L2.push(p.x,p.y,p.z,s);const h=Math.random();T2.push(.32+.1*h,.5+.08*h,.2,.25*Math.random());g2++}
+   if(g2)S.add(broadImp(L2,T2))}}
  /* --- cows (red-pied) and chamois: smooth merged anatomy, vertex-coloured, 3 instanced draw calls per species --- */
  {const cowCol=(x,y,z)=>{const m=sm(-.15,.12,dzN3(x*1.6+3,y*1.6,z*1.6+1));return[lerp(.94,.5,m),lerp(.91,.21,m),lerp(.85,.1,m)]},CW=[.95,.93,.88],PK=[.86,.62,.58],DKc=[.12,.1,.09],BR=[.42,.18,.09],HN=[.9,.86,.75];
   const cb=new dzBag(),ch=new dzBag(),ct=new dzBag(),P_=V(0,1.36,.8),TP=V(0,1.42,-.94),E=(g,x,y,z,rx,ry,rz,c)=>cb.add(g,dzM(x,y,z,rx,ry,rz),c);
