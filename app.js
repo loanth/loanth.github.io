@@ -880,24 +880,25 @@ const ub=new T.Group();ub.position.set(0,.93,-.27);lean.add(ub);
 const hg=new T.Group();hg.position.set(0,.735,.035);hg.scale.setScalar(.91);ub.add(hg);
 const HR=.145;
 // helmet shell: sphere deformed into an elongated race shell with a chin bar and raised neck cut-out
-const rdHdef=g=>{const p=g.attributes.position;for(let i=0;i<p.count;i++){let x=p.getX(i)/HR,y=p.getY(i)/HR,z=p.getZ(i)/HR;const lo=Math.max(0,-y),fr=Math.max(0,z);
-  let X=x*.84*(1-.26*lo*lo),Y=y*1.05,Z=z>0?z*1.2:z*1.46;
-  if(y<0){Y=y*(1+.24*lo);Z+=fr*lo*.55*(1.1-.35*lo);                       // chin bar juts forward and down
-   if(z<0)Z*=1-.28*Math.pow(lo,1.4);                                    // rear lower edge tucks in (neck opening)
-   X*=1-.12*lo*fr}
-  if(y>0)Y*=1-.05*Math.max(0,-z);                                       // crown slopes down toward the tail
-  {const u=Math.abs(X)/.9,v=Math.abs(Z)/1.2,r2=Math.hypot(u,v);if(r2>1e-4){const k=r2/Math.pow(Math.pow(u,3.2)+Math.pow(v,3.2),1/3.2),w=Math.max(0,Math.min(1,(.4-y)/.6)),f=1+(k-1)*w*.85;X*=f;Z*=f}}   // squarer plan section: flatter sides / back, defined corners
-  {const ax=Math.abs(x),cp=Math.max(0,Math.min(1,(.2-y)/.5))*Math.max(0,Math.min(1,(z+.2)/.9));X*=1-.1*cp*cp;{const a=Math.max(0,Math.min(1,(-y-.12)/.35)),cap=.88-.16*a;if(Math.abs(X)>cap)X=Math.sign(X)*cap}   // cheeks flattened into angular planes
-   const tk=rdG(x,.4)*rdG(y-.35,.28)*Math.max(0,-z);Z-=.06*tk}                                          // slightly squared tail
-  {const sm=(a,b,k)=>{const h=Math.max(0,Math.min(1,.5+.5*(b-a)/k));return b+(a-b)*h-k*h*(1-h)};          // smooth min: flat sloping back-of-crown plane and a flat rear face
-   if(Z<0){Y=sm(Y,1.03-.3*(-Z),.05);Z=-sm(-Z,1.25,.05);X*=1-.05*Math.min(1,Math.max(0,(-Z-.35)/.9))}}
-  p.setXYZ(i,X*HR,Y*HR,Z*HR)}return rdSmooth(g)};
+const rdHdef=g=>{const p=g.attributes.position,sm=(e0,e1,v)=>{const t=Math.max(0,Math.min(1,(v-e0)/(e1-e0)));return t*t*(3-2*t)};
+ // full-face shell from real proportions (units of HR): egg plan (narrow brow, full rear), crown dome, chin bar jutting forward,
+ // squared superellipse sections, bottom edge rising from the chin to behind the ears and dropping a little at the nape
+ const B=.86,Ct=1.0,Cb=1.06,Af=1.1,Ab=1.28,n=2.5;
+ for(let i=0;i<p.count;i++){const x0=p.getX(i),y0=p.getY(i),z0=p.getZ(i),r=Math.hypot(x0,y0,z0)/HR,x=x0/HR/r,y=y0/HR/r,z=z0/HR/r;
+  const bw=B*(1-.09*sm(0,1,z)+.03*sm(0,-.8,z)),C=y>0?Ct*(1-.04*sm(0,-1,z)):Cb,A=z>0?Af:Ab;
+  let X=x*bw,Y=y*C,Z=z*A;const k=Math.pow(Math.pow(Math.abs(X/bw),n)+Math.pow(Math.abs(Y/C),n)+Math.pow(Math.abs(Z/A),n),1/n);X/=k;Y/=k;Z/=k;
+  const lo=sm(0,-1,y),fr=sm(-.1,.8,z);
+  Z+=.34*lo*fr*(1-.4*lo);Y-=.06*lo*fr;X*=1-.2*lo*fr;           // chin bar: forward and down, narrower
+  if(z<0)Z*=1-.12*sm(-.2,-1,y);                                 // nape tucks in
+  X*=1-.05*sm(.3,1,y);                                          // crown narrows a touch
+  const yb=-Cb*(.7+.26*sm(-.2,.9,z)+.08*sm(-.4,-1,z));if(Y<yb)Y=yb+(Y-yb)*.15;   // neck opening edge
+  p.setXYZ(i,X*HR*r,Y*HR*r,Z*HR*r)}return rdSmooth(g)};
 // patch on the helmet sphere: azimuth a in [-A,A] (0 = front), polar angle between th0(a) and th1(a); r offset
 const rdPatch=(A,th0,th1,off,NA=40,NV=10,a0=0)=>{const pos=[],idx=[];for(let i=0;i<=NA;i++){const a=-A+2*A*i/NA;for(let j=0;j<=NV;j++){const th=th0(a)+(th1(a)-th0(a))*j/NV,r=HR+off,aa=a+a0;pos.push(r*Math.sin(th)*Math.sin(aa),r*Math.cos(th),r*Math.sin(th)*Math.cos(aa))}}
  for(let i=0;i<NA;i++)for(let j=0;j<NV;j++){const a=i*(NV+1)+j,b=a+1,c=a+NV+1,d=c+1;idx.push(a,c,b,b,c,d)}
  const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(pos,3));g.setIndex(idx);g.computeVertexNormals();return rdHdef(g)};
 {const shg=new T.SphereGeometry(HR,72,52);shg.rotateY(-PI/2);mesh(rdHdef(shg),helmet,hg);
- const vA=1.3,vT=a=>1.08-.09*Math.pow(a/vA,2),vB=a=>1.88-.3*Math.pow(Math.abs(a)/vA,1.5);
+ const vA=1.38,vT=a=>1.0-.08*Math.pow(a/vA,2),vB=a=>1.96-.32*Math.pow(Math.abs(a)/vA,1.5);
  // eye port rim (matte), smoked visor following the shell, bottom edge gasket, visor pivot
  mesh(rdPatch(vA+.07,a=>vT(a)-.06,a=>vB(a)+.04,.0016),graph,hg);
  const vs=mesh(rdPatch(vA,vT,vB,.0045),visor,hg);vs.material=visor.clone();vs.material.side=T.DoubleSide;vs.material.envMapIntensity=1.7;vs.material.color.setHex(0x06080c);vs.material.roughness=.04;vs.material.metalness=.65;vs.material.iridescence=.6;vs.material.iridescenceIOR=1.5;vs.material.iridescenceThicknessRange=[250,420];
@@ -915,7 +916,6 @@ const rdPatch=(A,th0,th1,off,NA=40,NV=10,a0=0)=>{const pos=[],idx=[];for(let i=0
   for(const sx of[-1,1]){mesh(rdPatch(.62,a=>1.05+.18*Math.abs(a)/.62,a=>1.8-.14*Math.abs(a)/.62,.006,30,8,sx*1.9),helmCr,hg);
    mesh(rdPatch(.4,a=>1.5,a=>1.56,.008,20,2,sx*2.25),graph,hg)}}
  // top vent + chin vent + cheek vents
- for(const sx of[-1,1])put(bkRB(.04,.008,.06,.003,helmCr,hg),sx*.034,.142,.07,-.3,sx*.12);
  const nr=put(mesh(new T.TorusGeometry(.098,.022,10,32),rubber,hg),0,-.13,-.02,PI/2);nr.scale.set(1,1.15,1)}
 // arms: two-bone IK from the shoulders to the grips; a custom swept tube is refilled each frame (19 rings x 15)
 const SHL=[V(-.222,.468,0),V(.222,.468,0)],GRP=[V(-.33,1.04,.41),V(.33,1.04,.41)],ARM=[];
