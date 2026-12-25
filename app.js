@@ -380,13 +380,28 @@ vec2 hs(vec2 w){vec2 g=(w-uO)/uCs,i=floor(g),f=g-i,t=(i+.5)/uSz,d=1./uSz;vec2 a=
 const HD=[{u:.6,v:136/512,rot:-.239},{u:.6,v:238/512,rot:.289},{u:.35,v:.3,rot:0}];
 const sunDirOf=h=>{const th=2*PI*(h.u-.5-h.rot),el=(.5-h.v)*PI;return V(Math.cos(el)*Math.cos(th),Math.sin(el),Math.cos(el)*Math.sin(th)).normalize()};
 const SUN=[sunDirOf(HD[0]),sunDirOf(HD[1]),V(.35,.8,.25).normalize()];
-const skyFrag=`uniform sampler2D d0,d1,d2;uniform vec3 w,rot,sunD;uniform float sunK,bgEx,maxV,fy,rg,rbK;uniform vec3 rbD;vec3 tx(sampler2D s,vec2 uv){vec4 t=texture2D(s,uv);return rg>.5?t.rgb*(255./256.)*exp2(t.a*255.-128.):t.rgb;}varying vec3 vP;
+const skyFrag=`uniform sampler2D d0,d1,d2;uniform vec3 w,rot,sunD;uniform float sunK,bgEx,maxV,fy,rg,rbK;uniform vec3 rbD;uniform vec4 clV;uniform vec3 clC;
+float cH(vec2 p){p=fract(p*vec2(.1031,.103));p+=dot(p,p.yx+33.33);return fract((p.x+p.y)*p.x);}
+float cN(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(cH(i),cH(i+vec2(1,0)),f.x),mix(cH(i+vec2(0,1)),cH(i+vec2(1,1)),f.x),f.y);}
+const mat2 cM=mat2(1.6,1.2,-1.2,1.6);
+float cF(vec2 p,int n){float s=0.,a=.5;for(int i=0;i<5;i++){if(i>=n)break;s+=a*cN(p);p=cM*p;a*=.5;}return s;}
+float cD(vec2 p,float cv){float b=cF(p,4),e=cF(p*3.1+vec2(3.7,1.3),3);float v=b*.8+e*.32-.05*sin(p.x*.21+p.y*.13);return smoothstep(cv,cv+.16,v);}vec3 tx(sampler2D s,vec2 uv){vec4 t=texture2D(s,uv);return rg>.5?t.rgb*(255./256.)*exp2(t.a*255.-128.):t.rgb;}varying vec3 vP;
 vec2 eq(vec3 d,float r){return vec2(fract(atan(d.z,d.x)/6.2831853+.5+r),abs(fy-(asin(clamp(d.y,-1.,1.))/3.14159265+.5)));}
 void main(){vec3 d=normalize(vP);vec3 c=vec3(0.);
  c+=w.x*min(tx(d0,eq(d,rot.x)),vec3(maxV));c+=w.y*min(tx(d1,eq(d,rot.y)),vec3(maxV));c+=w.z*min(tx(d2,eq(d,rot.z)),vec3(maxV));
- c*=bgEx;{float up=smoothstep(.02,.55,d.y);c*=mix(vec3(1.),vec3(.82,.94,1.14),up*w.x);vec2 hz=normalize(d.xz+1e-4),sz=normalize(sunD.xz+1e-4);float az=max(dot(hz,sz),0.),lo=exp(-max(d.y,0.)*5.);c+=w.y*bgEx*(vec3(1.,.42,.12)*pow(az,4.)*lo*.55+vec3(.9,.5,.3)*lo*.12);c*=mix(vec3(1.),vec3(1.05,.92,.86),w.y*(1.-up));}if(rbK>.001){float ag=degrees(acos(clamp(dot(d,rbD),-1.,1.))),h=smoothstep(-.01,.06,d.y)*(1.-smoothstep(.35,.7,d.y));float t1=(42.4-ag)/2.6,t2=(ag-50.6)/3.2;vec3 b1=clamp(vec3(1.-abs(t1*3.-.4),1.-abs(t1*3.-1.4),1.-abs(t1*3.-2.5)),0.,1.)*step(0.,t1)*step(t1,1.),b2=clamp(vec3(1.-abs(t2*3.-.4),1.-abs(t2*3.-1.4),1.-abs(t2*3.-2.5)),0.,1.)*step(0.,t2)*step(t2,1.);float dk=smoothstep(42.6,44.,ag)*(1.-smoothstep(49.,50.6,ag));c=c*(1.-.1*dk*rbK*h)+rbK*h*bgEx*(b1*.16+b2*.06)*(.6+.4*dot(c,vec3(.33)));}float s=max(dot(d,sunD),0.);c+=sunK*(pow(s,4000.)*25.+pow(s,300.)*.8+pow(s,28.)*.1+pow(s,6.)*.02);gl_FragColor=vec4(c,1.);}`;
+ float hL=dot(c,vec3(.3,.45,.25));c*=bgEx;{float up=smoothstep(.02,.55,d.y);c*=mix(vec3(1.),vec3(.82,.94,1.14),up*w.x);vec2 hz=normalize(d.xz+1e-4),sz=normalize(sunD.xz+1e-4);float az=max(dot(hz,sz),0.),lo=exp(-max(d.y,0.)*5.);c+=w.y*bgEx*(vec3(1.,.42,.12)*pow(az,4.)*lo*.55+vec3(.9,.5,.3)*lo*.12);c*=mix(vec3(1.),vec3(1.05,.92,.86),w.y*(1.-up));}if(rbK>.001){float ag=degrees(acos(clamp(dot(d,rbD),-1.,1.))),h=smoothstep(-.01,.06,d.y)*(1.-smoothstep(.35,.7,d.y));float t1=(42.4-ag)/2.6,t2=(ag-50.6)/3.2;vec3 b1=clamp(vec3(1.-abs(t1*3.-.4),1.-abs(t1*3.-1.4),1.-abs(t1*3.-2.5)),0.,1.)*step(0.,t1)*step(t1,1.),b2=clamp(vec3(1.-abs(t2*3.-.4),1.-abs(t2*3.-1.4),1.-abs(t2*3.-2.5)),0.,1.)*step(0.,t2)*step(t2,1.);float dk=smoothstep(42.6,44.,ag)*(1.-smoothstep(49.,50.6,ag));c=c*(1.-.1*dk*rbK*h)+rbK*h*bgEx*(b1*.16+b2*.06)*(.6+.4*dot(c,vec3(.33)));}if(clV.x>.001&&d.y>0.){
+  // cumulus deck: ray hits a plane, 2-scale fbm density, self-shadow toward the sun (two taps), silver lining, horizon fade
+  vec2 p=d.xz/(d.y+.06)*.9+vec2(clV.y*.012,clV.y*.005);float cv=clV.z,dn=cD(p,cv);
+  if(dn>.002){vec2 sd=normalize(sunD.xz+1e-4)*(.09+.05*(1.-sunD.y));float d1=cD(p+sd,cv),d2=cD(p+sd*2.4,cv);
+   float sh=exp(-(d1*1.25+d2*.85)),edge=1.-dn,mu=max(dot(d,sunD),0.);
+   vec3 amb=mix(vec3(.5,.56,.66),vec3(.42,.36,.42),w.y)*(1.-clV.w*.35);
+   vec3 col=amb+clC*(sh*1.05+edge*.35)+clC*pow(mu,10.)*edge*2.2;col*=.78+.22*smoothstep(.0,.35,d.y);
+   float hz=smoothstep(clV.w>.5?.015:.11,clV.w>.5?.2:.3,d.y)*max(smoothstep(.3,.36,d.y),smoothstep(clV.w>.5?.12:.44,clV.w>.5?.3:.6,hL)),a=clamp(dn*1.15,0.,1.)*hz*clV.x;
+   c=mix(c,col*bgEx,a*.93);}
+ }
+ float s=max(dot(d,sunD),0.);c+=sunK*(pow(s,4000.)*25.+pow(s,300.)*.8+pow(s,28.)*.1+pow(s,6.)*.02);gl_FragColor=vec4(c,1.);}`;
 const skyVert='varying vec3 vP;void main(){vP=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}';
-const mkSky=(ex,maxV)=>new T.ShaderMaterial({uniforms:{d0:{value:null},d1:{value:null},d2:{value:null},w:{value:new T.Vector3(1,0,0)},rot:{value:new T.Vector3(HD[0].rot,HD[1].rot,HD[2].rot)},sunD:{value:new T.Vector3()},sunK:{value:0},fy:{value:0},rg:{value:0},bgEx:{value:ex},maxV:{value:maxV},rbK:{value:0},rbD:{value:new T.Vector3(0,-1,0)}},vertexShader:skyVert,fragmentShader:skyFrag,side:T.BackSide,depthWrite:false,fog:false});
+const mkSky=(ex,maxV)=>new T.ShaderMaterial({uniforms:{d0:{value:null},d1:{value:null},d2:{value:null},w:{value:new T.Vector3(1,0,0)},rot:{value:new T.Vector3(HD[0].rot,HD[1].rot,HD[2].rot)},sunD:{value:new T.Vector3()},sunK:{value:0},fy:{value:0},rg:{value:0},bgEx:{value:ex},maxV:{value:maxV},rbK:{value:0},rbD:{value:new T.Vector3(0,-1,0)},clV:{value:new T.Vector4(0,0,.5,0)},clC:{value:new T.Color(1,1,1)}},vertexShader:skyVert,fragmentShader:skyFrag,side:T.BackSide,depthWrite:false,fog:false});
 const skyMat=mkSky(1.35,10),envMat=mkSky(1,300);
 const sky=new T.Mesh(new T.SphereGeometry(4500,48,24),skyMat);sky.renderOrder=-1;sky.frustumCulled=false;S.add(sky);
 const pmrem=new T.PMREMGenerator(R),envS=new T.Scene();envS.add(new T.Mesh(new T.SphereGeometry(10,48,24),envMat));
@@ -2731,7 +2746,7 @@ function decoUpd(dt,t,u,spd){if(!DECO.rain)return;const tt=RM?0:t;
  roadM.roughness=lerp(1,.2,wet);roadM.color.setScalar(lerp(1,.55,wet));roadM.envMapIntensity=lerp(.7,1.9,wet);
  S.fog.color.lerp(ca.setHex(0x7d8791),rk*.75).lerp(cb.setHex(0xd9dee3),mk*.55).lerp(ca.setHex(0xc9d3dc),sk*.4);hemi.color.copy(S.fog.color);
  {const fr=lerp(lerp(lerp(1700,780,mk),430,rk),650,sk);S.fog.density=1.1/fr;FOGU.fogHg.value.set(lerp(.0032,.0012,rk+sk),cam.position.y-3,lerp(110,40,rk));FOGU.fogSunC.value.multiplyScalar(1-rk-.5*sk)}
- sunL.intensity*=1-.75*rk-.3*sk;skyMat.uniforms.bgEx.value*=1-.5*rk;skyMat.uniforms.sunK.value*=1-rk;
+ sunL.intensity*=1-.75*rk-.3*sk;skyMat.uniforms.bgEx.value*=1-.5*rk;skyMat.uniforms.sunK.value*=1-rk;{const v=skyMat.uniforms.clV.value;v.z=.5-.32*rk-.12*sk-.06*mk;v.w=rk;v.x=Math.max(v.x,rk*.95)}
  for(const q of DECO.mistB){const k=mk*(.75+.25*Math.sin(tt*.3+q.userData.ph));q.material.opacity=q.userData.o*k;q.visible=k>.01;q.position.x=q.userData.x0+Math.sin(tt*.05+q.userData.ph)*8}
  // rain streaks
  {const R0=DECO.rain,on=rk>.01;R0.o.visible=on;if(on){const cx=cam.position.x,cy=cam.position.y,cz=cam.position.z,bx=46,by=30,sl=.05+spd*.0015;R0.o.material.opacity=.42*rk;
@@ -2783,6 +2798,7 @@ function day(u){const a=sm(.42,.62,u),b=sm(.8,.95,u),w0=1-a,w1=a*(1-b),w2=b;
  skyMat.uniforms.bgEx.value=1.35*w0+1.12*w1+.16*w2;envMat.uniforms.bgEx.value=(w0+w1)+.25*w2;
  sunV.copy(SUN[0]).multiplyScalar(w0).addScaledVector(SUN[1],w1).addScaledVector(SUN[2],w2).normalize();
  skyMat.uniforms.sunD.value.copy(sunV);skyMat.uniforms.sunK.value=w0+w1*.9;
+ for(const M of[skyMat]){const v=M.uniforms.clV.value;v.x=RM?.85*w0+.8*w1:.95*w0+.85*w1;v.y=RM?0:performance.now()/1000;v.z=.5;v.w=0;M.uniforms.clC.value.setRGB(1,.97,.92).lerp(ca.setRGB(1.25,.62,.32),w1)}
  S.fog.color.copy(FOGC[0]).multiplyScalar(w0).add(ca.copy(FOGC[1]).multiplyScalar(w1)).add(cb.copy(FOGC[2]).multiplyScalar(w2));
  sunL.color.setHex(0xfff1dc).lerp(ca.setHex(0xffa868),w1).lerp(cb.setHex(0x8aa0ff),w2);
  sunL.intensity=3.1*w0+2.4*w1+.3*w2;hemi.intensity=.1*(w0+w1)+.2*w2;FOGU.fogSunD.value.copy(sunV);FOGU.fogSunC.value.copy(sunL.color).multiplyScalar(.5*w0+.5*w1+.04*w2);FOGU.uCl.value.y=QL===0||RM?0:.55*w0+.32*w1;FOGU.uCl.value.x=performance.now()/1000;
