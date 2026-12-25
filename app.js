@@ -1168,6 +1168,9 @@ const VIL=[];{const i=at(DU.vil),c=SP[i].clone().addScaledVector(SD[i],W+48);let
   const ch=k==='church',w=ch?8:6.5+r2()*3.5,dp=ch?15:6+r2()*2.5,h=ch?8.5:4.6+r2()*2.6;
   VIL.push({x:p.x,z:p.z,w,dp,h,ch,ry:Math.atan2(TG[i].x,TG[i].z)+(ch?0:(r2()-.5)*.5),y:gh0(p.x,p.z,SP[n].y,d),k:VIL.length});
   EX.push({x:p.x,z:p.z,r:Math.hypot(w,dp)/2+2.5,y:gh0(p.x,p.z,SP[n].y,d),flat:true})}}
+// alpine chalets in the snow zone (QL>0): spots reserved early so trees and rocks keep clear of them
+const CHL=[];if(QL>0)for(const [u,sd,off] of[[.652,1,26],[.668,-1,30],[.7,1,34],[.722,-1,24],[.733,1,44]]){const i=at(u),p=SP[i].clone().addScaledVector(SD[i],sd*(W+off)),[n,d]=near(p.x,p.z);if(d<W+16||EX.some(e=>Math.hypot(e.x-p.x,e.z-p.z)<e.r+9))continue;
+ const dir=SD[i].clone().multiplyScalar(-sd);CHL.push({x:p.x,z:p.z,y:gh0(p.x,p.z,SP[n].y,d),ry:Math.atan2(dir.x,dir.z)+(CHL.length%2?.12:-.1),w:8+CHL.length%2*1.6,dp:7+(CHL.length%3)*.6});EX.push({x:p.x,z:p.z,r:9,y:gh0(p.x,p.z,SP[n].y,d),flat:true})}
 const zOf=u=>SP[at(u)].z,DZ={uSn:{value:new T.Vector4(zOf(DU.snow[0]),zOf(DU.snow[1]),0,0)},uAu:{value:new T.Vector4(zOf(DU.aut[0]),zOf(DU.aut[1]),0,0)},uRn:{value:new T.Vector4(zOf(DU.rain[0]),zOf(DU.rain[1]),0,0)}};
 function decoGrass(dat,GW,GHt,gx0,gz0,cx,cz){const [zA,zB]=[DZ.uSn.value.x,DZ.uSn.value.y];
  for(let iz=0;iz<GHt;iz++){const z=gz0+iz*cz;for(let ix=0;ix<GW;ix++){const x=gx0+ix*cx,k=(iz*GW+ix)*4+1;
@@ -2457,6 +2460,33 @@ function deco(){
     const nd=Math.round(hs.dp/.42),add=(x,y,z)=>{v.set(x,y,z).applyMatrix4(HM);P.push(v.x,v.y,v.z);C.push(...pal[q++%pal.length])};for(const sd of[-1,1]){for(let k=0;k<=nb;k++){const f=k/nb;add((f-.5)*hs.w,hs.h-.12-.22*Math.sin(f*PI*3)**2,sd*(hs.dp/2+.32))}for(let k=1;k<nd;k++){const f=k/nd;add(sd*(hs.w/2+.06),hs.h-.25-.18*Math.sin(f*PI*2)**2,(f-.5)*hs.dp)}}}
    const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(P,3));g.setAttribute('color',new T.Float32BufferAttribute(C,3));
    const xmM=new T.PointsMaterial({size:.62,map:puffT,vertexColors:true,transparent:true,depthWrite:false,blending:T.AdditiveBlending,opacity:.9});const xp=new T.Points(g,xmM);xp.frustumCulled=true;S.add(xp);DECO.xmas=xmM}}
+  // chalets: stone ground floor, log/plank upper floor, deep snow-loaded roof, balcony with balusters, lit windows, stone chimney
+  if(CHL.length){const snow=new dzBag(),snM=new T.MeshStandardMaterial({color:0xeef3fb,roughness:.78,envMapIntensity:.8,emissive:new T.Color(.024,.04,.08)}),bumpG=()=>{const pts=[];for(let k=0;k<=12;k++){const r=k/12;pts.push(new T.Vector2(r,Math.exp(-4.2*r*r)-Math.exp(-4.2)*r))}pts.reverse();return new T.LatheGeometry(pts,20)},WD=[.62,.44,.3],WK=[.36,.24,.15];
+   for(const c of CHL){const gy=c.y-.3,HM=new T.Matrix4().compose(V(c.x,gy,c.z),new T.Quaternion().setFromAxisAngle(UP,c.ry),V(1,1,1)),M=(x,y,z,rx,ry,rz)=>HM.clone().multiply(dzM(x,y,z,rx,ry,rz)),w=c.w,d=c.dp,H1=2.1,H2=2.8,rh=2.7,hd=d/2+1.1,ang=Math.atan(rh/(d/2)),sl=hd/Math.cos(ang);
+    walls.add(dzBox(w,H1,d,3.4,2),M(0,H1/2,0),(x,y)=>{const k=lerp(.7,1,sm(gy,gy+1.6,y));return[k,k,k]});
+    det.add(dzBox(w-.06,H2,d-.06,1.4,3),M(0,H1+H2/2,0),WD);for(let y=H1+.22;y<H1+H2;y+=.3)for(const sz of[-1,1])det.add(dzBox(w+.02,.035,.03,1),M(0,y,sz*(d/2-.02)),WK);
+    for(const sx of[-1,1]){det.add(tri(d,rh,.25),M(sx*(w/2-.12),H1+H2,0,0,PI/2,0),WD);for(const sz of[-1,1])det.add(dzBox(.24,H2+.1,.24,1),M(sx*(w/2-.1),H1+H2/2,sz*(d/2-.1)),WK)}
+    for(const sd of[-1,1]){const cy=H1+H2+rh/2-.05,cz=sd*hd/2;det.add(dzBox(w+1.6,.16,sl,1.2),M(0,cy,cz,sd*ang,0,0),WK);snow.add(dzBox(w+1.5,.42,sl-.05,1),M(0,cy+.28*Math.cos(ang),cz+sd*.28*Math.sin(ang),sd*ang,0,0),[1,1,1]);
+     const eg=new T.CylinderGeometry(.22,.22,w+1.5,10,1);eg.rotateZ(PI/2);snow.add(eg,M(0,H1+H2+rh/2-sl/2*Math.sin(ang)+.12,sd*(hd)-sd*.02),[.97,.98,1])}
+    {const rg=new T.CylinderGeometry(.32,.32,w+1.6,12,1);rg.rotateZ(PI/2);snow.add(rg,M(0,H1+H2+rh+.24,0),[1,1,1])}
+    // balcony on the road side
+    det.add(dzBox(w-.8,.16,1.4,1.2),M(0,H1+.08,d/2+.7),WK);for(let x=-w/2+.6;x<=w/2-.55;x+=.22)det.add(dzBox(.09,.95,.035,1),M(x,H1+.6,d/2+1.37),WD);det.add(dzBox(w-.8,.1,.12,1),M(0,H1+1.12,d/2+1.37),WK);snow.add(dzBox(w-.8,.1,.16,1),M(0,H1+1.21,d/2+1.37),[1,1,1]);
+    for(const sx of[-1,1])det.add(dzBox(.14,.14,1.5,1),M(sx*(w/2-.45),H1-.1,d/2+.7),WK);
+    // windows (lit at night), green shutters, front door
+    for(const [x,y,zs] of[[-w/4,H1+1.5,1],[w/4,H1+1.5,1],[-w/4,H1+1.5,-1],[w/4,H1+1.5,-1],[-w/3,1.1,1],[w/3,1.1,-1],[0,1.1,-1]]){const mm=M(x,y,zs*(d/2+.03),0,zs>0?0:PI,0);
+     glow.add(new T.PlaneGeometry(.95,1.15),mm.clone().multiply(dzM(0,0,.01)));det.add(dzBox(1.15,.1,.08,1),mm.clone().multiply(dzM(0,-.62,.04)),WK);det.add(dzBox(1.15,.1,.06,1),mm.clone().multiply(dzM(0,.62,.03)),WK);
+     det.add(dzBox(.05,1.15,.05,1),mm.clone().multiply(dzM(0,0,.05)),[.85,.82,.75]);for(const q of[-1,1])det.add(dzBox(.5,1.2,.05,1),mm.clone().multiply(dzM(q*.76,0,.05)),[.24,.38,.26])}
+    det.add(dzBox(1.1,2.0,.08,1.2),M(w/8,1.0,d/2+.04),[.4,.27,.16]);
+    // chimney with snow cap
+    walls.add(dzBox(.7,2.4,.7,3.4),M(w/4,H1+H2+rh-.3,-.6),LT);snow.add(dzBox(.82,.18,.82,1),M(w/4,H1+H2+rh+.98,-.6),[1,1,1]);
+    // drift around the base
+    snow.add(bumpG(),M(0,-.05,0).multiply(dzM(0,0,0,0,0,0,w*.75,.75,d*.8)),[.98,.99,1]);}
+   const snm=snow.mesh(snM);S.add(snm);
+   // wind-shaped drifts in the snow fields
+   const dg=bumpG(),dI=new T.InstancedMesh(dg,snM,MOB?40:120),m4=new T.Matrix4(),q4=new T.Quaternion();let nd=0;
+   for(let t=0;t<900&&nd<dI.count;t++){const u=lerp(DU.snow[0]+.005,DU.snow[1]-.005,Math.random()),i=at(u),sd=Math.random()<.5?-1:1,off=W+6+Math.pow(Math.random(),1.4)*60,pp=SP[i].clone().addScaledVector(SD[i],sd*off),[nn,dd]=near(pp.x,pp.z);
+    if(dd<W+5||nearEnd(pp.x,pp.z,PR+3))continue;pp.y=gh0(pp.x,pp.z,SP[nn].y,dd)-.12;const L4=3+Math.random()*7;q4.setFromAxisAngle(UP,Math.atan2(TG[i].x,TG[i].z)+(Math.random()-.5)*.6);m4.compose(pp,q4,V(L4*.35,.35+Math.random()*.7,L4));dI.setMatrixAt(nd++,m4)}
+   dI.count=nd;dI.instanceMatrix.needsUpdate=true;dI.receiveShadow=dI.castShadow=true;S.add(dI)}
   const wm=walls.mesh(stoneM),rm=roofs.mesh(roofM),dm=det.mesh(detM),gm=glow.mesh(glowM,false);S.add(wm,rm,dm,gm)}
  /* --- autumn trees --- */
  {const n=MOB?26:48;
