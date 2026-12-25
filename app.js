@@ -2459,7 +2459,36 @@ function deco(){
   {const L2=[],T2=[];const nG=MOB?45:120;let g2=0;const zones=[[.03,.2],[.215,.28],[.41,.47],[.5,.6],[.76,.84]];
    for(let t=0;t<nG*10&&g2<nG;t++){const z=zones[g2%zones.length],u=lerp(z[0],z[1],Math.random()),i=at(u),sd=Math.random()<.5?-1:1,off=W+10+Math.pow(Math.random(),1.8)*45,p=SP[i].clone().addScaledVector(SD[i],sd*off);const [nn,d]=near(p.x,p.z);if(d<W+8||nearEnd(p.x,p.z,PR+8)||EX.some(e=>Math.hypot(e.x-p.x,e.z-p.z)<e.r+6))continue;
     p.y=gh(p.x,p.z,SP[nn].y,d)-.1;const s=1.4+Math.random()*.9;L2.push(p.x,p.y,p.z,s);const h=Math.random();T2.push(.32+.1*h,.5+.08*h,.2,.25*Math.random());g2++}
-   if(g2)S.add(broadImp(L2,T2))}}
+   if(g2)S.add(broadImp(L2,T2))}
+  /* --- meadow dressing (QL>0): weathered split-rail fences along the road, round hay bales, roadside bushes, wildflower verges --- */
+  if(QL>0){const FZ=[[.03,.2],[.215,.28],[.41,.47],[.76,.84]],m4=new T.Matrix4(),q=new T.Quaternion(),e=new T.Euler(),sc=V(1,1,1),P0=[],RL=[],clearAt=(x,z,r)=>EX.some(o=>Math.hypot(o.x-x,o.z-z)<o.r+r)||nearEnd(x,z,PR+4);
+   const step=2.6/(SP[1].distanceTo(SP[0])*N),FO=W+5.2;for(const [u0,u1] of FZ)for(const sd of[-1,1]){let prev=null;for(let u=u0;u<u1;u+=step){const i=at(u),pp=SP[i].clone().addScaledVector(SD[i],sd*FO),[nn,d]=near(pp.x,pp.z);
+     if(d<FO-1.2||clearAt(pp.x,pp.z,3)){prev=null;continue}pp.y=gh(pp.x,pp.z,SP[nn].y,d);P0.push(pp.x,pp.y,pp.z,(u*977+sd)%1);if(prev&&pp.distanceTo(prev)<4)RL.push(prev.clone(),pp.clone());prev=pp}}
+   const wd=dzWood(),fM=new T.MeshStandardMaterial({map:wd.map,normalMap:wd.nrm,color:0x9a9184,roughness:.92});
+   const pg=new T.CylinderGeometry(.075,.09,1.35,7);pg.translate(0,.62,0);const pI=new T.InstancedMesh(pg,fM,P0.length/4);
+   for(let k=0;k<P0.length/4;k++){e.set((P0[k*4+3]-.5)*.08,P0[k*4+3]*6,(P0[k*4+3]-.5)*.06);q.setFromEuler(e);m4.compose(V(P0[k*4],P0[k*4+1],P0[k*4+2]),q,sc);pI.setMatrixAt(k,m4)}
+   const rg=new T.BoxGeometry(.07,.11,1);const rI=new T.InstancedMesh(rg,fM,RL.length);const dv=V(0,0,0),Z1=V(0,0,1);
+   for(let k=0;k<RL.length/2;k++){const a2=RL[k*2],b2=RL[k*2+1];dv.subVectors(b2,a2);const ln=dv.length();q.setFromUnitVectors(Z1,dv.normalize());
+    for(const [h2,j] of[[.55,0],[1.05,1]]){m4.compose(V((a2.x+b2.x)/2,(a2.y+b2.y)/2+h2+(j?.02:0),(a2.z+b2.z)/2),q,V(1,1,ln+.12));rI.setMatrixAt(k*2+j,m4)}}
+   for(const o of[pI,rI]){o.castShadow=o.receiveShadow=true;o.instanceMatrix.needsUpdate=true;S.add(o)}
+   // round bales: straw texture on the round face, wrapped (white/green) or bare, standing in small groups in the fields
+   const stw=tex(256,256,(x,w,h)=>{x.fillStyle='#b99a55';x.fillRect(0,0,w,h);for(let k=0;k<2200;k++){const v=130+Math.random()*100|0;x.strokeStyle=`rgba(${v},${v*.82|0},${v*.45|0},.55)`;x.lineWidth=1+Math.random();x.beginPath();const a3=Math.random()*7,r3=Math.random()*128;x.arc(128,128,r3,a3,a3+.3+Math.random()*.6);x.stroke()}}),
+    stM=new T.MeshStandardMaterial({map:stw,roughness:.95,color:0xd8c58f}),wrM=new T.MeshPhysicalMaterial({color:0xe9ece6,roughness:.32,clearcoat:.5,clearcoatRoughness:.3,sheen:.4,sheenColor:new T.Color(0xffffff)});
+   const bg=new T.CylinderGeometry(.75,.75,1.2,20,1);bg.rotateZ(PI/2);const bI=new T.InstancedMesh(bg,[stM,stM,stM].length?stM:stM,MOB?20:60),wI=new T.InstancedMesh(bg,wrM,MOB?10:30);let nb2=0,nw=0;
+   for(let t=0;t<400&&(nb2<bI.count||nw<wI.count);t++){const z=FZ[t%FZ.length],u=lerp(z[0],z[1],Math.random()),i=at(u),sd=Math.random()<.5?-1:1,off=W+14+Math.random()*40,c0=SP[i].clone().addScaledVector(SD[i],sd*off);const wrap=Math.random()<.35;
+    for(let g3=0;g3<3;g3++){const pp=c0.clone().add(V((Math.random()-.5)*6,0,(Math.random()-.5)*6)),[nn,d]=near(pp.x,pp.z);if(d<W+10||clearAt(pp.x,pp.z,3))continue;pp.y=gh(pp.x,pp.z,SP[nn].y,d)+.72;
+     e.set(0,Math.random()*PI,0);q.setFromEuler(e);m4.compose(pp,q,sc);if(wrap&&nw<wI.count)wI.setMatrixAt(nw++,m4);else if(nb2<bI.count)bI.setMatrixAt(nb2++,m4)}}
+   bI.count=nb2;wI.count=nw;for(const o of[bI,wI]){o.castShadow=o.receiveShadow=true;o.instanceMatrix.needsUpdate=true;S.add(o)}
+   // bushes along the fence lines (small photoscanned broadleaf impostors)
+   {const L3=[],T3=[];for(let k=0;k<P0.length/4;k+=5){if(Math.random()<.45)continue;const x=P0[k*4],z=P0[k*4+2];const [nn,d]=near(x,z);const ox=(Math.random()-.5)*2;L3.push(x+ox,P0[k*4+1]-.2,z+ox*.5,.42+Math.random()*.3);const h=Math.random();T3.push(.3+.1*h,.48+.1*h,.18,.3)}
+    if(L3.length)S.add(broadImp(L3,T3))}
+   // wildflower verge: crossed cards with painted blossoms (white, yellow, violet, red poppies)
+   {const fl=tex(256,128,(x,w,h)=>{x.clearRect(0,0,w,h);const C=['#f4f2ea','#f3d33a','#9a7fd0','#d9321e','#ffffff'];for(let k=0;k<70;k++){const px=8+Math.random()*(w-16),py=h-Math.random()*h*.9;x.strokeStyle='rgba(70,110,40,.95)';x.lineWidth=1.4;x.beginPath();x.moveTo(px,h);x.quadraticCurveTo(px+(Math.random()-.5)*10,(h+py)/2,px,py);x.stroke();
+      x.fillStyle=C[k%5];const r4=2+Math.random()*3.5;for(let a4=0;a4<5;a4++){x.beginPath();x.ellipse(px+Math.cos(a4*1.26)*r4,py+Math.sin(a4*1.26)*r4,r4*.8,r4*.5,a4*1.26,0,7);x.fill()}x.fillStyle='#e0a020';x.beginPath();x.arc(px,py,r4*.45,0,7);x.fill()}});
+    const fM2=new T.MeshStandardMaterial({map:fl,alphaTest:.45,side:T.DoubleSide,roughness:.8});const cg=mergeGeometries([new T.PlaneGeometry(1.4,.7).translate(0,.35,0),new T.PlaneGeometry(1.4,.7).translate(0,.35,0).rotateY(PI/2)]);
+    const NF=MOB?600:2200,fI=new T.InstancedMesh(cg,fM2,NF);let nf=0;for(let t=0;t<NF*3&&nf<NF;t++){const z=FZ[t%FZ.length],u=lerp(z[0],z[1],Math.random()),i=at(u),sd=Math.random()<.5?-1:1,off=W+2.6+Math.pow(Math.random(),1.5)*22,pp=SP[i].clone().addScaledVector(SD[i],sd*off),[nn,d]=near(pp.x,pp.z);
+     if(d<W+2.2||clearAt(pp.x,pp.z,1))continue;pp.y=gh(pp.x,pp.z,SP[nn].y,d)-.05;e.set(0,Math.random()*PI,0);q.setFromEuler(e);const k5=.7+Math.random()*.6;m4.compose(pp,q,V(k5,k5,k5));fI.setMatrixAt(nf++,m4)}
+    fI.count=nf;fI.instanceMatrix.needsUpdate=true;fI.receiveShadow=true;S.add(fI)}}}
  /* --- cows (red-pied) and chamois: smooth merged anatomy, vertex-coloured, 3 instanced draw calls per species --- */
  {const cowCol=(x,y,z)=>{const m=sm(-.15,.12,dzN3(x*1.6+3,y*1.6,z*1.6+1));return[lerp(.94,.5,m),lerp(.91,.21,m),lerp(.85,.1,m)]},CW=[.95,.93,.88],PK=[.86,.62,.58],DKc=[.12,.1,.09],BR=[.42,.18,.09],HN=[.9,.86,.75];
   const cb=new dzBag(),ch=new dzBag(),ct=new dzBag(),P_=V(0,1.36,.8),TP=V(0,1.42,-.94),E=(g,x,y,z,rx,ry,rz,c)=>cb.add(g,dzM(x,y,z,rx,ry,rz),c);
