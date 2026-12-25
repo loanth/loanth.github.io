@@ -1976,10 +1976,21 @@ function gates(){const stripM=new T.MeshStandardMaterial({color:0x220000,emissiv
 function billboards(){const stM=LM.steelM();PROJ.forEach((pr,j)=>{const i=at(PF[j]),side=j%2?-1:1,p=SP[i].clone().addScaledVector(SD[i],side*(W+7.5));const g=new T.Group();g.position.copy(p);
  const back=SP[Math.max(0,i-30)].clone().addScaledVector(SD[i],side*1.5);back.y=p.y;g.lookAt(back);S.add(g);
  const [bg,fg]=BC[j%BC.length];
- const t=tex(1024,512,(x,w,h)=>{x.fillStyle=bg;x.fillRect(0,0,w,h);const gr=x.createLinearGradient(0,0,w,h);gr.addColorStop(0,'rgba(255,255,255,.12)');gr.addColorStop(1,'rgba(0,0,0,.18)');x.fillStyle=gr;x.fillRect(0,0,w,h);
-  x.fillStyle=fg;x.font='600 34px Saira,sans-serif';x.globalAlpha=.75;x.fillText((j+1)+' / '+PROJ.length,56,80);x.globalAlpha=1;
-  x.font='800 150px "Saira Condensed",sans-serif';const ln=wrapTxt(x,pr[0],w-112);ln.slice(0,2).forEach((l,k)=>x.fillText(l,56,220+k*136));
-  x.font='600 42px Saira,sans-serif';x.globalAlpha=.85;x.fillText(pr[2],56,h-50)});
+ // affiche imprimée : capture du projet dans un écran à gauche, titre/description/technos à droite, lés de papier collés, usure (1024×512 en basse qualité)
+ const BK=['ktube','osteo','syncup','kitar','wonders','gestimmo','cloud','plantes','jeux','bbow','gestuti','compte','echecs'][j],SW=QL>0?2048:1024;
+ const draw=(x,w,h,img)=>{const k=w/1024;x.save();x.scale(k,k);w/=k;h/=k;x.fillStyle=bg;x.fillRect(0,0,w,h);const gr=x.createLinearGradient(0,0,w,h);gr.addColorStop(0,'rgba(255,255,255,.14)');gr.addColorStop(1,'rgba(0,0,0,.22)');x.fillStyle=gr;x.fillRect(0,0,w,h);
+  const sx=28,sy=42,sw=560,sh=350;x.fillStyle='rgba(0,0,0,.35)';x.fillRect(sx+8,sy+12,sw+16,sh+16);x.fillStyle='#111216';x.fillRect(sx-6,sy-6,sw+12,sh+12);
+  if(img){const ia=img.width/img.height,ta=sw/sh;let cw=img.width,ch=img.height,cx=0,cy=0;if(ia>ta){cw=ch*ta;cx=(img.width-cw)/2}else{ch=cw/ta}x.drawImage(img,cx,cy,cw,ch,sx,sy,sw,sh)}else{x.fillStyle='#24262c';x.fillRect(sx,sy,sw,sh)}
+  const gl=x.createLinearGradient(sx,sy,sx+sw,sy+sh);gl.addColorStop(0,'rgba(255,255,255,.18)');gl.addColorStop(.35,'rgba(255,255,255,0)');x.fillStyle=gl;x.fillRect(sx,sy,sw,sh);
+  x.fillStyle='#16171b';x.fillRect(sx-40,sy+sh+6,sw+80,14);x.fillStyle='#2a2c31';x.fillRect(sx+sw/2-50,sy+sh+6,100,5);
+  const X0=622,TW=w-X0-30;x.fillStyle=fg;x.font='600 26px Saira,sans-serif';x.globalAlpha=.75;x.fillText((j+1)+' / '+PROJ.length,X0,74);x.globalAlpha=1;
+  x.font='800 92px "Saira Condensed",sans-serif';const ln=wrapTxt(x,pr[0],TW);ln.slice(0,2).forEach((l,kk)=>x.fillText(l,X0,160+kk*84));const ty=160+Math.min(2,ln.length)*84-30;
+  x.fillStyle=fg;x.fillRect(X0,ty,70,6);x.font='500 25px Saira,sans-serif';x.globalAlpha=.9;{const dl=wrapTxt(x,pr[1],TW),nl=ln.length>1?3:4;if(dl.length>nl){dl.length=nl;dl[nl-1]=dl[nl-1].replace(/[ ,.:;]*\S*$/,'')+'…'}dl.forEach((l,kk)=>x.fillText(l,X0,ty+46+kk*32))}
+  x.font='600 26px Saira,sans-serif';x.globalAlpha=.85;wrapTxt(x,pr[2],TW).slice(0,2).forEach((l,kk)=>x.fillText(l,X0,h-62+kk*30));x.globalAlpha=1;
+  for(let q=1;q<4;q++){const lx=q*w/4+(q%2?3:-2);x.fillStyle='rgba(0,0,0,.16)';x.fillRect(lx,0,1.6,h);x.fillStyle='rgba(255,255,255,.1)';x.fillRect(lx+1.6,0,1,h)}
+  let sd=j*97+5;const r=()=>(sd=(sd*16807)%2147483647)/2147483647;for(let q=0;q<160;q++){x.fillStyle=`rgba(${r()<.5?'40,32,20':'255,250,240'},${.03+r()*.05})`;x.fillRect(r()*w,r()*h,1+r()*3,6+r()*40)}
+  const vg=x.createLinearGradient(0,h*.72,0,h);vg.addColorStop(0,'rgba(60,45,30,0)');vg.addColorStop(1,'rgba(60,45,30,.22)');x.fillStyle=vg;x.fillRect(0,0,w,h);x.restore()};
+ const t=tex(SW,SW/2,(x,w,h)=>draw(x,w,h,null));{const im=new Image();im.onload=()=>{const c=t.image;draw(c.getContext('2d'),c.width,c.height,im);t.needsUpdate=true};im.src='assets/'+(BK==='kitar'?'m/':'proj/')+BK+'-0.webp'}
  // steel structure: cabinet frame, I-beam posts on concrete footings, raked rear legs, catwalk with handrail + ladder, flood-light arms
  const st=LM.mg(),lh=LM.mg(),V=(x,y,z)=>new T.Vector3(x,y,z),GR=0x2b2e33,S2=0x5d636b,CO=0x9a9893;
  st.box(9.6,.3,.5,0,8.0,-.2,GR);st.box(9.6,.3,.5,0,3.2,-.2,GR);for(const sx of[-1,1])st.box(.3,4.5,.5,sx*4.65,5.6,-.2,GR);st.box(9.8,.08,.7,0,8.19,-.15,S2);
