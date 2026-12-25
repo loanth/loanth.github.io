@@ -1450,6 +1450,7 @@ function campus(){const rr=LM.rr,archM=LM.archM(),glassM=LM.glassM(),roofT=LM.ro
    for(const sx of[-1,1])for(let y=.4;y<h;y+=.45)m.box(.55,.32,.5,sx*(w/2-.1),y+(Math.round(y/.45)%2?.06:0),zf-.1+.04,0xcdb98f); // quoins
    const th=3.6,hs=dp/2,ang=Math.atan(th/hs),sl=(hs+.7)/Math.cos(ang);
    for(const sg of[-1,1]){const yc=h+th-(th/hs)*((hs+.7)/2),zc=sg*(hs+.7)/2;rf.box(w+1.5,.17,sl,0,yc+.085*Math.cos(ang),zc+sg*.085*Math.sin(ang),0xffffff,0,sg*ang,0,[(w+1.5)/4,sl/4]);
+    if(QL>0){const tg=tileRoofG(w+1.5,sl,{p:.25,A:.022,r:.25,t:.03,us:4,ox:0,sx:QL>1?6:4,sr:2,prof:'mech'});if(sg<0)tg.rotateY(PI);rf.add(tg,0xffffff,LM.mx(0,yc+.17*Math.cos(ang)+.005,zc+sg*.17*Math.sin(ang),sg*ang,0,0),.0)}
     m.box(w+1.5,.2,.06,0,h-.5-.1,sg*(hs+.72),0xefe6d2);m.cyl(.065,.065,w+1.5,0,h-.62,sg*(hs+.78),0x80868a,8,0,0,PI/2);for(const sx of[-1,1])m.cyl(.045,.045,h-.5,sx*(w/2+.55),(h-.5)/2,sg*(hs+.85),0x80868a,6)}
    m.box(w+1.5,.3,.3,0,h+th+.05,0,0x7a3b27,0,PI/4);
    for(const sx of[-1,1])m.add(prismG(dp,th,.5),wallC,LM.mx(sx*(w/2-.25),h,0,0,PI/2,0));
@@ -2247,6 +2248,16 @@ function dzStone(w,h,o){o=o||{};const rr=dzRng(o.seed||7),rows=o.rows||14,rh=h/r
  const nrm=dzNrm(w,h,x=>{x.fillStyle='#161616';x.fillRect(0,0,w,h);each(x,(s,X,Y)=>{if(X>w+2||Y>h+2||X+s.w<-2||Y+s.h<-2)return;const v=s.hh*255|0;x.fillStyle=`rgb(${v},${v},${v})`;x.beginPath();x.roundRect?x.roundRect(X+3,Y+3,s.w-6,s.h-6,8):x.rect(X+3,Y+3,s.w-6,s.h-6);x.fill()});
   for(let k=0;k<w*h/40;k++){const v=Math.random()*70|0;x.fillStyle=`rgba(${v},${v},${v},.25)`;x.fillRect(Math.random()*w,Math.random()*h,2,2)}},o.str||2.6);
  return{map,nrm}}
+// 3D tiled roof surface: x across (W), z down the slope (L, eave at +z), y = surface relief.
+// canal profile (convex/concave courses, period p, amplitude A), courses of length r stepping down by t at each overlap,
+// lower edge of each course slightly rounded; uv in metres / us so painted tile maps line up with the relief
+function tileRoofG(W,L,o){o=o||{};const p=o.p||.533,A=o.A||.05,r=o.r||.267,t=o.t||.035,us=o.us||1.6,ox=o.ox||.133,sx=o.sx||6,sr=o.sr||3,prof=o.prof||'canal';
+ const nx=Math.max(2,Math.round(W/p*sx)),nr=Math.max(1,Math.ceil(L/r)),pos=[],uv=[],idx=[];const cols=nx+1;let rows=0;
+ const hX=x=>{const ph=2*PI*(x-ox)/p;return prof==='canal'?A*Math.cos(ph):A*(.5+.5*Math.cos(ph))**3};
+ for(let k=0;k<nr;k++){const z0=-L/2+k*r,z1=Math.min(L/2,z0+r);for(let j=0;j<=sr;j++){const f=j/sr,z=z0+(z1-z0)*f,lift=t*(f<.85?f/.85:1-(f-.85)/.15*.35);
+   for(let i=0;i<=nx;i++){const x=-W/2+W*i/nx;pos.push(x,hX(x)*(1-.25*(f>.9?1:0))+lift,z);uv.push(x/us,-z/us)}rows++}}
+ for(let j=0;j<rows-1;j++)for(let i=0;i<nx;i++){const a=j*cols+i,b=a+1,c=a+cols,d=c+1;idx.push(a,c,b,b,c,d)}
+ const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(pos,3));g.setAttribute('uv',new T.Float32BufferAttribute(uv,2));g.setIndex(idx);g.computeVertexNormals();return g}
 // canal tiles (tuiles canal): alternating convex and concave courses, 6 columns x 6 rows per tile
 function dzRoof(){const S_=512,cn=6,rn=6,cw=S_/cn,rh=S_/rn,rr=dzRng(11);const cols=[];for(let r=0;r<rn;r++)for(let c=0;c<cn;c++){const t=rr();cols.push([172+t*44,72+t*30,44+t*16,rr()<.12])}
  const map=tex(S_,S_,x=>{x.fillStyle='#4d2616';x.fillRect(0,0,S_,S_);for(let r=0;r<rn;r++)for(let c=0;c<cn;c++){const q=cols[r*cn+c],cv=c%2===0,X=c*cw,Y=r*rh,g=x.createLinearGradient(X,0,X+cw,0);const A=(f)=>`rgb(${q[0]*f|0},${q[1]*f|0},${q[2]*f|0})`;
@@ -2264,6 +2275,9 @@ const dzN3=(x,y,z)=>Math.sin(x*3.1+Math.sin(y*2.3+z*1.7)*1.4)*Math.sin(z*2.7+Mat
 function deco(){
  const SH=(m)=>{m.castShadow=m.receiveShadow=true;return m};
  const stN=dzStone(512,512,{seed:7,rows:12,sw:56,str:1.5}),stoneM=new T.MeshStandardMaterial({map:stN.map,normalMap:stN.nrm,normalScale:new T.Vector2(.9,.9),roughness:.95});
+ // village rubble stone: Poly Haven old_stone_wall (CC0) photo texture swapped in once loaded (same defines → no recompilation)
+ if(QL>0){stoneM.vertexColors=true;const ld=new T.TextureLoader();ld.load('assets/ph/old_stone_wall_diff.webp',t=>{t.colorSpace=T.SRGBColorSpace;t.wrapS=t.wrapT=T.RepeatWrapping;t.anisotropy=ANI;stoneM.map=t;stoneM.color.setRGB(1.18,1.1,1.02)});
+  ld.load('assets/ph/old_stone_wall_nor_gl.webp',t=>{t.wrapS=t.wrapT=T.RepeatWrapping;t.anisotropy=ANI;stoneM.normalMap=t;stoneM.normalScale.set(1.4,1.4)})}
  const pyS=dzStone(512,512,{seed:3,rows:9,sw:110,pal:[[168,164,156],[150,146,140],[184,178,168],[160,152,140]],mortar:'#5d5a54',str:2.2}),pylM=new T.MeshStandardMaterial({map:pyS.map,normalMap:pyS.nrm,normalScale:new T.Vector2(.9,.9),roughness:.92});
  const wdT=dzWood(),detM=new T.MeshStandardMaterial({map:wdT.map,normalMap:wdT.nrm,vertexColors:true,roughness:.85});
  gorgeCliffs();
@@ -2363,8 +2377,16 @@ function deco(){
    walls.add(dzBox(w,h+.7,dp,3.4,4),M(0,(h-.7)/2,0),gr);walls.add(dzBox(w+.12,.5,dp+.12,3.4),M(0,.05,0),(x,y,z)=>{const q=gr(x,y,z);return[q[0]*.85,q[1]*.85,q[2]*.85]});
    for(let y=.3,j=0;y<h-.2;y+=.55,j++)for(const sx of[-1,1])for(const sz of[-1,1]){const a=j%2===0;walls.add(a?dzBox(.62,.26,.36,3):dzBox(.36,.26,.62,3),M(sx*(w/2-(a?.3:.17)+.03),y,sz*(dp/2-(a?.17:.3)+.03)),(x,yy,z)=>{const q=gr(x,yy,z);return[q[0]*LT[0],q[1]*LT[1],q[2]*LT[2]]})}
    for(const sx of[-1,1])walls.add(tri(dp,rh,.34),M(sx*(w/2-.17),h,0,0,PI/2,0),gr);
-   for(const sd of[-1,1]){roofs.add(dzBox(lx,.15,sl,1.6),M(0,h+(rh-.45*t)/2+.02,sd*hr/2,sd*ang,0,0),()=>{const v=.88+rr()*.0+.1;return[v,v,v]});walls.add(dzBox(w+.5,.2,.28,3.4),M(0,h-.12,sd*(dp/2+.08)),LT)}
-   roofs.add(dzBox(lx+.08,.2,.2,1.6),M(0,h+rh+.07,0,PI/4,0,0),[.95,.9,.88]);
+   const tcol=(x,y,z)=>{const q=Math.sin(Math.floor(x/.53)*12.99+Math.floor(z/.27)*78.23+Math.floor(y/.27)*37.7)*43758.5,f=q-Math.floor(q),v=.8+f*.32;return[v*(1+(f-.5)*.08),v,v*(1-(f-.5)*.1)]};
+   for(const sd of[-1,1]){if(QL>0){const tg=tileRoofG(lx,sl,{sx:QL>1?6:4,sr:QL>1?3:2});if(sd<0)tg.rotateY(PI);roofs.add(tg,M(0,h+(rh-.45*t)/2+.02+.075,sd*hr/2,sd*ang,0,0).multiply(dzM(0,0,0,0,0,0)),tcol);
+     roofs.add(dzBox(lx,.1,sl,1.6),M(0,h+(rh-.45*t)/2+.02-.02,sd*hr/2,sd*ang,0,0),[.5,.42,.4])}else
+    roofs.add(dzBox(lx,.15,sl,1.6),M(0,h+(rh-.45*t)/2+.02,sd*hr/2,sd*ang,0,0),()=>{const v=.88+rr()*.0+.1;return[v,v,v]});walls.add(dzBox(w+.5,.2,.28,3.4),M(0,h-.12,sd*(dp/2+.08)),LT)}
+   // génoise (two courses of tile ends under the eaves), zinc gutter and downpipes at the corners
+   if(QL>0)for(const sd of[-1,1]){for(let k=0;k<2;k++)for(let x=-w/2-.1-k*.1;x<w/2+.1+k*.1;x+=.27){const tg=new T.CylinderGeometry(.11,.11,.24+k*.12,8,1,true,PI/2,PI);tg.rotateX(PI/2);roofs.add(tg,M(x+.135,h+.06+k*.17,sd*(dp/2+.1+k*.07)),tcol(x*5,k,sd))}
+    det.add(new T.CylinderGeometry(.07,.07,lx,10,1,true,0,PI).rotateZ(PI/2).rotateX(PI/2),M(0,h+.26,sd*(hr+.02)),[.62,.64,.66]);
+    det.add(new T.CylinderGeometry(.045,.045,h+.2,8),M(sd*(w/2+.32),(h+.2)/2,sd*(dp/2+.18)),[.6,.62,.64])}
+   if(QL>0){for(let x=-lx/2;x<lx/2-.01;x+=.42){const rg=new T.CylinderGeometry(.16,.19,.46,10,1,true,-PI/2,PI);rg.rotateZ(PI/2);roofs.add(rg,M(x+.21,h+rh+.1,0),tcol(x*7,0,1))}}
+   else roofs.add(dzBox(lx+.08,.2,.2,1.6),M(0,h+rh+.07,0,PI/4,0,0),[.95,.9,.88]);
    return{rh,M}};
   const lampPts=[],lampAt=(x,z)=>lampPts.push([x,z]);
   for(const hs of VIL){const gy=hs.y-.25,HM=new T.Matrix4().compose(V(hs.x,gy,hs.z),new T.Quaternion().setFromAxisAngle(UP,hs.ry),V(1,1,1)),sc=SHC[hs.k%SHC.length];
