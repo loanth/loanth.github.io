@@ -304,26 +304,37 @@ float rWt(){float a=(vRu-.25)/.075,b=(vRu-.75)/.075;return exp(-a*a)+exp(-b*b);}
   for(let iz=0;iz<GHt;iz++)for(let ix=0;ix<GW;ix++){const k=(iz*GW+ix)*4;dat[k]=hAt(gx0+ix*cx,gz0+iz*cz)}
   const ht=new T.DataTexture(dat,GW,GHt,T.RGBAFormat,T.FloatType);ht.minFilter=ht.magFilter=T.NearestFilter;ht.needsUpdate=true;
   Object.assign(GF,{uHT:{value:ht},uO:{value:new T.Vector2(gx0,gz0)},uCs:{value:new T.Vector2(cx,cz)},uSz:{value:new T.Vector2(GW,GHt)}})}
- const field=(list,total,s0,s1,amp,dmin)=>{list=list.filter(o=>o.geometry.attributes.position.count<1100);if(!list.length)return;
+ const field=(list,total,s0,s1,amp,dmin,gt=GT,ck='')=>{list=list.filter(o=>o.geometry.attributes.position.count<1100);if(!list.length)return;
   // densité selon la qualité ; en dessous de « haute », seules les touffes les plus légères
   if(QL<2){const lt=list.filter(o=>o.geometry.attributes.position.count<520);if(lt.length)list=lt}const cnt=Math.round(total*(MOB?(QL===0?.6:1):QL===1?.3:.42)/list.length);
   list.forEach(o=>{const g=new T.InstancedBufferGeometry();g.index=o.geometry.index;for(const a of['position','normal','uv'])g.setAttribute(a,o.geometry.attributes[a]);g.instanceCount=cnt;
    o.geometry.computeBoundingBox();const H=Math.max(.05,o.geometry.boundingBox.max.y);
-   const a=new Float32Array(cnt*4);for(let j=0;j<cnt;j++)a.set([(rnd()-.5)*GT,(rnd()-.5)*GT,rnd()*6.283,s0+rnd()*(s1-s0)],j*4);g.setAttribute('ofs',new T.InstancedBufferAttribute(a,4));
+   const a=new Float32Array(cnt*4);for(let j=0;j<cnt;j++)a.set([(rnd()-.5)*gt,(rnd()-.5)*gt,rnd()*6.283,s0+rnd()*(s1-s0)],j*4);g.setAttribute('ofs',new T.InstancedBufferAttribute(a,4));
    const mt=o.material.clone();prep(mt);mt.normalMap=null;mt.alphaTest=.38;mt.alphaToCoverage=!MOB&&QL===2;mt.color.setRGB(1.12,1.42,.88);mt.onBeforeCompile=sh=>{Object.assign(sh.uniforms,GF);sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nvarying float vGy,vGh;').replace('#include <normal_fragment_begin>','float faceDirection=1.0;vec3 normal=normalize(vNormal);vec3 nonPerturbedNormal=normal;').replace('#include <color_fragment>','#include <color_fragment>\ndiffuseColor.rgb*=mix(.38,1.,smoothstep(0.,.4,vGy))*mix(vec3(.8,.98,.76),vec3(1.15,1.05,.78),vGh);');
     sh.vertexShader=sh.vertexShader.replace('#include <common>',`#include <common>
 attribute vec4 ofs;varying float vGy,vGh;uniform vec2 uC,uO,uCs,uSz;uniform sampler2D uHT;uniform float uW;
 vec2 hs(vec2 w){vec2 g=(w-uO)/uCs,i=floor(g),f=g-i,t=(i+.5)/uSz,d=1./uSz;vec2 a=texture2D(uHT,t).rg,b=texture2D(uHT,t+vec2(d.x,0.)).rg,c=texture2D(uHT,t+vec2(0.,d.y)).rg,e=texture2D(uHT,t+d).rg;return mix(mix(a,b,f.x),mix(c,e,f.x),f.y);}`)
      .replace('#include <beginnormal_vertex>','vGy=clamp(position.y/'+H.toFixed(3)+',0.,1.);vGh=fract(sin(ofs.z*91.7+ofs.w*13.1)*437.5);float cr=cos(ofs.z),sr=sin(ofs.z);mat2 rot2=mat2(cr,-sr,sr,cr);vec3 objectNormal=normalize(vec3(normal.x*.35,1.,normal.z*.35));')
-     .replace('#include <begin_vertex>',`vec2 wq=uC+mod(ofs.xy-uC+${(GT/2).toFixed(1)},${GT.toFixed(1)})-${(GT/2).toFixed(1)};vec2 hd=hs(wq);float dc=length(wq-uC);
- float kk=ofs.w*smoothstep(${dmin.toFixed(2)},${(dmin+1.4).toFixed(2)},hd.y)*(1.-smoothstep(${(GT*.34).toFixed(1)},${(GT*.49).toFixed(1)},dc));
+     .replace('#include <begin_vertex>',`vec2 wq=uC+mod(ofs.xy-uC+${(gt/2).toFixed(1)},${gt.toFixed(1)})-${(gt/2).toFixed(1)};vec2 hd=hs(wq);float dc=length(wq-uC);
+ float kk=ofs.w*smoothstep(${dmin.toFixed(2)},${(dmin+1.4).toFixed(2)},hd.y)*(1.-smoothstep(${(gt*.34).toFixed(1)},${(gt*.49).toFixed(1)},dc));
  vec3 transformed=position*kk;transformed.xz=rot2*transformed.xz;
  float wk=pow(clamp(position.y/${H.toFixed(3)},0.,1.),1.6)*${amp.toFixed(3)}*kk,ph=uW*1.7+wq.x*.06+wq.y*.045;
  transformed.x+=(sin(ph)*.7+.3*sin(ph*2.9+position.z*30.))*wk;transformed.z+=(cos(ph*.83)*.5+.3*sin(ph*3.3+position.x*30.))*wk;
  transformed+=vec3(wq.x,hd.x-.04,wq.y);`)};
-   mt.customProgramCacheKey=()=>'gf'+H+amp+dmin;
+   mt.customProgramCacheKey=()=>'gf'+H+amp+dmin+gt+ck;
    const fm=new T.Mesh(g,mt);fm.frustumCulled=false;fm.receiveShadow=true;fm.layers.set(1);S.add(fm);window.__fm=fm})};
  field(meshesOf(MODELS.grass,/small_a|small_b|tall_a|tall_b|tall_c|mid_b/),MOB?3000:8500,4,6.5,.06,W+1.7);
+ // QL>0 : pelouse dense de brins 3D près de la caméra (touffes de 14 brins courbés et effilés), comble les trous entre les touffes photo
+ if(QL>0&&!MOB){const bl=[],bu=[],BS=4;let sd=11;const rr=()=>(sd=(sd*16807)%2147483647)/2147483647;
+  for(let b=0;b<14;b++){const a=rr()*6.283,r=Math.sqrt(rr())*.26,bx=Math.cos(a)*r,bz=Math.sin(a)*r,yw=rr()*6.283,h=.13+rr()*.26,w=.007+rr()*.008,bend=.25+rr()*.55,cy=Math.cos(yw),sy=Math.sin(yw);
+   for(let k=0;k<=BS;k++){const f=k/BS,y=h*f*(1-.18*f*bend),fw=f*f*bend*h*.55,ww=w*(1-f*.92);for(const sx of[-1,1]){const lx=sx*ww,lz=fw;bl.push(bx+lx*cy-lz*sy,y,bz+lx*sy+lz*cy);bu.push((b%7+.5)/7,f)}}}
+  const pos=new Float32Array(bl),idx=[],uv=new Float32Array(pos.length/3*2),VB=(BS+1)*2;for(let b=0;b<14;b++)for(let k=0;k<BS;k++){const o=b*VB+k*2;idx.push(o,o+1,o+2,o+1,o+3,o+2)}
+  uv.set(bu);
+  const bg=new T.BufferGeometry();bg.setAttribute('position',new T.BufferAttribute(pos,3));bg.setAttribute('uv',new T.BufferAttribute(uv,2));bg.setIndex(idx);bg.computeVertexNormals();
+  // 7 teintes de brins (vert sombre au pied, pointe plus claire ou sèche) ; field() impose la couleur, la teinte vient donc de la map
+  const bt=tex(16,64,(x,w,h)=>{const C=[['#1d2a0b','#4d6a22'],['#223210','#5f7a2a'],['#1a280a','#44601c'],['#26300e','#7d7a35'],['#1f2d0c','#56722a'],['#24340f','#6a8a30'],['#2a3110','#8a8040']];for(let k=0;k<7;k++){const g_=x.createLinearGradient(0,h,0,0);g_.addColorStop(0,'#0d1405');g_.addColorStop(.25,C[k][0]);g_.addColorStop(1,C[k][1]);x.fillStyle=g_;x.fillRect(k*w/7,0,w/7+1,h)}});
+  const bm=new T.MeshStandardMaterial({map:bt,roughness:.95,side:T.DoubleSide});
+  field([new T.Mesh(bg,bm)],QL===2?22000:12000,.8,1.35,.045,W+1.5,32,'bl')}
  BLD.late=()=>{field(meshesOf(MODELS.grass2),(MOB?2000:6000)*(QL===2?.6:.35),4,6,.05,W+1.8);
  field(meshesOf(MODELS.flower),MOB?350:1100,2.6,3.6,.04,W+2.2);
  scatter(meshesOf(MODELS.fern),Math.round((MOB?50:140)*(QL===2?1:.5)),grove,1.5,2.5,{wind:.05,H:.45});
