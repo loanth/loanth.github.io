@@ -2690,6 +2690,28 @@ function deco(){
    const lp=[],a=V(0,0,0),b=V(0,0,0);for(const C of chains)for(let j=0;j<C.length-1;j++)for(const [ax,ay] of AT){a.set(ax,ay+.2,0).applyMatrix4(C[j].m);b.set(ax,ay+.2,0).applyMatrix4(C[j+1].m);const sg=.9+a.distanceTo(b)*.008;
     for(let k=0;k<12;k++){const f0=k/12,f1=(k+1)/12;lp.push(lerp(a.x,b.x,f0),lerp(a.y,b.y,f0)-sg*4*f0*(1-f0),lerp(a.z,b.z,f0),lerp(a.x,b.x,f1),lerp(a.y,b.y,f1)-sg*4*f1*(1-f1),lerp(a.z,b.z,f1))}}
    const lg=new T.BufferGeometry();lg.setAttribute('position',new T.Float32BufferAttribute(lp,3));const ln=new T.LineSegments(lg,new T.LineBasicMaterial({color:0x141516}));S.add(ln)}}
+ /* --- signalisation routière : virages dangereux (A1a/A1b), limitations 80, entrée/sortie d'agglomération, poteaux galvanisés, dos gris --- */
+ {const dm=L/N,n2=Math.max(2,Math.round(25/dm)),ex=u=>u<.045||u>.97||Math.abs(u-DU.bridge)<.02||Math.abs(u-PITU)<.016||SECS.some(s=>s.g!=null&&Math.abs(u-s.g)<.008)||PF.some(f=>Math.abs(u-f)<.005);
+  const tn=i=>{const a=TG[Math.max(0,i-n2)],b=TG[Math.min(N,i+n2)];return a.x*b.z-a.z*b.x},sg=[];let last=-1e9;
+  for(let i=0;i<=N;i++){const t=tn(i),on=Math.abs(t)>.1;if(on&&i-last>Math.round(70/dm)){const j=i-Math.round(55/dm);if(j>0&&!ex(j/N))sg.push([j,t>0?'tl':'tr']);}if(on)last=i}
+  for(let u=.07;u<.96;u+=.085){const i=at(u);if(!ex(u))sg.push([i,"v80"])}
+  sg.push([at(DU.vil-.024),'agg'],[at(DU.vil+.024),'agf']);
+  const mk=(k)=>tex(256,256,(x,w,h)=>{x.clearRect(0,0,w,h);if(k==='tl'||k==='tr'){x.lineJoin='round';x.fillStyle='#c8102e';x.beginPath();x.moveTo(128,10);x.lineTo(246,226);x.lineTo(10,226);x.closePath();x.fill();x.fillStyle='#fbfbf6';x.beginPath();x.moveTo(128,52);x.lineTo(212,204);x.lineTo(44,204);x.closePath();x.fill();
+     x.save();if(k==='tl'){x.translate(256,0);x.scale(-1,1)}x.strokeStyle='#111';x.lineWidth=14;x.lineCap='round';x.beginPath();x.moveTo(110,192);x.lineTo(110,150);x.quadraticCurveTo(110,118,140,112);x.stroke();x.fillStyle='#111';x.beginPath();x.moveTo(166,108);x.lineTo(136,90);x.lineTo(136,132);x.closePath();x.fill();x.restore()}
+    else if(k==='v80'){x.fillStyle='#c8102e';x.beginPath();x.arc(128,128,122,0,7);x.fill();x.fillStyle='#fbfbf6';x.beginPath();x.arc(128,128,92,0,7);x.fill();x.fillStyle='#111';x.font='bold 112px Arial, sans-serif';x.textAlign='center';x.textBaseline='middle';x.fillText('80',128,136)}
+    else{x.fillStyle='#fbfbf6';x.fillRect(4,52,248,152);x.strokeStyle='#c8102e';x.lineWidth=12;x.strokeRect(14,62,228,132);x.fillStyle='#111';x.font='bold 33px Arial, sans-serif';x.textAlign='center';x.textBaseline='middle';x.fillText('LES VIGNES',128,118);
+     if(k==='agf'){x.strokeStyle='#c8102e';x.lineWidth=12;x.beginPath();x.moveTo(24,186);x.lineTo(232,70);x.stroke()}else{x.font='24px Arial, sans-serif';x.fillText('Ardèche',128,160)}}
+    // usure : poussière et rayures légères
+    x.globalCompositeOperation='source-atop';for(let q=0;q<120;q++){x.fillStyle=`rgba(70,60,50,${Math.random()*.08})`;x.fillRect(Math.random()*w,Math.random()*h,2+Math.random()*16,1+Math.random()*4)}x.globalCompositeOperation='source-over'});
+  const pole=new T.InstancedMesh(new T.CylinderGeometry(.035,.035,2.6,8).translate(0,1.3,0),new T.MeshStandardMaterial({color:0x9ea3a6,metalness:.8,roughness:.4}),sg.length*2),m4=new T.Matrix4(),q=new T.Quaternion(),one=V(1,1,1),o=V(0,0,0);let np=0;
+  const byK={};for(const [i,k] of sg)(byK[k]=byK[k]||[]).push(i);
+  for(const k in byK){const L_=byK[k],tx=mk(k);tx.anisotropy=ANI;const fm=new T.MeshStandardMaterial({map:tx,alphaTest:.5,roughness:.45,metalness:.05}),bm=new T.MeshStandardMaterial({alphaMap:tx,alphaTest:.5,color:0x8c9094,metalness:.7,roughness:.5}),
+    sz=k==='agg'||k==='agf'?[1.9,1.9]:[.95,.95],pg=new T.PlaneGeometry(sz[0],sz[1]),F=new T.InstancedMesh(pg,fm,L_.length),B=new T.InstancedMesh(pg.clone().rotateY(PI),bm,L_.length);
+   L_.forEach((i,j)=>{const lat=W+2.75,p=SP[i].clone().addScaledVector(SD[i],lat),[nn,d]=near(p.x,p.z);const gy=hAtG(p.x,p.z);q.setFromAxisAngle(UP,Math.atan2(-TG[i].x,-TG[i].z)+.12);
+    const two=k==='agg'||k==='agf',hy=two?1.75:2.05;for(const dx of two?[-.7,.7]:[0]){o.set(p.x+SD[i].x*dx,gy-.1,p.z+SD[i].z*dx);m4.compose(o,q,one);if(np<pole.count)pole.setMatrixAt(np++,m4)}
+    o.set(p.x,gy+hy,p.z).addScaledVector(TG[i],.06);m4.compose(o,q,one);F.setMatrixAt(j,m4);o.addScaledVector(TG[i],.02);m4.compose(o,q,one);B.setMatrixAt(j,m4)});
+   F.castShadow=B.castShadow=QL>0;S.add(F,B)}
+  pole.count=np;pole.castShadow=QL>0;S.add(pole)}
  /* --- glissières de sécurité galvanisées (lisse en W, poteaux en C, écarteurs, catadioptres, extrémités enterrées) à l'extérieur des virages --- */
  {const dm=L/N,n2=Math.max(2,Math.round(25/dm)),turn=new Float32Array(N+1),ex=u=>u<.04||u>.975||Math.abs(u-DU.bridge)<.022||Math.abs(u-PITU)<.018||Math.abs(u-DU.vil)<.022||SECS.some(s=>s.g!=null&&Math.abs(u-s.g)<.008)||PF.some(f=>Math.abs(u-f)<.004);
   for(let i=0;i<=N;i++){const a=TG[Math.max(0,i-n2)],b=TG[Math.min(N,i+n2)];turn[i]=a.x*b.z-a.z*b.x}
