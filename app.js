@@ -416,8 +416,8 @@ vec2 hs(vec2 w){vec2 g=(w-uO)/uCs,i=floor(g),f=g-i,t=(i+.5)/uSz,d=1./uSz;vec2 a=
 /* ---------- sky: three photographed skies blended through the ride ---------- */
 const HD=[{u:.6,v:136/512,rot:-.239},{u:.336,v:238/512,rot:.025},{u:.35,v:.3,rot:0}];
 const sunDirOf=h=>{const th=2*PI*(h.u-.5-h.rot),el=(.5-h.v)*PI;return V(Math.cos(el)*Math.cos(th),Math.sin(el),Math.cos(el)*Math.sin(th)).normalize()};
-const SUN=[sunDirOf(HD[0]),sunDirOf(HD[1]),V(.35,.8,.25).normalize()];
-const skyFrag=`uniform sampler2D d0,d1,d2;uniform vec3 w,rot,sunD;uniform float sunK,bgEx,maxV,fy,rg,rbK;uniform vec3 rbD;uniform vec4 clV;uniform vec3 clC;uniform float snK;
+const SUN=[sunDirOf(HD[0]),sunDirOf(HD[1]),TE.clone().multiplyScalar(.95).addScaledVector(new T.Vector3().crossVectors(TE,UP).normalize(),.36).add(V(0,.2,0)).normalize()];
+const skyFrag=`uniform sampler2D d0,d1,d2;uniform vec3 w,rot,sunD;uniform float sunK,bgEx,maxV,fy,rg,rbK;uniform vec3 rbD;uniform vec4 clV;uniform vec3 clC;uniform float snK,moK;
 float cH(vec2 p){p=fract(p*vec2(.1031,.103));p+=dot(p,p.yx+33.33);return fract((p.x+p.y)*p.x);}
 float cN(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(cH(i),cH(i+vec2(1,0)),f.x),mix(cH(i+vec2(0,1)),cH(i+vec2(1,1)),f.x),f.y);}
 const mat2 cM=mat2(1.6,1.2,-1.2,1.6);
@@ -445,9 +445,15 @@ void main(){vec3 d=normalize(vP);vec3 c=vec3(0.);
   {vec2 r=d.xz/(d.y+.03)*.28+vec2(clV.y*.004,0.);r=vec2(r.x*.35+r.y*.9,r.y*.35-r.x*.9);float ci=cF(vec2(r.x*.25,r.y*3.),4)*cF(r*1.3+2.,3);ci=smoothstep(.16,.34,ci)*smoothstep(.12,.4,d.y)*max(smoothstep(.34,.42,d.y),smoothstep(.44,.6,hL))*(1.-dn)*clV.x*(1.-clV.w);
    c=mix(c,(vec3(.82,.86,.92)+clC*.35)*bgEx,ci*.45);}
  }
- float s=max(dot(d,sunD),0.);c+=sunK*(pow(s,4000.)*25.+pow(s,300.)*.8+pow(s,28.)*.1+pow(s,6.)*.02);gl_FragColor=vec4(c,1.);}`;
+ float s=max(dot(d,sunD),0.);c+=sunK*(pow(s,4000.)*25.+pow(s,300.)*.8+pow(s,28.)*.1+pow(s,6.)*.02);
+ // pleine lune : disque net avec mers sombres, assombrissement au bord, halo bleuté dans l'air
+ if(moK>0.){vec3 mx=normalize(cross(sunD,vec3(0.,1.,0.))),my=cross(mx,sunD);vec2 q=vec2(dot(d,mx),dot(d,my))/.016;float r=length(q);
+  if(r<1.2&&s>0.){float mr=.62+.38*smoothstep(.2,.9,sin(q.x*3.1+1.3)*sin(q.y*2.7-.4)*.5+.5+.25*sin(q.x*9.+q.y*7.));float limb=sqrt(max(1.-r*r,0.));
+   c=mix(c,vec3(1.,.97,.9)*3.2*mr*(.55+.45*limb),moK*(1.-smoothstep(.96,1.,r)));}
+  c+=moK*vec3(.55,.65,.9)*(pow(s,2500.)*1.2+pow(s,220.)*.22+pow(s,22.)*.05);}
+ gl_FragColor=vec4(c,1.);}`;
 const skyVert='varying vec3 vP;void main(){vP=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}';
-const mkSky=(ex,maxV)=>new T.ShaderMaterial({uniforms:{d0:{value:null},d1:{value:null},d2:{value:null},w:{value:new T.Vector3(1,0,0)},rot:{value:new T.Vector3(HD[0].rot,HD[1].rot,HD[2].rot)},sunD:{value:new T.Vector3()},sunK:{value:0},fy:{value:0},rg:{value:0},bgEx:{value:ex},maxV:{value:maxV},rbK:{value:0},rbD:{value:new T.Vector3(0,-1,0)},snK:{value:0},clV:{value:new T.Vector4(0,0,.5,0)},clC:{value:new T.Color(1,1,1)}},vertexShader:skyVert,fragmentShader:skyFrag,side:T.BackSide,depthWrite:false,fog:false});
+const mkSky=(ex,maxV)=>new T.ShaderMaterial({uniforms:{d0:{value:null},d1:{value:null},d2:{value:null},w:{value:new T.Vector3(1,0,0)},rot:{value:new T.Vector3(HD[0].rot,HD[1].rot,HD[2].rot)},sunD:{value:new T.Vector3()},sunK:{value:0},moK:{value:0},fy:{value:0},rg:{value:0},bgEx:{value:ex},maxV:{value:maxV},rbK:{value:0},rbD:{value:new T.Vector3(0,-1,0)},snK:{value:0},clV:{value:new T.Vector4(0,0,.5,0)},clC:{value:new T.Color(1,1,1)}},vertexShader:skyVert,fragmentShader:skyFrag,side:T.BackSide,depthWrite:false,fog:false});
 const skyMat=mkSky(1.35,10),envMat=mkSky(1,300);
 const sky=new T.Mesh(new T.SphereGeometry(4500,48,24),skyMat);sky.renderOrder=-1;sky.frustumCulled=false;S.add(sky);
 const pmrem=new T.PMREMGenerator(R),envS=new T.Scene();envS.add(new T.Mesh(new T.SphereGeometry(10,48,24),envMat));
@@ -2977,11 +2983,11 @@ function day(u){const a=sm(.42,.62,u),b=sm(.8,.95,u),w0=1-a,w1=a*(1-b),w2=b;
  for(const M of[skyMat,envMat])M.uniforms.w.value.set(w0,w1,w2);
  skyMat.uniforms.bgEx.value=1.35*w0+1.12*w1+.16*w2;envMat.uniforms.bgEx.value=(w0+w1)+.25*w2;
  sunV.copy(SUN[0]).multiplyScalar(w0).addScaledVector(SUN[1],w1).addScaledVector(SUN[2],w2).normalize();
- skyMat.uniforms.sunD.value.copy(sunV);skyMat.uniforms.sunK.value=w0+w1*.9;
+ skyMat.uniforms.sunD.value.copy(sunV);skyMat.uniforms.sunK.value=w0+w1*.9;skyMat.uniforms.moK.value=sm(.6,1,w2);
  for(const M of[skyMat]){const v=M.uniforms.clV.value;v.x=RM?.85*w0+.3*w1:.95*w0+.35*w1;v.y=RM?0:performance.now()/1000;v.z=.5;v.w=0;M.uniforms.clC.value.setRGB(1,.97,.92).lerp(ca.setRGB(1.25,.62,.32),w1)}
  S.fog.color.copy(FOGC[0]).multiplyScalar(w0).add(ca.copy(FOGC[1]).multiplyScalar(w1)).add(cb.copy(FOGC[2]).multiplyScalar(w2));
  sunL.color.setHex(0xfff1dc).lerp(ca.setHex(0xffa868),w1).lerp(cb.setHex(0x8aa0ff),w2);
- sunL.intensity=3.1*w0+2.4*w1+.3*w2;hemi.intensity=.1*(w0+w1)+.2*w2;FOGU.fogSunD.value.copy(sunV);FOGU.fogSunC.value.copy(sunL.color).multiplyScalar(.5*w0+.5*w1+.04*w2);FOGU.uCl.value.y=QL===0||RM?0:.55*w0+.32*w1;FOGU.uCl.value.x=performance.now()/1000;
+ sunL.intensity=3.1*w0+2.4*w1+.85*w2;hemi.intensity=.1*(w0+w1)+.2*w2;FOGU.fogSunD.value.copy(sunV);FOGU.fogSunC.value.copy(sunL.color).multiplyScalar(.5*w0+.5*w1+.04*w2);FOGU.uCl.value.y=QL===0||RM?0:.55*w0+.32*w1;FOGU.uCl.value.x=performance.now()/1000;
  const night=NIGHT=b;ffM.opacity=night;head.intensity=.6+night*9;head.angle=lerp(.5,.32,night);head.penumbra=lerp(.55,1,night);head.target.position.set(0,-.55,26);tail.intensity=night*.7;dustM.opacity=.4*(1-night)+.1;
  hemi.color.copy(S.fog.color);hemi.groundColor.setHex(0x3a3424);
  PLM.forEach(o=>{o.material.opacity=night*.95;o.visible=night>.02}); boards.forEach(m=>m.emissiveIntensity=night*.5);emis.forEach(([m,d,n])=>m.emissiveIntensity=lerp(d,n,night));
