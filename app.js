@@ -184,26 +184,36 @@ const ribbon=(a,b,y,uScale)=>{const pos=[],uv=[],idx=[];let d=0;
 function build(){
  // asphalt (photo) + painted lines overlay + gravel shoulders
  for(const k of['asph','asphN','asphR']){TX[k].repeat.set(2,1)}
- roadM=new T.MeshStandardMaterial({map:TX.asph,normalMap:TX.asphN,roughnessMap:TX.asphR,roughness:1,normalScale:new T.Vector2(.8,.8),envMapIntensity:.7});
- roadM.onBeforeCompile=sh=>{sh.uniforms.uSn=DZ.uSn;sh.uniforms.uRn=DZ.uRn;sh.uniforms.rfT=RFU.t;sh.uniforms.rfM=RFU.m;sh.uniforms.rfK=RFU.k;sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nvarying float vRu;varying vec3 vRp;uniform mat4 rfM;varying vec4 vRf;').replace('#include <begin_vertex>','#include <begin_vertex>\nvRu=uv.x;vRp=position;vRf=rfM*modelMatrix*vec4(position,1.);');
+ roadM=new T.MeshStandardMaterial({map:TX.asph,normalMap:TX.asphN,roughnessMap:TX.asphR,roughness:1,normalScale:new T.Vector2(QL>0?1.6:.8,QL>0?1.6:.8),envMapIntensity:.7});
+ roadM.onBeforeCompile=sh=>{sh.uniforms.uSn=DZ.uSn;sh.uniforms.uRn=DZ.uRn;sh.uniforms.rfT=RFU.t;sh.uniforms.rfM=RFU.m;sh.uniforms.rfK=RFU.k;sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nvarying float vRu,vRv;varying vec3 vRp;uniform mat4 rfM;varying vec4 vRf;').replace('#include <begin_vertex>','#include <begin_vertex>\nvRu=uv.x;vRv=uv.y*10.;vRp=position;vRf=rfM*modelMatrix*vec4(position,1.);');
   sh.fragmentShader=sh.fragmentShader.replace('#include <common>',`#include <common>
-varying float vRu;varying vec3 vRp;uniform vec4 uSn,uRn;float gZs,gRn,gPd;uniform sampler2D rfT;uniform float rfK;varying vec4 vRf;float rh(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
+varying float vRu,vRv;varying vec3 vRp;uniform vec4 uSn,uRn;float gZs,gRn,gPd,gTar=0.;uniform sampler2D rfT;uniform float rfK;varying vec4 vRf;float rh(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
 float rn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(rh(i),rh(i+vec2(1.,0.)),f.x),mix(rh(i+vec2(0.,1.)),rh(i+vec2(1.,1.)),f.x),f.y);}
-float rWt(){float a=(vRu-.25)/.075,b=(vRu-.75)/.075;return exp(-a*a)+exp(-b*b);}`)
+float rWt(){float a=(vRu-.25)/.075,b=(vRu-.75)/.075;return exp(-a*a)+exp(-b*b);}
+vec2 rh2(vec2 p){return vec2(rh(p),rh(p+19.7));}
+vec3 rVo(vec2 p){vec2 i=floor(p),f=fract(p),mr=vec2(0.),mi=vec2(0.);float md=8.;for(int y=-1;y<=1;y++)for(int x=-1;x<=1;x++){vec2 g=vec2(x,y),r=g+rh2(i+g)-f;float d=dot(r,r);if(d<md){md=d;mr=r;mi=i+g;}}md=8.;for(int y=-2;y<=2;y++)for(int x=-2;x<=2;x++){vec2 g=vec2(x,y),r=g+rh2(i+g)-f;if(dot(mr-r,mr-r)>1e-5)md=min(md,dot(.5*(mr+r),normalize(r-mr)));}return vec3(md,mi);}`)
   .replace('#include <map_fragment>',`#include <map_fragment>
   {float wt=rWt(),mc=rn(vRp.xz*.045)*.6+rn(vRp.xz*.31)*.4;
    diffuseColor.rgb*=(1.-.3*wt*(.6+.4*rn(vRp.xz*vec2(.9,.15))))*(.8+.4*mc);
    float ed=1.-smoothstep(.0,.07,min(vRu,1.-vRu));diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.43,.4,.35)*(.8+.4*rn(vRp.xz*2.)),ed*.45);
    gZs=(1.-smoothstep(uSn.x-50.,uSn.x+30.,vRp.z))*smoothstep(uSn.y-30.,uSn.y+50.,vRp.z);{float se=1.-smoothstep(.0,.2,min(vRu,1.-vRu)+(rn(vRp.xz*.6)-.5)*.09),sl=gZs*se*(.5+.5*rn(vRp.xz*.35))*(1.-.8*wt);diffuseColor.rgb*=1.-.3*gZs;diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.58,.62,.68)*(.8+.35*rn(vRp.xz*1.7)),sl*.8);}
    vec2 pc=floor(vec2(vRp.z/13.,vRu*2.));float ph=rh(pc+7.);if(ph>.8){float q=fract(vRp.z/13.);float inr=smoothstep(.1,.12,q)*(1.-smoothstep(.55,.57,q));diffuseColor.rgb*=1.-.22*inr;}
+   ${QL>0?`{float W2=${(2*W).toFixed(2)},x=vRu*W2,y=vRv;
+    {float l=dot(diffuseColor.rgb,vec3(.3,.59,.11));diffuseColor.rgb=mix(vec3(l),diffuseColor.rgb,.12)*.84;diffuseColor.rgb=(diffuseColor.rgb-l*.8)*2.2+l*.8;vec2 gq=vRp.xz*90.;float gf=1.-smoothstep(.25,.8,length(fwidth(gq))),gs=rh(floor(gq)),gv=rn(gq*.5);diffuseColor.rgb*=mix(1.,.72+.75*gv+(gs>.86?.6:0.),gf*.85);}
+    float sk=floor(y/140.+rn(vec2(y*.004,3.))*.6),sA=rh(vec2(sk,4.1));vec3 tn=sA<.33?vec3(.78,.79,.82):sA<.7?vec3(1.):vec3(1.12,1.08,1.02);float jn=abs(fract(y/140.+rn(vec2(y*.004,3.))*.6)-.5)*140.;
+    diffuseColor.rgb*=tn*(1.-.25*(1.-smoothstep(.02,.06,70.-jn)));
+    vec2 pci=floor(vec2(y/9.,x/(W2*.5)));float pr=rh(pci+3.3);if(pr>.84){vec2 pf=fract(vec2(y/9.,x/(W2*.5)));vec2 lo=vec2(.12+.2*rh(pci+1.),.08+.25*rh(pci+2.)),hi=vec2(.6+.3*rh(pci+5.),.6+.35*rh(pci+6.));vec2 dd=min(pf-lo,hi-pf)*vec2(9.,W2*.5);float ins=min(dd.x,dd.y);if(ins>0.){diffuseColor.rgb*=pr>.93?.6:1.3;float sm_=1.-smoothstep(.0,.035,ins);gTar=max(gTar,sm_);}}
+    vec2 cq=vec2(y*.42,x*.62)+vec2(rn(vec2(y,x)*.35),rn(vec2(x,y)*.35+9.))*.8;vec3 vo=rVo(cq);float cw=fwidth(vo.x)*1.2+.02,ck=(1.-smoothstep(cw*.4,cw,vo.x))*step(.3,rh(vo.yz+.5))*(.35+.65*smoothstep(.15,.4,rn(vec2(y,x)*.06+2.)));
+    float lg=abs(x-W2*.5+.35*sin(y*.21)+.2*sin(y*.067));float lw=fwidth(lg)+.025;ck=max(ck,(1.-smoothstep(lw*.35,lw,lg))*smoothstep(.35,.55,rn(vec2(y*.03,1.))));
+    gTar=max(gTar,ck);diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.035,.035,.04),gTar*.9);}`:''}
    gRn=(1.-smoothstep(uRn.x-40.,uRn.x+25.,vRp.z))*smoothstep(uRn.y-25.,uRn.y+40.,vRp.z);gPd=gRn*smoothstep(.5,.78,rn(vRp.xz*vec2(.16,.05))*.7+wt*.35+rn(vRp.xz*.9)*.12);diffuseColor.rgb*=(1.-.38*gRn)*(1.-.35*gPd);}`)
   .replace('#include <roughnessmap_fragment>',`#include <roughnessmap_fragment>
-  roughnessFactor*=(1.-.28*rWt())*(1.-.2*gZs);roughnessFactor=max(roughnessFactor,.42);roughnessFactor=mix(roughnessFactor,.26,gRn*.75);roughnessFactor=mix(roughnessFactor,.2,gPd);`)
+  roughnessFactor*=(1.-.28*rWt())*(1.-.2*gZs);roughnessFactor=max(roughnessFactor,.42);roughnessFactor=mix(roughnessFactor,.3,gTar*.85);roughnessFactor=mix(roughnessFactor,.26,gRn*.75);roughnessFactor=mix(roughnessFactor,.2,gPd);`)
   .replace('#include <normal_fragment_maps>','#include <normal_fragment_maps>\nnormal=normalize(mix(normal,nonPerturbedNormal,gPd*.9));')
   // pluie : vrai reflet du décor (miroir rendu à basse résolution), net dans les flaques, brouillé ailleurs, fresnel rasant
   .replace('#include <emissivemap_fragment>',`#include <emissivemap_fragment>
   if(rfK>0.&&gRn>.01){vec4 q=vRf;q.xy+=normal.xy*q.w*(.012+.03*(1.-gPd));vec3 rc=texture2DProj(rfT,q).rgb;float fr=pow(1.-clamp(dot(normalize(vViewPosition),nonPerturbedNormal),0.,1.),4.);totalEmissiveRadiance+=rc*rfK*gRn*(.32+.68*gPd)*(.3+.7*fr)*1.1;}`)};
- roadM.customProgramCacheKey=()=>'roadw3';
+ roadM.customProgramCacheKey=()=>'roadw4';
  const road=new T.Mesh(ribbon(-W,W,.04,10),roadM);road.receiveShadow=true;road.layers.set(1);S.add(road);
  // miroir de la route mouillée (zone de pluie seulement, QL>0) : rendu du décor inversé, échantillonné par le shader de la route
  if(QL>0&&!MOB&&Reflector){RFL=new Reflector(new T.PlaneGeometry(400,400),{textureWidth:Math.round(innerWidth*(QL===2?.45:.3)),textureHeight:Math.round(innerHeight*(QL===2?.45:.3)),clipBias:.05});RFL.rotation.x=-PI/2;RFL.material.colorWrite=false;RFL.material.depthWrite=false;RFL.renderOrder=-5;RFL.frustumCulled=false;RFL.visible=false;S.add(RFL);RFU.t.value=RFL.getRenderTarget().texture;RFU.m.value=RFL.material.uniforms.textureMatrix.value}
@@ -3587,7 +3597,7 @@ async function boot(){
  const bg=f=>TL.loadAsync('assets/'+f).then(t=>{t.colorSpace=T.SRGBColorSpace;t.wrapS=T.RepeatWrapping;t.minFilter=T.LinearFilter;t.generateMipmaps=false;return t});
  const hd=f=>TL.loadAsync('assets/'+f).then(t=>{t.wrapS=T.RepeatWrapping;t.minFilter=t.magFilter=T.NearestFilter;t.generateMipmaps=false;return t});
  const fonts=Promise.race([document.fonts?Promise.all([document.fonts.load('800 80px "Saira Condensed"'),document.fonts.load('italic 900 80px "Saira Condensed"'),document.fonts.load('600 30px Saira')]):Promise.resolve(),new Promise(r=>setTimeout(r,2500))]);
-  const r=await Promise.all([lt('aerial_grass_rock_diffuse.webp'),lt('aerial_grass_rock_nor_gl.webp',false),lt('rock_face_diffuse.webp'),lt('asphalt_02_diffuse.webp'),lt('asphalt_02_nor_gl.webp',false),lt('asphalt_02_rough.webp',false),lt('gravel_road_diffuse.webp'),
+  const r=await Promise.all([lt('aerial_grass_rock_diffuse.webp'),lt('aerial_grass_rock_nor_gl.webp',false),lt('rock_face_diffuse.webp'),lt(QL>0?'ph/asphalt_01_diff'+(QL<2?'_s':'')+'.webp':'asphalt_02_diffuse.webp'),lt(QL>0?'ph/asphalt_01_nor_gl.webp':'asphalt_02_nor_gl.webp',false),lt(QL>0?'ph/asphalt_01_rough.webp':'asphalt_02_rough.webp',false),lt('gravel_road_diffuse.webp'),
   bg('alps_field_bg'+SFX),null,null,hd('alps_field_env'+ESFX),null,null,
   opt(glb(GL,'grass_medium_01')),null,null,null,null,
   lt('fir_imp_col'+(QL<2?'_s':'')+'.webp'),lt('fir_imp_nor'+(QL<2?'_s':'')+'.webp',false),opt(lt('grass_cards.webp')),Promise.resolve(null),fonts]);
