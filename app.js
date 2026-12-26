@@ -251,6 +251,12 @@ float rWt(){float a=(vRu-.25)/.075,b=(vRu-.75)/.075;return exp(-a*a)+exp(-b*b);}
     float nzs=sin(vWp.x*.07+sin(vWp.z*.05)*2.)*cos(vWp.z*.06)*4.;float zs=(1.-smoothstep(uSn.x-50.,uSn.x+30.,vWp.z))*smoothstep(uSn.y-30.,uSn.y+50.,vWp.z);
     float sn=max(zs*.95,smoothstep(30.,40.,vWp.y+nzs))*(1.-smoothstep(.3,.85,vRk)*.65);gSn=sn;{float sw=sin(vWp.x*.9+sin(vWp.z*.7)*1.5)*sin(vWp.z*.8+cos(vWp.x*.6)*1.3);vec3 snc=vec3(.86,.9,.98)*(.93+.07*sw+.04*sin(vWp.x*.21)*sin(vWp.z*.19));diffuseColor.rgb=mix(diffuseColor.rgb,snc,sn);}
     float za=(1.-smoothstep(uAu.x-40.,uAu.x+20.,vWp.z))*smoothstep(uAu.y-20.,uAu.y+40.,vWp.z);diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(1.45,.95,.45),za*.6*(1.-vRk));`)
+   .replace('float gSn;','float gSn;float snN(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);vec2 k=vec2(127.1,311.7);return mix(mix(fract(sin(dot(i,k))*43758.5),fract(sin(dot(i+vec2(1.,0.),k))*43758.5),f.x),mix(fract(sin(dot(i+vec2(0.,1.),k))*43758.5),fract(sin(dot(i+1.,k))*43758.5),f.x),f.y);}\nfloat snH(vec2 p){vec2 d=normalize(vec2(.8,.6));float m=smoothstep(.25,.7,snN(p*.045));float ph=dot(p,d)*1.7+2.6*snN(p*.12)+1.2*snN(p*.5);return .07*m*(sin(ph)+.35*sin(2.*ph))+.05*snN(p*.9)+.025*snN(p*3.1)+.25*snN(p*.06);}')
+   .replace('#include <normal_fragment_maps>',`#include <normal_fragment_maps>
+    // neige : ondulations sculptées par le vent, bosses, creux bleutés, rugosité de neige poudreuse
+    if(gSn>.01){vec2 p=vWp.xz;float e=.12,h0=snH(p),hx=snH(p+vec2(e,0.)),hz=snH(p+vec2(0.,e));vec3 nW=normalize(vec3(-(hx-h0)/e*5.,1.,-(hz-h0)/e*5.));
+     vec3 nV=normalize((viewMatrix*vec4(nW,0.)).xyz),uV=normalize((viewMatrix*vec4(0.,1.,0.,0.)).xyz);normal=normalize(mix(normal,nonPerturbedNormal,gSn)+gSn*(nV-uV));
+     float hol=smoothstep(.12,.0,h0-.1);diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(.78,.86,1.05),gSn*hol*.9);roughnessFactor=mix(roughnessFactor,.68,gSn);}`)
    .replace('#include <emissivemap_fragment>',`#include <emissivemap_fragment>
     if(gSn>.01){float gh_=fract(sin(dot(floor(vWp.xz*60.),vec2(127.1,311.7)))*43758.5453);float spk=step(.993,gh_)*(.4+.6*fract(gh_*91.7+dot(vViewPosition,vec3(.9,1.3,.7))*.6))*(1.-smoothstep(6.,34.,length(vViewPosition)));totalEmissiveRadiance+=gSn*(vec3(.03,.05,.1)*.8+spk*vec3(1.1,1.15,1.3));}`)};
  const ground=new T.Mesh(gg,tm);ground.receiveShadow=true;S.add(ground);
