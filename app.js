@@ -97,8 +97,8 @@ void main(){float d0=texture2D(d,vUv).r;if(d0>.99995){gl_FragColor=vec4(1.);retu
  for(int i=0;i<${AOK||1};i++){float t=(float(i)+.5)/${(AOK||1).toFixed(1)};float a=a0+float(i)*2.39996;vec2 o=vec2(cos(a),sin(a))*r*sqrt(t);vec2 uv=vUv+o*pj*.5/z;
   vec3 S=vp(uv),v=S-P;float l2=dot(v,v);occ+=max(dot(N,v)-.02*z*.02-.01,0.)/(l2+.05*r*r)*(1.-smoothstep(r*r,4.*r*r,l2));}
  float ao=clamp(1.-occ*r*1.6/${(AOK||1).toFixed(1)},0.,1.);ao=mix(1.,ao,1.-smoothstep(70.,160.,z));gl_FragColor=vec4(vec3(ao),1.);}`});
-const finM=new T.ShaderMaterial({uniforms:{t:{value:null},b1:{value:null},b2:{value:null},gr:{value:null},ao:{value:null},aoK:{value:0},aoR:{value:new T.Vector2(1,1)},grK:{value:0},flK:{value:0},spd:{value:0},ex:{value:1},time:{value:0},night:{value:0},gold:{value:0},res:{value:new T.Vector2(1,1)}},vertexShader:VS,depthTest:false,
- fragmentShader:`uniform sampler2D t,b1,b2,gr,ao;uniform float spd,ex,time,night,grK,flK,aoK,gold;uniform vec2 res,aoR;varying vec2 vUv;
+const finM=new T.ShaderMaterial({uniforms:{t:{value:null},b1:{value:null},b2:{value:null},gr:{value:null},ao:{value:null},aoK:{value:0},aoR:{value:new T.Vector2(1,1)},grK:{value:0},flK:{value:0},spd:{value:0},ex:{value:1},time:{value:0},night:{value:0},gold:{value:0},dayK:{value:0},res:{value:new T.Vector2(1,1)}},vertexShader:VS,depthTest:false,
+ fragmentShader:`uniform sampler2D t,b1,b2,gr,ao;uniform float spd,ex,time,night,grK,flK,aoK,gold,dayK;uniform vec2 res,aoR;varying vec2 vUv;
 vec3 agxC(vec3 x){vec3 x2=x*x,x4=x2*x2;return 15.5*x4*x2-40.14*x4*x+31.96*x4-6.868*x2*x+.4298*x2+.1191*x-.00232;}
 vec3 agx(vec3 v){const mat3 m=mat3(.842479062253094,.0423282422610123,.0423756549057051,.0784335999999992,.878468636469772,.0784336,.0792237451477643,.0791661274605434,.879142973793104);
  const float mn=-12.47393,mx=4.026069;v=m*max(v,vec3(1e-10));v=clamp(log2(v),mn,mx);v=(v-mn)/(mx-mn);v=agxC(v);
@@ -120,7 +120,9 @@ void main(){vec2 c=vUv-.5;float r=length(c*vec2(res.x/res.y,1.));
  float l=dot(col,vec3(.299,.587,.114));
  col+=mix(vec3(-.006,.004,.026),vec3(.03,.012,-.025),smoothstep(.12,.8,l))*(1.+night);
  col=pow(max(col,0.),vec3(1./2.2));
- col=mix(col,col*col*(3.-2.*col),.22+.3*gold);
+ col=mix(col,col*col*(3.-2.*col),.22+.3*gold+.16*dayK);
+ // plein jour : ombres froides, lumières légèrement chaudes, couleurs plus franches
+ if(dayK>0.){float l3=dot(col,vec3(.299,.587,.114));col+=dayK*mix(vec3(-.018,-.004,.022),vec3(.025,.012,-.02),smoothstep(.15,.7,l3));col=mix(vec3(l3),col,1.+.12*dayK);col=max(col-.025*dayK,0.)/(1.-.025*dayK);}
  // heure dorée : ombres bleu-sarcelle, hautes lumières orangées, noirs plus denses, saturation
  if(gold>0.){float l2=dot(col,vec3(.299,.587,.114));col+=gold*mix(vec3(-.035,-.004,.04),vec3(.065,.022,-.05),smoothstep(.12,.72,l2));col=mix(vec3(l2),col,1.+.16*gold);col=max(col-.04*gold,0.)/(1.-.04*gold);}
  col=mix(col,vec3(l),-.06);
@@ -2949,7 +2951,7 @@ function decoUpd(dt,t,u,spd){if(!DECO.rain)return;const tt=RM?0:t;if(DECO.vg)for
  {const r=skyMat.uniforms.rbD.value;r.set(-sunV.x,0,-sunV.z).normalize().multiplyScalar(.978);r.y=-.208}skyMat.uniforms.rbK.value=RM?0:sm(DU.rain[1]-.004,DU.rain[1]+.012,u)*sm(DU.rain[1]+.07,DU.rain[1]+.04,u);if(DECO.xmas)DECO.xmas.opacity=(.45+.55*Math.max(sm(.5,.62,u),NIGHT))*(RM?1:.85+.15*Math.sin(t*2.3));if(DECO.pud){const P_=DECO.pud;P_.o.visible=wet>.03;P_.m.opacity=.78*sm(.05,.7,wet);if(P_.o.visible&&!RM){P_.tj-=dt;if(P_.tj<0){P_.tj=.09;P_.t.offset.set(Math.random(),Math.random())}}}
  roadM.roughness=lerp(1,.2,wet);roadM.color.setScalar(lerp(1,.55,wet));roadM.envMapIntensity=lerp(.7,1.9,wet);
  S.fog.color.lerp(ca.setHex(0x7d8791),rk*.75).lerp(cb.setHex(0xd9dee3),mk*.55).lerp(ca.setHex(0xc9d3dc),sk*.4);hemi.color.copy(S.fog.color);
- {const fr=lerp(lerp(lerp(1700,780,mk),430,rk),650,sk);S.fog.density=1.1/(fr*(1+.9*DW1*(1-rk)*(1-sk)));FOGU.fogHg.value.set(lerp(.0032,.0012,rk+sk),cam.position.y-3,lerp(110,40,rk));FOGU.fogSunC.value.multiplyScalar(1-rk-.5*sk)}
+ {const fr=lerp(lerp(lerp(1700,780,mk),430,rk),650,sk);S.fog.density=1.1/(fr*(1+.9*DW1*(1-rk)*(1-sk))*(1+.45*(1-DW1)*(1-NIGHT)*(1-mk)*(1-rk)*(1-sk)));FOGU.fogHg.value.set(lerp(.0032,.0012,rk+sk),cam.position.y-3,lerp(110,40,rk));FOGU.fogSunC.value.multiplyScalar(1-rk-.5*sk)}
  sunL.intensity*=1-.75*rk-.3*sk;skyMat.uniforms.bgEx.value*=1-.5*rk;skyMat.uniforms.sunK.value*=1-rk;skyMat.uniforms.snK.value=QL>0||!MOB?sk:0;{const v=skyMat.uniforms.clV.value;v.z=.5-.32*rk-.12*sk-.06*mk;v.w=rk;v.x=Math.max(v.x,rk*.95)}
  for(const q of DECO.mistB){const k=mk*(.75+.25*Math.sin(tt*.3+q.userData.ph));q.material.opacity=q.userData.o*k;q.visible=k>.01;q.position.x=q.userData.x0+Math.sin(tt*.05+q.userData.ph)*8}
  // rain streaks
@@ -3011,7 +3013,7 @@ function day(u){const a=sm(.42,.62,u),b=sm(.8,.95,u),w0=1-a,w1=a*(1-b),w2=b;DW1=
  const night=NIGHT=b;ffM.opacity=night;head.intensity=.6+night*9;head.angle=lerp(.5,.32,night);head.penumbra=lerp(.55,1,night);head.target.position.set(0,-.55,26);tail.intensity=night*.7;dustM.opacity=.4*(1-night)+.1;
  hemi.color.copy(S.fog.color);hemi.groundColor.setHex(0x3a3424);
  PLM.forEach(o=>{o.material.opacity=night*.95;o.visible=night>.02}); boards.forEach(m=>m.emissiveIntensity=night*.5);emis.forEach(([m,d,n])=>m.emissiveIntensity=lerp(d,n,night));
- finM.uniforms.night.value=night;finM.uniforms.gold.value=w1;finM.uniforms.ex.value=lerp(.95-.22*w1,1.35,night);brightM.uniforms.th.value=lerp(1.7+1.6*w1,.9,night);
+ finM.uniforms.night.value=night;finM.uniforms.gold.value=w1;finM.uniforms.dayK.value=w0;finM.uniforms.ex.value=lerp(.95-.22*w1,1.35,night);brightM.uniforms.th.value=lerp(1.7+1.6*w1,.9,night);
  updEnv(u);return night}
 
 /* ---------- HUD ---------- */
