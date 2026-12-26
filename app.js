@@ -1290,6 +1290,12 @@ const VIL=[];{const i=at(DU.vil),c=SP[i].clone().addScaledVector(SD[i],W+48);let
   const ch=k==='church',w=ch?8:6.5+r2()*3.5,dp=ch?15:6+r2()*2.5,h=ch?8.5:4.6+r2()*2.6;
   VIL.push({x:p.x,z:p.z,w,dp,h,ch,ry:Math.atan2(TG[i].x,TG[i].z)+(ch?0:(r2()-.5)*.5),y:gh0(p.x,p.z,SP[n].y,d),k:VIL.length});
   EX.push({x:p.x,z:p.z,r:Math.hypot(w,dp)/2+2.5,y:gh0(p.x,p.z,SP[n].y,d),flat:true})}}
+// fermes isolées dans la campagne : corps de ferme + grange + remise (même rendu que le village)
+{let s3=517;const r3=()=>(s3=(s3*16807)%2147483647)/2147483647;
+ for(const [u,sd,off] of[[.112,-1,34],[.188,1,40],[.315,-1,36],[.452,1,38],[.565,-1,42],[.8,-1,36],[.915,1,40]]){const i=at(u),c=SP[i].clone().addScaledVector(SD[i],sd*(W+off)),yaw=Math.atan2(TG[i].x,TG[i].z)+(r3()-.5)*.6;
+  if(EX.some(e=>Math.hypot(e.x-c.x,e.z-c.z)<e.r+16)||inGorge(c.x,c.z,30)||Math.hypot(c.x-LK.x,c.z-LK.z)<LK.r+20)continue;
+  for(const [a,b,w,dp,h] of[[0,0,9+r3()*3,7+r3()*1.5,5.8+r3()*1.4],[13+r3()*2,-3,12+r3()*3,9,5],[-4,-10,6,5,3.6]]){const ca=Math.cos(yaw),sa=Math.sin(yaw),x=c.x+sa*a+ca*b*sd,z=c.z+ca*a-sa*b*sd,[n,d]=near(x,z);if(d<W+16)continue;const y=gh0(x,z,SP[n].y,d);
+   VIL.push({x,z,w,dp,h,ch:false,ry:yaw,y,k:VIL.length});EX.push({x,z,r:Math.hypot(w,dp)/2+2.5,y,flat:true})}}}
 // alpine chalets in the snow zone (QL>0): spots reserved early so trees and rocks keep clear of them
 const CHL=[];if(QL>0)for(const [u,sd,off] of[[.652,1,26],[.668,-1,30],[.7,1,34],[.722,-1,24],[.733,1,44]]){const i=at(u),p=SP[i].clone().addScaledVector(SD[i],sd*(W+off)),[n,d]=near(p.x,p.z);if(d<W+16||EX.some(e=>Math.hypot(e.x-p.x,e.z-p.z)<e.r+9))continue;
  const dir=SD[i].clone().multiplyScalar(-sd);CHL.push({x:p.x,z:p.z,y:gh0(p.x,p.z,SP[n].y,d),ry:Math.atan2(dir.x,dir.z)+(CHL.length%2?.12:-.1),w:8+CHL.length%2*1.6,dp:7+(CHL.length%3)*.6});EX.push({x:p.x,z:p.z,r:9,y:gh0(p.x,p.z,SP[n].y,d),flat:true})}
