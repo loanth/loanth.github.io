@@ -203,7 +203,7 @@ vec3 rVo(vec2 p){vec2 i=floor(p),f=fract(p),mr=vec2(0.),mi=vec2(0.);float md=8.;
     float sk=floor(y/140.+rn(vec2(y*.004,3.))*.6),sA=rh(vec2(sk,4.1));vec3 tn=sA<.33?vec3(.78,.79,.82):sA<.7?vec3(1.):vec3(1.12,1.08,1.02);float jn=abs(fract(y/140.+rn(vec2(y*.004,3.))*.6)-.5)*140.;
     diffuseColor.rgb*=tn*(1.-.25*(1.-smoothstep(.02,.06,70.-jn)));
     vec2 pci=floor(vec2(y/9.,x/(W2*.5)));float pr=rh(pci+3.3);if(pr>.84){vec2 pf=fract(vec2(y/9.,x/(W2*.5)));vec2 lo=vec2(.12+.2*rh(pci+1.),.08+.25*rh(pci+2.)),hi=vec2(.6+.3*rh(pci+5.),.6+.35*rh(pci+6.));vec2 dd=min(pf-lo,hi-pf)*vec2(9.,W2*.5);float ins=min(dd.x,dd.y);if(ins>0.){diffuseColor.rgb*=pr>.93?.6:1.3;float sm_=1.-smoothstep(.0,.035,ins);gTar=max(gTar,sm_);}}
-    vec2 cq=vec2(y*.42,x*.62)+vec2(rn(vec2(y,x)*.35),rn(vec2(x,y)*.35+9.))*.8;vec3 vo=rVo(cq);float cw=fwidth(vo.x)*1.2+.02,ck=(1.-smoothstep(cw*.4,cw,vo.x))*step(.3,rh(vo.yz+.5))*(.35+.65*smoothstep(.15,.4,rn(vec2(y,x)*.06+2.)));
+    vec2 cq=vec2(y*.42,x*.62)+vec2(rn(vec2(y,x)*.35),rn(vec2(x,y)*.35+9.))*.8;vec3 vo=rVo(cq);float cw=fwidth(vo.x)*1.2+.02,ck=(1.-smoothstep(cw*.4,cw,vo.x))*step(.45,rh(vo.yz+.5))*(.12+.88*smoothstep(.3,.55,rn(vec2(y,x)*.06+2.)));
     float lg=abs(x-W2*.5+.35*sin(y*.21)+.2*sin(y*.067));float lw=fwidth(lg)+.025;ck=max(ck,(1.-smoothstep(lw*.35,lw,lg))*smoothstep(.35,.55,rn(vec2(y*.03,1.))));
     gTar=max(gTar,ck);diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.035,.035,.04),gTar*.9);}`:''}
    gRn=(1.-smoothstep(uRn.x-40.,uRn.x+25.,vRp.z))*smoothstep(uRn.y-25.,uRn.y+40.,vRp.z);gPd=gRn*smoothstep(.5,.78,rn(vRp.xz*vec2(.16,.05))*.7+wt*.35+rn(vRp.xz*.9)*.12);diffuseColor.rgb*=(1.-.38*gRn)*(1.-.35*gPd);}`)
@@ -1619,12 +1619,12 @@ let BRM=null;function broadImp(L,TN){const n=L.length/4;
   const fA='float fA=mod(floor(vFr)+(fract(vFr)>.5?1.:0.),8.);vec2 iuv=vec2((fA+clamp(vQ.x,.004,.996))/8.,clamp(vQ.y,.002,.998));';
   const m=new T.MeshStandardMaterial({map:c,roughness:.85,envMapIntensity:.55,side:T.DoubleSide});
   m.onBeforeCompile=sh=>{Object.assign(sh.uniforms,{nMap:{value:nm},uW:WU});sh.vertexShader=vs(sh.vertexShader).replace('#include <beginnormal_vertex>','vec2 tc0=cameraPosition.xz-ip.xz;vec2 d0=tc0/max(length(tc0),1e-3);vec3 objectNormal=vec3(d0.x,0.,d0.y);');
-   sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nuniform sampler2D nMap;varying float vFr,vYaw;varying vec2 vQ;varying vec4 vTn;')
-    .replace('#include <map_fragment>',fA+'vec4 sc=texture2D(map,iuv);if(sc.a<.45)discard;{float lf=smoothstep(-.04,.03,sc.g-sc.r)*vTn.a;float lu=dot(sc.rgb,vec3(.3,.59,.11));sc.rgb=mix(sc.rgb,vTn.rgb*(.3+lu*1.9),lf);}diffuseColor.rgb*=sc.rgb*1.15;')
+   sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nuniform sampler2D nMap;varying float vFr,vYaw;varying vec2 vQ;varying vec4 vTn;float bh(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}float bn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(bh(i),bh(i+vec2(1.,0.)),f.x),mix(bh(i+vec2(0.,1.)),bh(i+vec2(1.,1.)),f.x),f.y);}')
+    .replace('#include <map_fragment>',fA+'vec4 sc=texture2D(map,iuv);if(sc.a<.45)discard;{float lf=smoothstep(-.04,.03,sc.g-sc.r)*vTn.a;float lu=dot(sc.rgb,vec3(.3,.59,.11));'+(QL>0?'vec2 nq=vQ*vec2(5.,6.)+vYaw*3.7;float n1=bn(nq),n2=bn(nq*2.7+4.),n3=bn(vQ*vec2(1.6,2.)+vYaw);vec3 tc=vTn.rgb;float aut=step(.5,vTn.a)*smoothstep(.3,.6,tc.r-tc.g*.5);vec3 cY=vec3(.86,.6,.14),cB=vec3(.4,.22,.09),cG=vec3(.33,.42,.14),cR=vec3(.62,.16,.07);tc=mix(tc,cY,aut*smoothstep(.45,.85,n1)*.75);tc=mix(tc,cR,aut*smoothstep(.6,.9,n2)*.5);tc=mix(tc,cG,aut*smoothstep(.62,.92,n3)*.7*(1.-vQ.y*.6));tc=mix(tc,cB,aut*smoothstep(.55,.85,n2*n1*1.6)*.55);float tl=dot(tc,vec3(.3,.59,.11));tc=mix(vec3(tl),tc,.78);float dk=.62+.55*smoothstep(.15,.95,vQ.y)*(.7+.3*n2);sc.rgb=mix(sc.rgb,tc*(.25+lu*1.75)*dk,lf);':'sc.rgb=mix(sc.rgb,vTn.rgb*(.3+lu*1.9),lf);')+'}diffuseColor.rgb*=sc.rgb*1.15;')
     .replace('#include <normal_fragment_begin>',`#include <normal_fragment_begin>
  {vec3 tn=texture2D(nMap,iuv).xyz*2.-1.;float cy=cos(vYaw),sy=sin(vYaw);vec3 nw=normalize(vec3(tn.x*cy+tn.z*sy,tn.y,-tn.x*sy+tn.z*cy)+vec3(0.,.2,0.));normal=normalize((viewMatrix*vec4(nw,0.)).xyz);}`)
     .replace('#include <lights_fragment_end>','#include <lights_fragment_end>\nreflectedLight.indirectDiffuse+=diffuseColor.rgb*.18;')};
-  m.customProgramCacheKey=()=>'brimp1';
+  m.customProgramCacheKey=()=>'brimp2';
   const d=new T.MeshDepthMaterial({depthPacking:T.RGBADepthPacking,map:c,side:T.DoubleSide});
   d.onBeforeCompile=sh=>{sh.uniforms.uW=WU;sh.vertexShader=vs(sh.vertexShader).replace('#include <project_vertex>','vec4 mvPosition=modelViewMatrix*vec4(transformed,1.);gl_Position=projectionMatrix*mvPosition;');
    sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nvarying float vFr,vYaw;varying vec2 vQ;varying vec4 vTn;').replace('#include <map_fragment>',fA+'if(texture2D(map,iuv).a<.5)discard;')};
