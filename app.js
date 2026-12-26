@@ -2716,6 +2716,24 @@ function deco(){
  /* --- weather & sky particles --- */
  {const NR=MOB?500:1300,rp=new Float32Array(NR*6),rg=new T.BufferGeometry();rg.setAttribute('position',new T.BufferAttribute(rp,3));const ro=new Float32Array(NR*3);for(let k=0;k<NR*3;k++)ro[k]=Math.random();
   const rain=new T.LineSegments(rg,new T.LineBasicMaterial({color:0xb9c4cf,transparent:true,opacity:0,depthWrite:false}));rain.frustumCulled=false;S.add(rain);DECO.rain={o:rain,rp,ro,n:NR};
+  if(QL>0){// pluie réaliste : traînées instanciées étirées selon la vitesse relative goutte/caméra (calcul GPU), éclaboussures en couronne sur le sol autour de la caméra
+   const RU={uT:{value:0},uC:{value:new T.Vector3()},uV:{value:new T.Vector3()},uK:{value:0}};
+   const mk=(n,a)=>{const g=new T.InstancedBufferGeometry(),q=new T.PlaneGeometry(1,1).translate(0,.5,0);g.index=q.index;g.setAttribute('position',q.attributes.position);g.setAttribute('uv',q.attributes.uv);const r=new Float32Array(n*4);for(let k=0;k<n*4;k++)r[k]=Math.random();g.setAttribute('rs',new T.InstancedBufferAttribute(r,4));g.instanceCount=n;return g};
+   const sv=`attribute vec4 rs;uniform float uT,uK;uniform vec3 uC,uV;varying vec2 vU;varying float vA;`;
+   const st=new T.ShaderMaterial({uniforms:RU,transparent:true,depthWrite:false,vertexShader:sv+`void main(){vec3 B=vec3(44.,26.,44.);float fs=8.5+rs.w*2.;
+     vec3 p=rs.xyz*B;p.y-=uT*fs;p=uC+mod(p-uC+B*.5,B)-B*.5;vec3 vr=vec3(0.,-fs,0.)-uV;float sl=clamp(length(vr)*.055,.4,1.8);vec3 dir=normalize(vr);
+     vec3 vd=normalize(p-cameraPosition),sd=normalize(cross(dir,vd));float wd=.011+.006*rs.x;vec3 w=p+sd*(position.x)*wd*(1.+length(p-cameraPosition)*.06)-dir*position.y*sl;
+     vU=uv;float dd=length(p-cameraPosition);vA=uK*(.55+.45*rs.y)*smoothstep(.6,2.5,dd)*(1.-smoothstep(16.,22.,dd));gl_Position=projectionMatrix*viewMatrix*vec4(w,1.);}`,
+    fragmentShader:`varying vec2 vU;varying float vA;void main(){float a=(1.-abs(vU.x*2.-1.))*smoothstep(0.,.25,vU.y)*smoothstep(1.,.6,vU.y);gl_FragColor=vec4(vec3(.86,.9,.95),a*vA*.85);}`});
+   const S1=new T.Mesh(mk(QL===2?14000:7000),st);S1.frustumCulled=false;S1.visible=false;S1.renderOrder=3;S.add(S1);
+   const sp2=new T.ShaderMaterial({uniforms:Object.assign({},RU,GF),transparent:true,depthWrite:false,vertexShader:sv+`uniform vec2 uO,uCs,uSz;uniform sampler2D uHT;
+vec2 hs(vec2 w){vec2 g=(w-uO)/uCs,i=floor(g),f=g-i,t=(i+.5)/uSz,d=1./uSz;vec2 a=texture2D(uHT,t).rg,b=texture2D(uHT,t+vec2(d.x,0.)).rg,c=texture2D(uHT,t+vec2(0.,d.y)).rg,e=texture2D(uHT,t+d).rg;return mix(mix(a,b,f.x),mix(c,e,f.x),f.y);}
+void main(){float ph=fract(uT*(2.2+rs.w)+rs.z*7.),R=18.;vec2 o=(rs.xy-.5)*2.*R+floor(uT*(2.2+rs.w)+rs.z*7.)*vec2(7.31,3.17);vec2 q=uC.xz+mod(o-uC.xz+R,2.*R)-R;vec2 hd=hs(q);
+ float onR=1.-smoothstep(${(W-.2).toFixed(2)},${(W+.4).toFixed(2)},hd.y);float r=.05+ph*.2;vec3 c=vec3(q.x,hd.x+.065,q.y);vec3 w=c+vec3((position.x)*2.*r,0.,(position.y-.5)*2.*r);
+ vU=uv;vA=uK*onR*(1.-ph)*(1.-smoothstep(9.,R,length(q-cameraPosition.xz)));gl_Position=projectionMatrix*viewMatrix*vec4(w,1.);}`,
+    fragmentShader:`varying vec2 vU;varying float vA;void main(){float d=length(vU-.5)*2.;float a=smoothstep(.55,.8,d)*(1.-smoothstep(.85,1.,d))+.5*(1.-smoothstep(0.,.35,d));gl_FragColor=vec4(vec3(.9,.92,.95),a*vA);}`});
+   const S2=new T.Mesh(mk(QL===2?2200:1100),sp2);S2.frustumCulled=false;S2.visible=false;S2.renderOrder=3;S.add(S2);
+   DECO.rain2={S1,S2,U:RU,lp:new T.Vector3()}}
   const NS=MOB?450:1100,sp=new Float32Array(NS*3),sg=new T.BufferGeometry();sg.setAttribute('position',new T.BufferAttribute(sp,3));const so=new Float32Array(NS*3);for(let k=0;k<NS*3;k++)so[k]=Math.random();
   // snow banks ploughed along both road edges (one merged strip, soft blue-white, dirty grey at the foot)
   {const i0=at(DU.snow[0]-.004),i1=at(DU.snow[1]+.004),cs=[.1,.35,.7,1.05,1.4,1.8,2.25,2.8],pp=[],cc=[],ix=[],hs=(a,b)=>{const q=Math.sin(a*127.1+b*311.7)*43758.5453;return q-Math.floor(q)};let vk=0;
@@ -2787,7 +2805,8 @@ function decoUpd(dt,t,u,spd){if(!DECO.rain)return;const tt=RM?0:t;
  sunL.intensity*=1-.75*rk-.3*sk;skyMat.uniforms.bgEx.value*=1-.5*rk;skyMat.uniforms.sunK.value*=1-rk;skyMat.uniforms.snK.value=QL>0||!MOB?sk:0;{const v=skyMat.uniforms.clV.value;v.z=.5-.32*rk-.12*sk-.06*mk;v.w=rk;v.x=Math.max(v.x,rk*.95)}
  for(const q of DECO.mistB){const k=mk*(.75+.25*Math.sin(tt*.3+q.userData.ph));q.material.opacity=q.userData.o*k;q.visible=k>.01;q.position.x=q.userData.x0+Math.sin(tt*.05+q.userData.ph)*8}
  // rain streaks
- {const R0=DECO.rain,on=rk>.01;R0.o.visible=on;if(on){const cx=cam.position.x,cy=cam.position.y,cz=cam.position.z,bx=46,by=30,sl=.05+spd*.0015;R0.o.material.opacity=.42*rk;
+ if(DECO.rain2){const D=DECO.rain2,on=rk>.01;D.S1.visible=D.S2.visible=on;D.U.uT.value=tt;D.U.uK.value=rk;D.U.uC.value.copy(cam.position);if(dt>0)D.U.uV.value.subVectors(cam.position,D.lp).divideScalar(Math.max(dt,1/120)).clampLength(0,80);D.lp.copy(cam.position)}
+ {const R0=DECO.rain,on=rk>.01&&!DECO.rain2;R0.o.visible=on;if(on){const cx=cam.position.x,cy=cam.position.y,cz=cam.position.z,bx=46,by=30,sl=.05+spd*.0015;R0.o.material.opacity=.42*rk;
    for(let k=0;k<R0.n;k++){const o=R0.ro,x=cx-bx/2+((o[k*3]*bx-cx)%bx+bx)%bx,y=cy+by/2-((o[k*3+1]*by+tt*24)%by),z=cz-bx/2+((o[k*3+2]*bx-cz)%bx+bx)%bx;R0.rp.set([x,y,z,x+sl,y+.75,z],k*6)}R0.o.geometry.attributes.position.needsUpdate=true}}
  if(sound&&AC){try{if(!rainN){const b=AC.createBuffer(1,AC.sampleRate*2,AC.sampleRate),d=b.getChannelData(0);for(let k=0;k<d.length;k++)d[k]=Math.random()*2-1;const sr=AC.createBufferSource(),f=AC.createBiquadFilter(),g=AC.createGain();sr.buffer=b;sr.loop=true;f.type='bandpass';f.frequency.value=2200;f.Q.value=.35;g.gain.value=0;sr.connect(f);f.connect(g);g.connect(MG);sr.start();rainN=g}
   rainN.gain.setTargetAtTime(rk*.014,AC.currentTime,.3)}catch(e){}}else if(rainN&&AC)rainN.gain.setTargetAtTime(0,AC.currentTime,.1);
