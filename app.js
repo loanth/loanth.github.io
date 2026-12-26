@@ -250,11 +250,16 @@ float rWt(){float a=(vRu-.25)/.075,b=(vRu-.75)/.075;return exp(-a*a)+exp(-b*b);}
  const place=(min,span,pw,clear)=>{for(let t=0;t<40;t++){const i=(rnd()*N)|0,side=rnd()<.5?-1:1,off=min+Math.pow(rnd(),pw)*span;v.copy(SP[i]).addScaledVector(SD[i],side*off);const [n,dd]=near(v.x,v.z);if(dd<clear||nearEnd(v.x,v.z,PR+4))continue;v.y=gh(v.x,v.z,SP[n].y,dd);return true}return false};
  // photoscanned firs (Poly Haven fir_tree_01 + fir_sapling_medium) baked into 8-angle impostors with normals
  const groves=[];for(let g=0;g<80;g++){const i=(rnd()*N)|0,sd=rnd()<.5?-1:1;groves.push([i,sd,W+9+rnd()*110])}
- {const NT=MOB?900:1700,HV=new T.Vector4(19.145,14.268,11.681,9.697),ip=new Float32Array(NT*4),iv=new Float32Array(NT*3);let k=0;
+ {const NT=MOB?900:1700,DN=MOB?260:620,HV=new T.Vector4(19.145,14.268,11.681,9.697),ip=new Float32Array((NT+DN)*4),iv=new Float32Array((NT+DN)*3);let k=0;
   for(let j=0;j<NT*3&&k<NT;j++){const [gi,sd,go]=groves[j%groves.length];const i=Math.min(N,Math.max(0,gi+((rnd()-.5)*30|0))),off=go+(rnd()-.5)*32;
    v.copy(SP[i]).addScaledVector(SD[i],sd*off);const [n,dd]=near(v.x,v.z);if(dd<W+7||nearEnd(v.x,v.z,PR+12))continue;v.y=gh(v.x,v.z,SP[n].y,dd)-.12;
    const row=rnd()<.42?(rnd()<.5?0:1):(rnd()<.5?2:3),s=row<2?.62+rnd()*.42:1.5+rnd()*1.1;
    ip.set([v.x,v.y,v.z,s],k*4);iv.set([rnd()*6.283,row,.82+rnd()*.3],k*3);k++}
+  // forêt de sapins sur la montagne du départ : bosquets sur les pentes douces, lisière en altitude, rien au-dessus du portail ni sur les falaises
+  {const K=k+DN;for(let t=0;t<DN*14&&k<K;t++){const a0=rnd()*6.283,r0=Math.sqrt(rnd())*DR*.9,al=DCa+Math.cos(a0)*r0,lt=Math.sin(a0)*r0;if(al<6&&Math.abs(lt)<TUN.hw+14)continue;
+    const h=domeH(al,lt);if(h<1.5||h>46+nz(al*.05,lt*.05)*10)continue;const sl=Math.hypot(domeH(al+1.5,lt)-domeH(al-1.5,lt),domeH(al,lt+1.5)-domeH(al,lt-1.5))/3;if(sl>.95)continue;
+    const grp=nz(al*.045+3,lt*.045)+.25*nz(al*.2,lt*.2);if(grp<-.05+sl*.35)continue;v.copy(SP0).addScaledVector(TG0,-al).addScaledVector(SD0,lt);v.y=SP0.y+h-.35;
+    const row=rnd()<.3?(rnd()<.5?0:1):(rnd()<.5?2:3),s=(row<2?.62+rnd()*.42:1.4+rnd()*1.1)*(1-.35*sm(25,46,h));ip.set([v.x,v.y,v.z,s],k*4);iv.set([rnd()*6.283,row,.78+rnd()*.3],k*3);k++}}
   const g=new T.InstancedBufferGeometry();const pg=new T.PlaneGeometry(1,1);pg.translate(0,.5,0);g.index=pg.index;g.setAttribute('position',pg.attributes.position);g.setAttribute('uv',pg.attributes.uv);g.setAttribute('normal',pg.attributes.normal);
   g.setAttribute('ip',new T.InstancedBufferAttribute(ip,4));g.setAttribute('iv',new T.InstancedBufferAttribute(iv,3));g.instanceCount=k;
   const mt=new T.MeshStandardMaterial({map:TX.imp,roughness:.92,envMapIntensity:.55,side:T.DoubleSide});
