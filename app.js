@@ -2665,6 +2665,25 @@ function deco(){
     if(dd<W+5||nearEnd(pp.x,pp.z,PR+3))continue;pp.y=gh0(pp.x,pp.z,SP[nn].y,dd)-.12;const L4=3+Math.random()*7;q4.setFromAxisAngle(UP,Math.atan2(TG[i].x,TG[i].z)+(Math.random()-.5)*.6);m4.compose(pp,q4,V(L4*.35,.35+Math.random()*.7,L4));dI.setMatrixAt(nd++,m4)}
    dI.count=nd;dI.instanceMatrix.needsUpdate=true;dI.receiveShadow=dI.castShadow=true;S.add(dI)}
   const wm=walls.mesh(stoneM),rm=roofs.mesh(roofM),dm=det.mesh(detM),gm=glow.mesh(glowM,false);S.add(wm,rm,dm,gm)}
+ /* --- ligne électrique rurale : poteaux en bois tous les ~45 m, traverse, 3 isolateurs, câbles en chaînette (change de côté par tronçon) --- */
+ {const dm=L/N,stp=Math.round(45/dm),ex=u=>u<.05||u>.968||Math.abs(u-DU.bridge)<.03||Math.abs(u-PITU)<.02||Math.abs(u-DU.vil)<.025||Math.abs(u-DU.lake)<.02||SECS.some(s=>s.g!=null&&Math.abs(u-s.g)<.01)||PF.some(f=>Math.abs(u-f)<.005);
+  const poles=[],chains=[];let cur=null,ps=0;
+  for(let i=Math.round(.05*N);i<=N;i+=stp){const u=i/N,sd=(Math.floor(u*6)%2)?1:-1;if(ex(u)||sd!==ps){if(cur&&cur.length>1)chains.push(cur);cur=null;ps=sd;if(ex(u))continue}
+   const off=W+6.3+((i*7)%5)*.25,p=SP[i].clone().addScaledVector(SD[i],sd*off),[nn,d]=near(p.x,p.z);if(d<W+5.5||nearEnd(p.x,p.z,PR+10)||inGorge(p.x,p.z,8)){if(cur&&cur.length>1)chains.push(cur);cur=null;continue}
+   p.y=hAtG(p.x,p.z)-.3;const yaw=Math.atan2(SD[i].x,SD[i].z),lean=((i*13)%7-3)*.006;const P={p,yaw,lean};poles.push(P);(cur=cur||[]).push(P)}
+  if(cur&&cur.length>1)chains.push(cur);
+  if(poles.length){const n=poles.length,wt=tex(64,512,(x,w,h)=>{x.fillStyle='#5b4a38';x.fillRect(0,0,w,h);for(let k=0;k<160;k++){const v=60+Math.random()*50|0;x.fillStyle=`rgba(${v+20},${v+8},${v-6},.5)`;x.fillRect(Math.random()*w,Math.random()*h,1+Math.random()*2,20+Math.random()*90)}
+    const gr=x.createLinearGradient(0,h,0,0);gr.addColorStop(0,'rgba(30,22,14,.7)');gr.addColorStop(.08,'rgba(30,22,14,0)');x.fillStyle=gr;x.fillRect(0,0,w,h)});
+   const wm=new T.MeshStandardMaterial({map:wt,roughness:.92}),im=new T.MeshStandardMaterial({color:0x8fa39a,roughness:.15,metalness:.1}),
+    pg=new T.CylinderGeometry(.11,.15,9.6,QL>0?10:6,1).translate(0,4.8,0),ag=new T.BoxGeometry(1.9,.11,.11).translate(0,8.55,0),bg=new T.BoxGeometry(.05,.05,.9).rotateX(.0).translate(0,8.2,0),ig=new T.CylinderGeometry(.06,.08,.2,8).translate(0,.1,0);
+   const PI_=new T.InstancedMesh(pg,wm,n),AI=new T.InstancedMesh(ag,wm,n),II=new T.InstancedMesh(ig,im,n*3),m4=new T.Matrix4(),q=new T.Quaternion(),e=new T.Euler(),one=V(1,1,1),o=V(0,0,0),AT=[[-.8,8.61],[.8,8.61],[0,9.6]];
+   poles.forEach((P,j)=>{e.set(P.lean,P.yaw+PI/2,P.lean*.6,'YXZ');q.setFromEuler(e);m4.compose(P.p,q,one);PI_.setMatrixAt(j,m4);AI.setMatrixAt(j,m4);P.m=m4.clone();
+    AT.forEach(([ax,ay],k)=>{o.set(ax,ay,0).applyMatrix4(P.m);m4.compose(o,q,one);II.setMatrixAt(j*3+k,m4)})});
+   for(const I of[PI_,AI,II]){I.castShadow=QL>0;I.receiveShadow=true;S.add(I)}
+   // câbles : chaînette de 12 segments entre deux poteaux, flèche ~1 m
+   const lp=[],a=V(0,0,0),b=V(0,0,0);for(const C of chains)for(let j=0;j<C.length-1;j++)for(const [ax,ay] of AT){a.set(ax,ay+.2,0).applyMatrix4(C[j].m);b.set(ax,ay+.2,0).applyMatrix4(C[j+1].m);const sg=.9+a.distanceTo(b)*.008;
+    for(let k=0;k<12;k++){const f0=k/12,f1=(k+1)/12;lp.push(lerp(a.x,b.x,f0),lerp(a.y,b.y,f0)-sg*4*f0*(1-f0),lerp(a.z,b.z,f0),lerp(a.x,b.x,f1),lerp(a.y,b.y,f1)-sg*4*f1*(1-f1),lerp(a.z,b.z,f1))}}
+   const lg=new T.BufferGeometry();lg.setAttribute('position',new T.Float32BufferAttribute(lp,3));const ln=new T.LineSegments(lg,new T.LineBasicMaterial({color:0x141516}));S.add(ln)}}
  /* --- glissières de sécurité galvanisées (lisse en W, poteaux en C, écarteurs, catadioptres, extrémités enterrées) à l'extérieur des virages --- */
  {const dm=L/N,n2=Math.max(2,Math.round(25/dm)),turn=new Float32Array(N+1),ex=u=>u<.04||u>.975||Math.abs(u-DU.bridge)<.022||Math.abs(u-PITU)<.018||Math.abs(u-DU.vil)<.022||SECS.some(s=>s.g!=null&&Math.abs(u-s.g)<.008)||PF.some(f=>Math.abs(u-f)<.004);
   for(let i=0;i<=N;i++){const a=TG[Math.max(0,i-n2)],b=TG[Math.min(N,i+n2)];turn[i]=a.x*b.z-a.z*b.x}
