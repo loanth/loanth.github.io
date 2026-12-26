@@ -2561,7 +2561,10 @@ function deco(){
     if(door){det.add(dzBox(ww,wh,.07,1.2),wm(0,0,.07),[.34,.22,.13]);for(const q of[-1,1])det.add(dzBox(.05,wh,.04,1),wm(q*ww*.22,0,.11),[.2,.13,.08]);walls.add(dzBox(ww+.8,.2,.55,3.4),wm(0,-wh/2-.08,.25),[.9,.88,.84]);det.add(new T.SphereGeometry(.04,6,4),wm(ww*.35,0,.13),[.7,.6,.3])}
     else{glow.add(new T.PlaneGeometry(ww,wh),wm(0,0,.075));det.add(dzBox(.035,wh,.04,1),wm(0,0,.09),[.88,.86,.8]);det.add(dzBox(ww,.035,.04,1),wm(0,wh*.1,.09),[.88,.86,.8]);
      walls.add(dzBox(ww+.54,.1,.34,3.4),wm(0,-wh/2-.2,.12),[1.15,1.12,1.06]);walls.add(dzBox(ww+.44,.17,.2,3.4),wm(0,wh/2+.2,.08),[1.1,1.07,1])}
-    if(shut)for(const q of[-1,1])det.add(dzBox(ww*.52,wh+.1,.05,1),wm(q*(ww/2+ww*.26+.2),0,.07),shut)}};
+    if(shut)for(const q of[-1,1])det.add(dzBox(ww*.52,wh+.1,.05,1),wm(q*(ww/2+ww*.26+.2),0,.07),shut)
+    // jardinière fleurie sous les fenêtres à volets (géraniums, lavande, pétunias)
+    if(QL>0&&shut&&!door&&rr()<.75){det.add(dzBox(ww+.2,.2,.26,1),wm(0,-wh/2-.42,.24),[.42,.24,.14]);const FC=[[.85,.08,.1],[.95,.3,.45],[.6,.35,.85],[.98,.9,.92],[.9,.15,.25]],fc=FC[(rr()*FC.length)|0];
+     for(let f=0;f<10;f++){const fx=(f/9-.5)*(ww+.1),lf=f%3===0;det.add(new T.IcosahedronGeometry(lf?.15:.13,0),wm(fx,-wh/2-.22+rr()*.1,.27+(rr()-.5)*.12),lf?[.12,.32,.08]:fc)}for(let f=0;f<4;f++)det.add(new T.IcosahedronGeometry(.1,0),wm((rr()-.5)*ww,-wh/2-.62-rr()*.25,.38),f%2?[.12,.32,.08]:fc)}}};
   const body=(HMb,w,dp,h,gy,o)=>{const tn=[1+(rr()-.5)*.1,1+(rr()-.5)*.07,1+(rr()-.5)*.13],gr=(x,y,z)=>{const k=lerp(.62,1,sm(gy,gy+2.4,y))*(.94+.06*sm(gy+h*.5,gy+h,y));return[tn[0]*k,tn[1]*k,tn[2]*k]};
    const rh=dp/2*.38,t=.38,ang=Math.atan(t),lx=w+.9,hr=dp/2+.45,sl=hr*Math.sqrt(1+t*t)+.08,M=(x,y,z,rx,ry,rz)=>HMb.clone().multiply(dzM(x,y,z,rx,ry,rz));
    walls.add(dzBox(w,h+.7,dp,3.4,4),M(0,(h-.7)/2,0),gr);walls.add(dzBox(w+.12,.5,dp+.12,3.4),M(0,.05,0),(x,y,z)=>{const q=gr(x,y,z);return[q[0]*.85,q[1]*.85,q[2]*.85]});
@@ -2578,7 +2581,7 @@ function deco(){
    if(QL>0){for(let x=-lx/2;x<lx/2-.01;x+=.42){const rg=new T.CylinderGeometry(.16,.19,.46,10,1,true,-PI/2,PI);rg.rotateZ(PI/2);roofs.add(rg,M(x+.21,h+rh+.1,0),tcol(x*7,0,1))}}
    else roofs.add(dzBox(lx+.08,.2,.2,1.6),M(0,h+rh+.07,0,PI/4,0,0),[.95,.9,.88]);
    return{rh,M}};
-  const lampPts=[],lampAt=(x,z)=>lampPts.push([x,z]);
+  const lampPts=[],lampAt=(x,z)=>lampPts.push([x,z]);const VTR=[],VTN=[];
   for(const hs of VIL){const gy=hs.y-.25,HM=new T.Matrix4().compose(V(hs.x,gy,hs.z),new T.Quaternion().setFromAxisAngle(UP,hs.ry),V(1,1,1)),sc=SHC[hs.k%SHC.length];
    if(hs.ch){const HN=HM.clone().multiply(dzM(0,0,0,0,-PI/2,0)),{rh,M}=body(HN,hs.dp,hs.w,hs.h,gy);
     for(const sd of[-1,1])for(const xx of[-4.6,0,4.6])opening(HN,xx,hs.h*.5,sd*hs.w/2,sd>0?0:PI,.9,2.5,null,false,true);
@@ -2588,14 +2591,21 @@ function deco(){
     opening(HM,0,1.5,hs.dp/2-1+1.8,0,1.4,2.6,null,true,false);
     const sp=new T.ConeGeometry(2.95,4.8,4);sp.rotateY(PI/4);{const u=sp.attributes.uv;for(let i=0;i<u.count;u.setXY(i,u.getX(i)*3,u.getY(i)*3),i++);}roofs.add(sp,TM(0,TH+2.4,tz),[.85,.85,.9]);
     det.add(dzBox(.12,1.3,.12,1),TM(0,TH+5.2,tz),[.1,.1,.11]);det.add(dzBox(.6,.1,.1,1),TM(0,TH+5.5,tz),[.1,.1,.11]);
-    for(const [a,b] of[[-3.6,-1],[3.4,1],[0,0]])lampAt(hs.x+Math.sin(hs.ry)*a,hs.z+Math.cos(hs.ry)*a)
+    for(const [a,b] of[[-3.6,-1],[3.4,1],[0,0]])lampAt(hs.x+Math.sin(hs.ry)*a,hs.z+Math.cos(hs.ry)*a);
+    // platanes de la place autour de l'église
+    if(QL>0||!MOB)for(let q=0;q<7;q++){const an=hs.ry+q/7*6.283+.3,r=13+rr()*3,x=hs.x+Math.sin(an)*r,z=hs.z+Math.cos(an)*r,[nn,d]=near(x,z);if(d<W+52)continue;VTR.push(x,hAtG(x,z)-.1,z,(1.05+rr()*.3)*2.1);VTN.push(.35,.52,.22,.2)}
     continue}
    const {rh,M}=body(HM,hs.w,hs.dp,hs.h,gy),nw=Math.max(2,Math.round(hs.w/2.8)),two=hs.h>5.5;
    for(const sd of[-1,1])for(let q=0;q<nw;q++){const x=(q+.5)*hs.w/nw-hs.w/2,door=sd>0&&hs.k%3===0&&q===nw>>1;
     opening(HM,x,door?1.15:1.85,sd*hs.dp/2,sd>0?0:PI,door?1.0:.8,door?2.1:1.25,door?null:sc,door,false);if(two)opening(HM,x,hs.h-1.55,sd*hs.dp/2,sd>0?0:PI,.8,1.2,sc,false,false)}
    for(const sx of[-1,1])opening(HM,sx*hs.w/2,1.85,0,sx>0?PI/2:-PI/2,.8,1.25,sc,false,false);
+   // balcon en bois à l'étage, côté route ; arbres de jardin derrière la maison
+   if(QL>0&&two){const bx=((nw>>1)+.5)*hs.w/nw-hs.w/2,by=hs.h-2.3,bz=hs.dp/2;det.add(dzBox(2.1,.1,.85,1),M(bx,by,bz+.42),[.36,.24,.14]);for(const q of[-1,1])det.add(dzBox(.1,.1,.85,1),M(bx+q*.7,by-.12,bz+.42),[.3,.2,.12]);
+    det.add(dzBox(2.1,.07,.07,1),M(bx,by+1,bz+.82),[.36,.24,.14]);for(let q=0;q<=12;q++)det.add(dzBox(.045,.95,.045,1),M(bx-1.02+q*.17,by+.5,bz+.82),[.34,.22,.13]);for(const q of[-1,1]){det.add(dzBox(.07,.07,.8,1),M(bx+q*1.02,by+1,bz+.42),[.36,.24,.14]);for(let r=0;r<4;r++)det.add(dzBox(.045,.95,.045,1),M(bx+q*1.02,by+.5,bz+.1+r*.2),[.34,.22,.13])}}
+   if(QL>0||!MOB){const gv=V(0,0,0);for(let t2=0;t2<2;t2++){gv.set((rr()-.5)*hs.w,0,-hs.dp/2-3-rr()*5).applyMatrix4(HM);if(near(gv.x,gv.z)[1]<W+30)continue;VTR.push(gv.x,hAtG(gv.x,gv.z)-.1,gv.z,(1+rr()*.45)*2.1);VTN.push(.3,.5,.2,.15*rr())}}
    walls.add(dzBox(.78,rh+1.3,.78,3.4),M(hs.w*.27,hs.h+(rh+1.3)/2-.55,0),(x,y,z)=>{const k=lerp(.8,1,sm(hs.h,hs.h+3,y));return[k,k*.97,k*.94]});walls.add(dzBox(1,.14,1,3.4),M(hs.w*.27,hs.h+rh+.8,0),LT);
    for(const q of[-1,1])det.add(new T.CylinderGeometry(.1,.13,.34,7),M(hs.w*.27+q*.2,hs.h+rh+1.04,0),[.6,.3,.2])}
+  if(VTR.length)S.add(broadImp(VTR,VTN));
   // dry-stone terrace walls following the ground
   {const i=at(DU.vil),yaw0=Math.atan2(TG[i].x,TG[i].z);
    const run=(ax,az,bx,bz,hh,th)=>{const len=Math.hypot(bx-ax,bz-az),n=Math.max(1,Math.round(len/2.4)),yw=Math.atan2(bx-ax,bz-az);let px=ax,pz=az,py=hAtG(ax,az);
