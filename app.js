@@ -2406,11 +2406,24 @@ const TOLL={u:.548,k:0,arms:[]};function tollBuild(){const i=at(TOLL.u),g=new T.
 function tollUpd(dt){if(!TOLL.s)return;const d=TOLL.s-s,want=started&&d<45&&d>-12?1:0;if(want&&!TOLL.k){TOLL.k=1;beep(1560,.08);setTimeout(()=>beep(1980,.1),110)}else if(!want)TOLL.k=0;
  for(const A of TOLL.arms){A.a+=(want-A.a)*Math.min(1,dt*(want?3.2:1.4));A.pv.rotation.z=-A.sx*A.a*1.45;const gn=A.a>.6;A.lamp.material.emissive.setHex(gn?0x22ff55:0xff2a12)}}
 let pedT=0;function pedUpd(dt,kmh){if(!PED.x)return;const d=PED.s-s;let k=d<160&&d>-8&&started?kmh:0;pedT-=dt;if(k!==PED.k&&(pedT<=0||!k)){pedT=.15;PED.k=k;pedDraw(k)}}
-function radBuild(){const gry=new T.MeshStandardMaterial({color:0x8d9399,metalness:.6,roughness:.45}),dk=new T.MeshStandardMaterial({color:0x15171a,roughness:.4}),yl=new T.MeshStandardMaterial({color:0xf2c200,roughness:.6});
+function radBuild(){const dk=new T.MeshStandardMaterial({color:0x15171a,roughness:.4}),cab=new T.MeshStandardMaterial({color:0xb7bcc0,metalness:.35,roughness:.42}),cab2=new T.MeshStandardMaterial({color:0x7d8388,metalness:.5,roughness:.45}),cnc=new T.MeshStandardMaterial({color:0x9a968e,roughness:.95}),glass=new T.MeshStandardMaterial({color:0x0b0d10,metalness:.3,roughness:.06,envMapIntensity:1.6}),lens=new T.MeshStandardMaterial({color:0x202328,metalness:.8,roughness:.25}),plate=new T.MeshStandardMaterial({color:0xe8e8e2,roughness:.5});
  RAD.forEach(r=>{r.i=at(r.u);r.s=r.u*L;const g=new T.Group(),p=SP[r.i].clone().addScaledVector(SD[r.i],W+2.2);g.position.copy(p);g.position.y=SP[r.i].y-.2;S.add(g);r.g=g;g.lookAt(v2.copy(g.position).addScaledVector(TG[r.i],-1).addScaledVector(SD[r.i],-.35));
-  const box=(w,h,d,m,x,y,z)=>{const o=new T.Mesh(new T.BoxGeometry(w,h,d),m);o.position.set(x,y,z);o.castShadow=true;g.add(o);return o};
-  box(.16,2.6,.16,gry,0,1.3,0);box(.7,.95,.55,gry,0,3,0);box(.72,.16,.6,yl,0,3.52,0);box(.5,.3,.05,dk,0,3.15,.28);
-  const fm=new T.MeshStandardMaterial({color:0x222222,emissive:0xffffff,emissiveIntensity:0});r.fm=fm;box(.22,.16,.05,fm,0,2.8,.29);r.k=0})}
+  const ad=(geo,m,x,y,z,rx=0,ry=0,rz=0)=>{const o=new T.Mesh(geo,m);o.position.set(x,y,z);o.rotation.set(rx,ry,rz);o.castShadow=o.receiveShadow=true;g.add(o);return o},box=(w,h,d,m,x,y,z,rx,ry,rz)=>ad(new T.BoxGeometry(w,h,d),m,x,y,z,rx,ry,rz),rb=(w,h,d,rad,m,x,y,z)=>ad(new RoundedBoxGeometry(w,h,d,3,rad),m,x,y,z),cy=(r0,r1,h,m,x,y,z,rx=0)=>ad(new T.CylinderGeometry(r0,r1,h,24),m,x,y,z,rx);
+  // radar fixe moderne : socle béton, mât carré, cabine arrondie gris clair, vitre fumée, deux objectifs + flash, visière, ouïes, plaque
+  box(1,.32,.8,cnc,0,.12,0);box(.86,.06,.66,cnc,0,.3,0);rb(.3,2.3,.3,.05,cab,0,1.45,0);box(.42,.12,.42,cab2,0,.4,0);
+  rb(.78,1.18,.62,.09,cab,0,3.05,0);box(.8,.03,.64,cab2,0,2.62,0);box(.8,.03,.64,cab2,0,3.5,0);
+  box(.6,.62,.02,glass,0,3.08,.312);box(.66,.68,.012,cab2,0,3.08,.305);
+  cy(.085,.085,.05,lens,-.14,3.2,.3,PI/2);cy(.045,.045,.06,dk,-.14,3.2,.31,PI/2);cy(.085,.085,.05,lens,.14,3.2,.3,PI/2);
+  const fm=new T.MeshStandardMaterial({color:0x2a2c30,emissive:0xffffff,emissiveIntensity:0,roughness:.2});r.fm=fm;cy(.1,.1,.04,fm,0,2.93,.315,PI/2);
+  box(.86,.06,.5,cab2,0,3.66,.12,-.28);box(.8,.08,.66,cab,0,3.62,-.02);for(let k=0;k<5;k++)for(const sx of[-1,1])box(.012,.03,.4,dk,sx*.392,2.85+k*.06,0);
+  box(.3,.08,.012,plate,0,2.72,.312);
+  // panneau « contrôle automatique » 200 m avant (pictogramme radar)
+  {const j=Math.max(0,r.i-Math.round(200/(L/N))),pp=SP[j].clone().addScaledVector(SD[j],W+2.6),sg=new T.Group();sg.position.copy(pp);sg.position.y=hAtG(pp.x,pp.z)-.1;sg.lookAt(sg.position.clone().addScaledVector(TG[j],-1));S.add(sg);
+   const t=tex(256,384,(x,w,h)=>{x.fillStyle='#fbfbf6';x.fillRect(0,0,w,h);x.strokeStyle='#111';x.lineWidth=8;x.strokeRect(10,10,w-20,h-20);x.fillStyle='#111';x.fillRect(78,70,100,74);x.fillStyle='#fbfbf6';x.beginPath();x.arc(108,107,18,0,7);x.fill();x.beginPath();x.arc(150,107,10,0,7);x.fill();x.fillStyle='#111';x.fillRect(116,144,24,40);
+    x.strokeStyle='#111';x.lineWidth=6;for(const r2 of[34,50])x.beginPath(),x.arc(128,107,r2+30,-.5,.5),x.stroke();x.font='bold 34px Arial, sans-serif';x.textAlign='center';x.fillText('Contrôles',128,250);x.fillText('automatiques',128,292)});t.anisotropy=ANI;
+   const pm=new T.Mesh(new T.PlaneGeometry(.8,1.2),new T.MeshStandardMaterial({map:t,roughness:.45}));pm.position.set(0,2.05,0);pm.castShadow=true;sg.add(pm);const bk=new T.Mesh(new T.PlaneGeometry(.8,1.2),cab2);bk.rotation.y=PI;bk.position.set(0,2.05,-.01);sg.add(bk);
+   const po=new T.Mesh(new T.CylinderGeometry(.035,.035,2.7,8),cab2);po.position.set(0,1.3,-.03);sg.add(po)}
+  r.k=0})}
 const shut=()=>{if(!sound||!AC)return;boom(0,.25);beep(2400,.05)};
 /* carte postale de fin : image de la scène + récap, à enregistrer ou partager */
 function postcard(q){RUN.pc=null;try{const W0=R.domElement.width,H0=R.domElement.height,c=document.createElement('canvas');c.width=1200;c.height=630;const x=c.getContext('2d'),sc=Math.max(1200/W0,540/H0),w=W0*sc,h=H0*sc;
