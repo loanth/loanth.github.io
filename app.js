@@ -473,6 +473,11 @@ void main(){vec3 d=normalize(vP);vec3 c=vec3(0.);
   {vec2 r=d.xz/(d.y+.03)*.28+vec2(clV.y*.004,0.);r=vec2(r.x*.35+r.y*.9,r.y*.35-r.x*.9);float ci=cF(vec2(r.x*.25,r.y*3.),4)*cF(r*1.3+2.,3);ci=smoothstep(.16,.34,ci)*smoothstep(.12,.4,d.y)*max(smoothstep(.34,.42,d.y),smoothstep(.44,.6,hL))*(1.-dn)*clV.x*(1.-clV.w);
    c=mix(c,(vec3(.82,.86,.92)+clC*.35)*bgEx,ci*.45);}
  }
+ if(clV.w>.001){// orage : nimbostratus sombre et bas, bases déchiquetées, éclaircie pâle au loin, rideaux de pluie sous la couche
+  float yy=max(d.y,0.);vec2 p=d.xz/(yy+.08)*.55+vec2(clV.y*.02,clV.y*.008);float b=cF(p*.7,5),fr=cB(p*2.3+vec2(5.1,2.7),3);
+  vec3 st=mix(vec3(.2,.22,.26),vec3(.46,.49,.54),smoothstep(.35,.75,b))*(.82+.3*fr);st=mix(st,vec3(.55,.58,.62),exp(-yy*9.)*.55);
+  vec2 hz=normalize(d.xz+1e-4);float sh=cN(vec2(atan(hz.y,hz.x)*30.,0.))*.6+cN(vec2(atan(hz.y,hz.x)*90.,1.))*.4,ra=smoothstep(.55,.8,sh)*exp(-abs(d.y-.02)*22.)*.5;
+  st=mix(st,vec3(.3,.33,.37),ra);float k=clV.w*smoothstep(-.03,.06,d.y)*max(max(smoothstep(.2,.32,d.y),smoothstep(.4,.6,hL)),.38*smoothstep(.05,.2,d.y)*(.6+.4*fr));c=mix(c,st*bgEx*1.25,clamp(k,0.,1.)*.96);}
  float s=max(dot(d,sunD),0.);c+=sunK*(pow(s,4000.)*25.+pow(s,300.)*.8+pow(s,28.)*.1+pow(s,6.)*.02);
  // pleine lune : disque net avec mers sombres, assombrissement au bord, halo bleuté dans l'air
  if(moK>0.){vec3 mx=normalize(cross(sunD,vec3(0.,1.,0.))),my=cross(mx,sunD);vec2 q=vec2(dot(d,mx),dot(d,my))/.016;float r=length(q);
