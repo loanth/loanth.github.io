@@ -254,6 +254,10 @@ vec3 rVo(vec2 p){vec2 i=floor(p),f=fract(p),mr=vec2(0.),mi=vec2(0.);float md=8.;
     vec4 g1=texture2D(map,vMapUv);vec4 g2=texture2D(map,vMapUv*.21+.31);vec4 sampledDiffuseColor=mix(g1,g2,.4);sampledDiffuseColor.rgb*=vec3(.6,.8,.42);
     float mac=.85+.3*sin(vWp.x*.013+sin(vWp.z*.011)*2.)*cos(vWp.z*.017);sampledDiffuseColor.rgb*=mac;
     {float pt=sin(vWp.x*.045+sin(vWp.z*.037)*2.3)*sin(vWp.z*.052+cos(vWp.x*.041)*1.7);sampledDiffuseColor.rgb*=mix(vec3(1.),vec3(1.08,1.02,.84),smoothstep(.2,.75,pt)*(1.-vRk));sampledDiffuseColor.rgb*=1.+.18*sin(vWp.x*.31+sin(vWp.z*.27)*2.)*sin(vWp.z*.29);}
+    ${QL>0?`{// prés : touffes sombres, plaques de trèfle, herbe sèche, sentiers piétinés, teinte olive (moins jaune)
+     float gn=1.-smoothstep(.2,.6,vRk);vec2 w=vWp.xz;float c1=snN(w*.55)*.6+snN(w*1.7)*.4,c2=snN(w*.11+7.),c3=snN(w*.035+3.),c4=snN(w*4.3);vec3 g=sampledDiffuseColor.rgb;float l=dot(g,vec3(.3,.59,.11));
+     g=mix(vec3(l),g,.82)*vec3(.9,.95,1.02);g*=mix(1.,.62+.5*c1,.75);g=mix(g,g*vec3(.78,1.02,.84),smoothstep(.55,.8,c2)*.8);g=mix(g,vec3(l)*vec3(1.35,1.18,.72),smoothstep(.62,.85,c3)*.55);g*=.9+.2*c4;
+     sampledDiffuseColor.rgb=mix(sampledDiffuseColor.rgb,g,gn);}`:''}
     {// parcelles agricoles au-delà de la bande proche de la route : cultures, labours, fauche, haies sombres
      float bk=smoothstep(30.,70.,vDd)*(1.-smoothstep(.2,.6,vRk));if(bk>.001){vec2 wq=vWp.xz/72.;wq+=.18*vec2(sin(wq.y*2.3),cos(wq.x*1.9));vec3 vo=bVo(wq);float id=vo.x,ed=vo.z*72.;
       float an=id*6.283,rw=sin(dot(vWp.xz,vec2(cos(an),sin(an)))*(1.6+id*1.4));vec3 fc;float t=fract(id*7.31);
