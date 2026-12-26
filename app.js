@@ -279,7 +279,7 @@ vec3 rVo(vec2 p){vec2 i=floor(p),f=fract(p),mr=vec2(0.),mi=vec2(0.);float md=8.;
  const place=(min,span,pw,clear)=>{for(let t=0;t<40;t++){const i=(rnd()*N)|0,side=rnd()<.5?-1:1,off=min+Math.pow(rnd(),pw)*span;v.copy(SP[i]).addScaledVector(SD[i],side*off);const [n,dd]=near(v.x,v.z);if(dd<clear||nearEnd(v.x,v.z,PR+4))continue;v.y=gh(v.x,v.z,SP[n].y,dd);return true}return false};
  // photoscanned firs (Poly Haven fir_tree_01 + fir_sapling_medium) baked into 8-angle impostors with normals
  const groves=[];for(let g=0;g<80;g++){const i=(rnd()*N)|0,sd=rnd()<.5?-1:1;groves.push([i,sd,W+9+rnd()*110])}
- {const NT=MOB?900:1700,DN=MOB?260:620,HV=new T.Vector4(19.145,14.268,11.681,9.697),ip=new Float32Array((NT+DN)*4),iv=new Float32Array((NT+DN)*3);let k=0;
+ {const NT=MOB?900:1700,DN=MOB?260:620,HV=new T.Vector4(19.304,14.336,11.723,11.035),ip=new Float32Array((NT+DN)*4),iv=new Float32Array((NT+DN)*3);let k=0;
   for(let j=0;j<NT*3&&k<NT;j++){const [gi,sd,go]=groves[j%groves.length];const i=Math.min(N,Math.max(0,gi+((rnd()-.5)*30|0))),off=go+(rnd()-.5)*32;
    v.copy(SP[i]).addScaledVector(SD[i],sd*off);const [n,dd]=near(v.x,v.z);if(dd<W+7||nearEnd(v.x,v.z,PR+12))continue;v.y=gh(v.x,v.z,SP[n].y,dd)-.12;
    const row=rnd()<.42?(rnd()<.5?0:1):(rnd()<.5?2:3),s=row<2?.62+rnd()*.42:1.5+rnd()*1.1;
