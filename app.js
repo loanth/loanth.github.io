@@ -2641,6 +2641,15 @@ function deco(){
     if(dd<W+5||nearEnd(pp.x,pp.z,PR+3))continue;pp.y=gh0(pp.x,pp.z,SP[nn].y,dd)-.12;const L4=3+Math.random()*7;q4.setFromAxisAngle(UP,Math.atan2(TG[i].x,TG[i].z)+(Math.random()-.5)*.6);m4.compose(pp,q4,V(L4*.35,.35+Math.random()*.7,L4));dI.setMatrixAt(nd++,m4)}
    dI.count=nd;dI.instanceMatrix.needsUpdate=true;dI.receiveShadow=dI.castShadow=true;S.add(dI)}
   const wm=walls.mesh(stoneM),rm=roofs.mesh(roofM),dm=det.mesh(detM),gm=glow.mesh(glowM,false);S.add(wm,rm,dm,gm)}
+ /* --- bocage : rangées d'arbres le long des parcelles lointaines (haies arborées), feuillage d'automne dans la zone d'automne, hors neige --- */
+ if(QL>0||!MOB){const L=[],TN=[],NR_=MOB?30:QL===2?70:45;let rows=0;
+  for(let t=0;t<NR_*12&&rows<NR_;t++){const u=.03+Math.random()*.9,i=at(u);if(u>DU.snow[0]-.02&&u<DU.snow[1]+.02)continue;const sd=Math.random()<.5?-1:1,off=60+Math.pow(Math.random(),.8)*290,c0=SP[i].clone().addScaledVector(SD[i],sd*off);
+   const an=Math.random()*6.283,dx=Math.cos(an),dz=Math.sin(an),nT=6+(Math.random()*10|0),sp=7+Math.random()*5,aut=u>DU.aut[0]&&u<DU.aut[1];let ok=0;
+   for(let k=0;k<nT;k++){if(Math.random()<.18)continue;const x=c0.x+dx*(k-nT/2)*sp+(Math.random()-.5)*2.5,z=c0.z+dz*(k-nT/2)*sp+(Math.random()-.5)*2.5,[nn,d]=near(x,z);
+    if(d<52||nearEnd(x,z,PR+30)||inGorge(x,z,25)||Math.hypot(x-LK.x,z-LK.z)<LK.r+12||(()=>{const [al,lt]=tunLoc(x,z);return Math.hypot(al-DCa,lt)<DR+10})()||EX.some(e=>Math.hypot(x-e.x,z-e.z)<e.r+8))continue;const y=gh(x,z,SP[nn].y,d)-.15,s=(1.6+Math.random()*1.2);
+    L.push(x,y,z,s*2.1);if(aut){const pal=[0xc8501e,0xe08a1e,0xb02a18,0xd9a826];const c=new T.Color(pal[k%4]);TN.push(c.r,c.g,c.b,.7)}else TN.push(.3,.45,.2,.25*Math.random());ok++}
+   if(ok)rows++}
+  if(L.length)S.add(broadImp(L,TN))}
  /* --- autumn trees --- */
  {const n=MOB?26:48;
   // photoscanned broadleaf impostors, leaves recoloured per tree into autumn tones
