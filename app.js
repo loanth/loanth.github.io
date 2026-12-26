@@ -206,13 +206,17 @@ float rWt(){float a=(vRu-.25)/.075,b=(vRu-.75)/.075;return exp(-a*a)+exp(-b*b);}
  const lines=new T.Mesh(ribbon(-W,W,.06,24),new T.MeshStandardMaterial({map:lt,transparent:true,roughness:.6,polygonOffset:true,polygonOffsetFactor:-2,depthWrite:false}));lines.receiveShadow=true;S.add(lines);
  {const r2=new T.Mesh(extRibbon(-W,W,.04,10),roadM);r2.receiveShadow=true;S.add(r2);const l2=new T.Mesh(extRibbon(-W,W,.06,24),lines.material);S.add(l2);for(const sd of[-1,1]){const qm=new T.MeshStandardMaterial({color:0x6d6a66,roughness:.95,map:TX.grav,normalMap:TX.gravN,normalScale:new T.Vector2(1.3,1.3)});TX.gravMs.push(qm);const q=new T.Mesh(extRibbon(sd<0?-TUN.hw-.3:W,sd<0?-W:TUN.hw+.3,.02,4),qm);q.receiveShadow=true;S.add(q)}}
  TX.grav.repeat.set(1,1);
- const gms=[-1,1].map(sd=>{const mt=new T.MeshStandardMaterial({map:TX.grav,normalMap:TX.gravN,normalScale:new T.Vector2(1.4,1.4),color:new T.Color(.62,.6,.54),roughness:1,transparent:true,depthWrite:false});TX.gravMs.push(mt);
+ const gvT=TX.grav.clone();gvT.wrapS=gvT.wrapT=T.RepeatWrapping;gvT.repeat.set(2.7,3.3);gvT.anisotropy=ANI;gvT.needsUpdate=true;
+ const gms=[-1,1].map(sd=>{const mt=new T.MeshStandardMaterial({map:gvT,normalMap:TX.gravN,normalScale:new T.Vector2(1.4,1.4),color:new T.Color(.62,.6,.54),roughness:1,transparent:true,depthWrite:false});if(QL===0)TX.gravMs.push(mt);
   mt.onBeforeCompile=sh=>{sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nvarying float vSu;varying vec2 vSw;').replace('#include <begin_vertex>','#include <begin_vertex>\nvSu=uv.x;vSw=position.xz;');
    sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nvarying float vSu;varying vec2 vSw;float sh1(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}float sn1(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(sh1(i),sh1(i+vec2(1.,0.)),f.x),mix(sh1(i+vec2(0.,1.)),sh1(i+vec2(1.,1.)),f.x),f.y);}')
     .replace('#include <map_fragment>',`#include <map_fragment>
     {float e=${sd<0?'1.-vSu':'vSu'};float nn=sn1(vSw*.9)*.5+sn1(vSw*3.7)*.3+sn1(vSw*.2)*.4;
      diffuseColor.rgb=mix(vec3(dot(diffuseColor.rgb,vec3(.3,.55,.15))),diffuseColor.rgb,.3)*vec3(1.05,1.,.88)*(.8+.5*nn);diffuseColor.a*=1.-smoothstep(.2,.95,e+(nn-.55)*.7);diffuseColor.rgb*=1.-.45*smoothstep(.8,1.,1.-e);}`)};
   mt.customProgramCacheKey=()=>'shd'+sd;return mt});
+ // QL>0 : gravier photo Poly Haven « gravel » (CC0), grain fin et net
+ if(QL>0){const ld=new T.TextureLoader(),sw=(t,cs)=>{t.wrapS=t.wrapT=T.RepeatWrapping;t.repeat.set(2.4,3);t.anisotropy=ANI;if(cs)t.colorSpace=T.SRGBColorSpace};
+  ld.load('assets/ph/gravel_diff.webp',t=>{sw(t,1);for(const m of gms){m.map=t;m.color.setRGB(1.05,1.,.92);m.needsUpdate=true}});ld.load('assets/ph/gravel_nor_gl.webp',t=>{sw(t);for(const m of gms){m.normalMap=t;m.normalScale.set(1.2,1.2);m.needsUpdate=true}})}
  for(const sd of[-1,1]){const g=new T.Mesh(ribbon(sd<0?-W-3.2:W,sd<0?-W:W+3.2,.02,4),gms[(sd+1)/2]);g.renderOrder=1;g.receiveShadow=true;S.add(g)}
  // terrain with blended photo grass / rock
  let x0=1e9,x1=-1e9,z0=1e9,z1=-1e9;SP.forEach(p=>{x0=Math.min(x0,p.x);x1=Math.max(x1,p.x);z0=Math.min(z0,p.z);z1=Math.max(z1,p.z)});
@@ -351,6 +355,20 @@ ${ck.startsWith('fl')?'kk*=smoothstep(.55,.7,vnF(wq*.07+'+ck.slice(2)+'.)*.7+vnF
   const bt=tex(16,64,(x,w,h)=>{const C=[['#1d2a0b','#4d6a22'],['#223210','#5f7a2a'],['#1a280a','#44601c'],['#26300e','#7d7a35'],['#1f2d0c','#56722a'],['#24340f','#6a8a30'],['#2a3110','#8a8040']];for(let k=0;k<7;k++){const g_=x.createLinearGradient(0,h,0,0);g_.addColorStop(0,'#0d1405');g_.addColorStop(.25,C[k][0]);g_.addColorStop(1,C[k][1]);x.fillStyle=g_;x.fillRect(k*w/7,0,w/7+1,h)}});
   const bm=new T.MeshStandardMaterial({map:bt,roughness:.95,side:T.DoubleSide});
   field([new T.Mesh(bg,bm)],QL===2?22000:12000,.8,1.35,.045,W+1.5,32,'bl')}
+ // touffes d'herbe et mauvaises herbes qui mordent sur le gravier du bas-côté (posées une fois, par tronçons de 60 m, visibles à moins de 160 m)
+ if(QL>0||!MOB){const tp=[],tu=[],ti=[];let sd0=5;const rr=()=>(sd0=(sd0*16807)%2147483647)/2147483647;
+  for(let b=0;b<14;b++){const a=rr()*6.283,r=Math.sqrt(rr())*.16,bx=Math.cos(a)*r,bz=Math.sin(a)*r,yw=rr()*6.283,h=.1+rr()*.34,w=.016+rr()*.014,bend=.3+rr()*.6,cy=Math.cos(yw),sy=Math.sin(yw),o=tp.length/3;
+   for(let k=0;k<=3;k++){const f=k/3,y=h*f*(1-.2*f*bend),fw=f*f*bend*h*.6,ww=w*(1-f*.9);for(const sx of[-1,1]){const lx=sx*ww;tp.push(bx+lx*cy-fw*sy,y,bz+lx*sy+fw*cy);tu.push((b%7+.5)/7,f)}}
+   for(let k=0;k<3;k++){const q=o+k*2;ti.push(q,q+1,q+2,q+1,q+3,q+2)}}
+  const tg=new T.BufferGeometry();tg.setAttribute('position',new T.Float32BufferAttribute(tp,3));tg.setAttribute('uv',new T.Float32BufferAttribute(tu,2));tg.setIndex(ti);tg.computeVertexNormals();
+  const tt=tex(16,64,(x,w,h)=>{const C=[['#2a3410','#6d7f2c'],['#2c3512','#8a8a3a'],['#223010','#5d7a28'],['#33361a','#9a9050'],['#25330f','#6a8a30'],['#2d3414','#7c8436'],['#283212','#a09858']];for(let k=0;k<7;k++){const g_=x.createLinearGradient(0,h,0,0);g_.addColorStop(0,'#141a08');g_.addColorStop(.3,C[k][0]);g_.addColorStop(1,C[k][1]);x.fillStyle=g_;x.fillRect(k*w/7,0,w/7+1,h)}});
+  const rn2=x=>{const i=Math.floor(x),f=x-i,h=k=>{const v=Math.sin(k*127.1)*43758.5;return v-Math.floor(v)},w=f*f*(3-2*f);return h(i)*(1-w)+h(i+1)*w};
+  const tmt=new T.MeshStandardMaterial({map:tt,roughness:.95,side:T.DoubleSide}),dm=L/N,seg=Math.max(4,Math.round(60/dm)),m4=new T.Matrix4(),q=new T.Quaternion(),sc=V(1,1,1),o=V(0,0,0),VG=[];
+  for(let i0=0;i0<N;i0+=seg){const M=[];for(let i=i0;i<Math.min(N,i0+seg);i++){const u=i/N;if(u<.035||Math.abs(u-DU.bridge)<.014||Math.abs(u-PITU)<.012)continue;const snow=u>DU.snow[0]&&u<DU.snow[1];if(snow)continue;
+    for(const sd of[-1,1]){const cl=rn2(i*.07+sd*5);const n=Math.round(((QL===2?44:28)*cl*cl+4)*dm/9);for(let k=0;k<n;k++){const t=rr(),lat=W+.12+Math.pow(rr(),.8)*1.7,p0=SP[i],p1=SP[Math.min(N,i+1)];
+      o.set(lerp(p0.x,p1.x,t)+SD[i].x*sd*lat,lerp(p0.y,p1.y,t)+.01,lerp(p0.z,p1.z,t)+SD[i].z*sd*lat);const k2=(1-sm(.2,1.8,lat-W))*.5+.6;q.setFromAxisAngle(UP,rr()*6.283);sc.setScalar((.7+rr()*.9)*k2);m4.compose(o,q,sc);M.push(m4.clone())}}}
+   if(!M.length)continue;const I=new T.InstancedMesh(tg,tmt,M.length);M.forEach((m,j)=>I.setMatrixAt(j,m));I.computeBoundingSphere();I.receiveShadow=true;I.layers.set(1);S.add(I);VG.push(I)}
+  DECO.vg=VG}
  // prairies fleuries : taches de coquelicots, marguerites, bleuets, boutons d'or (4 espèces, masque de bruit par espèce)
  {const ft=tex(320,64,(x,w,h)=>{x.clearRect(0,0,w,h);const g_=x.createLinearGradient(0,h,0,0);g_.addColorStop(0,'#1a2a0a');g_.addColorStop(1,'#4f7a25');x.fillStyle=g_;x.fillRect(0,0,64,h);
    const P=(cx,n,r,rw,c,c2,cr,cc)=>{x.save();x.translate(cx,32);for(let k=0;k<n;k++){x.rotate(6.283/n);x.fillStyle=k%2?c:c2;x.beginPath();x.ellipse(r*.55,0,r*.55,rw,0,0,7);x.fill()}x.fillStyle=cc;x.beginPath();x.arc(0,0,cr,0,7);x.fill();x.restore()};
@@ -2905,7 +2923,7 @@ function dzPose(D,tt){for(let k=0;k<D.list.length;k++){const c=D.list[k],g=.5+.5
   _ze.set(nx,ny,0,'YXZ');_zq2.setFromEuler(_ze);_zb.compose(D.P,_zq2,_zv.set(1,1,1)).premultiply(_za);D.h.setMatrixAt(k,_zb);
   if(D.t){_ze.set(.15,0,Math.sin(tt*2.2+c.ph)*.35,'YXZ');_zq2.setFromEuler(_ze);_zb.compose(D.Tp,_zq2,_zv.set(1,1,1)).premultiply(_za);D.t.setMatrixAt(k,_zb)}}
  D.b.instanceMatrix.needsUpdate=D.h.instanceMatrix.needsUpdate=true;if(D.t)D.t.instanceMatrix.needsUpdate=true}
-function decoUpd(dt,t,u,spd){if(!DECO.rain)return;const tt=RM?0:t;
+function decoUpd(dt,t,u,spd){if(!DECO.rain)return;const tt=RM?0:t;if(DECO.vg)for(const I of DECO.vg)I.visible=I.boundingSphere.center.distanceTo(cam.position)<I.boundingSphere.radius+150;
  // water
  if(DECO.rv)for(const [x,sp] of DECO.rv)x.offset.y=tt*sp;if(DECO.wf)DECO.wf.forEach((x,k)=>x.offset.y=tt*(1.4+k*.6));
  if(DECO.mist&&Math.abs(s-DU.bridge*L)<260){const D=DECO.mist,a_=D.mp,o=D.mo;for(let k=0;k<D.n;k++){const ph=o[k*4+3]*6.28,f=((o[k*4]+tt*(.05+o[k*4+1]*.06))%1);const r=(o[k*4+1]-.5)*9+Math.sin(tt*.6+ph)*1.2;a_[k*3]=D.c.x+D.S.x*(r*.2-f*2)+D.A.x*(o[k*4+2]-.5)*11;a_[k*3+1]=D.c.y+f*16;a_[k*3+2]=D.c.z+D.S.z*(r*.2-f*2)+D.A.z*(o[k*4+2]-.5)*11}D.o.geometry.attributes.position.needsUpdate=true;D.o.material.opacity=.3+.06*Math.sin(tt*.8)}
