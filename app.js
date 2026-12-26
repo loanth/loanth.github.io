@@ -166,7 +166,7 @@ const gh=(x,z,ry,d)=>{let y=gh0(x,z,ry,d);const px=x-PC.x,pz=z-PC.z,pd=Math.hypo
  y=lerp(PC.y-.3,y,sm(PR+1,PR+14,pd));if(al>PR+1){const k=sm(420,120,lat);y-=(sm(PR+1,PR+26,al)*22+sm(PR+26,220,al)*48)*k}return lakeY(x,z,gorgeY(x,z,y))};
 const nearEnd=(x,z,r)=>Math.hypot(x-PC.x,z-PC.z)<r||inGorge(x,z,8)||EX.some(e=>Math.hypot(x-e.x,z-e.z)<e.r+r-PR);
 const W=5.2,BC=[['#d42d12','#fff'],['#f2ede2','#16151a'],['#1d5f5a','#fff'],['#f0a323','#16151a'],['#23252b','#fff']];
-const lamps=[],emis=[],PLM=[];let roadM;
+const lamps=[],emis=[],PLM=[];let roadM;const RFU={t:{value:null},m:{value:new T.Matrix4()},k:{value:0}};let RFL=null;
 const TX={},WU={value:0},GT=MOB?46:60,GF={uW:WU,uC:{value:new T.Vector2()}};
 const windy=(mt,H,amp)=>{mt.onBeforeCompile=sh=>{sh.uniforms.uW=WU;sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nuniform float uW;').replace('#include <begin_vertex>',`#include <begin_vertex>
  #ifdef USE_INSTANCING
@@ -185,9 +185,9 @@ function build(){
  // asphalt (photo) + painted lines overlay + gravel shoulders
  for(const k of['asph','asphN','asphR']){TX[k].repeat.set(2,1)}
  roadM=new T.MeshStandardMaterial({map:TX.asph,normalMap:TX.asphN,roughnessMap:TX.asphR,roughness:1,normalScale:new T.Vector2(.8,.8),envMapIntensity:.7});
- roadM.onBeforeCompile=sh=>{sh.uniforms.uSn=DZ.uSn;sh.uniforms.uRn=DZ.uRn;sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nvarying float vRu;varying vec3 vRp;').replace('#include <begin_vertex>','#include <begin_vertex>\nvRu=uv.x;vRp=position;');
+ roadM.onBeforeCompile=sh=>{sh.uniforms.uSn=DZ.uSn;sh.uniforms.uRn=DZ.uRn;sh.uniforms.rfT=RFU.t;sh.uniforms.rfM=RFU.m;sh.uniforms.rfK=RFU.k;sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nvarying float vRu;varying vec3 vRp;uniform mat4 rfM;varying vec4 vRf;').replace('#include <begin_vertex>','#include <begin_vertex>\nvRu=uv.x;vRp=position;vRf=rfM*modelMatrix*vec4(position,1.);');
   sh.fragmentShader=sh.fragmentShader.replace('#include <common>',`#include <common>
-varying float vRu;varying vec3 vRp;uniform vec4 uSn,uRn;float gZs,gRn,gPd;float rh(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
+varying float vRu;varying vec3 vRp;uniform vec4 uSn,uRn;float gZs,gRn,gPd;uniform sampler2D rfT;uniform float rfK;varying vec4 vRf;float rh(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
 float rn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(rh(i),rh(i+vec2(1.,0.)),f.x),mix(rh(i+vec2(0.,1.)),rh(i+vec2(1.,1.)),f.x),f.y);}
 float rWt(){float a=(vRu-.25)/.075,b=(vRu-.75)/.075;return exp(-a*a)+exp(-b*b);}`)
   .replace('#include <map_fragment>',`#include <map_fragment>
@@ -199,9 +199,14 @@ float rWt(){float a=(vRu-.25)/.075,b=(vRu-.75)/.075;return exp(-a*a)+exp(-b*b);}
    gRn=(1.-smoothstep(uRn.x-40.,uRn.x+25.,vRp.z))*smoothstep(uRn.y-25.,uRn.y+40.,vRp.z);gPd=gRn*smoothstep(.5,.78,rn(vRp.xz*vec2(.16,.05))*.7+wt*.35+rn(vRp.xz*.9)*.12);diffuseColor.rgb*=(1.-.38*gRn)*(1.-.35*gPd);}`)
   .replace('#include <roughnessmap_fragment>',`#include <roughnessmap_fragment>
   roughnessFactor*=(1.-.28*rWt())*(1.-.2*gZs);roughnessFactor=max(roughnessFactor,.42);roughnessFactor=mix(roughnessFactor,.26,gRn*.75);roughnessFactor=mix(roughnessFactor,.2,gPd);`)
-  .replace('#include <normal_fragment_maps>','#include <normal_fragment_maps>\nnormal=normalize(mix(normal,nonPerturbedNormal,gPd*.9));')};
- roadM.customProgramCacheKey=()=>'roadw2';
- const road=new T.Mesh(ribbon(-W,W,.04,10),roadM);road.receiveShadow=true;S.add(road);
+  .replace('#include <normal_fragment_maps>','#include <normal_fragment_maps>\nnormal=normalize(mix(normal,nonPerturbedNormal,gPd*.9));')
+  // pluie : vrai reflet du décor (miroir rendu à basse résolution), net dans les flaques, brouillé ailleurs, fresnel rasant
+  .replace('#include <emissivemap_fragment>',`#include <emissivemap_fragment>
+  if(rfK>0.&&gRn>.01){vec4 q=vRf;q.xy+=normal.xy*q.w*(.012+.03*(1.-gPd));vec3 rc=texture2DProj(rfT,q).rgb;float fr=pow(1.-clamp(dot(normalize(vViewPosition),nonPerturbedNormal),0.,1.),4.);totalEmissiveRadiance+=rc*rfK*gRn*(.32+.68*gPd)*(.3+.7*fr)*1.1;}`)};
+ roadM.customProgramCacheKey=()=>'roadw3';
+ const road=new T.Mesh(ribbon(-W,W,.04,10),roadM);road.receiveShadow=true;road.layers.set(1);S.add(road);
+ // miroir de la route mouillée (zone de pluie seulement, QL>0) : rendu du décor inversé, échantillonné par le shader de la route
+ if(QL>0&&!MOB&&Reflector){RFL=new Reflector(new T.PlaneGeometry(400,400),{textureWidth:Math.round(innerWidth*(QL===2?.45:.3)),textureHeight:Math.round(innerHeight*(QL===2?.45:.3)),clipBias:.05});RFL.rotation.x=-PI/2;RFL.material.colorWrite=false;RFL.material.depthWrite=false;RFL.renderOrder=-5;RFL.frustumCulled=false;RFL.visible=false;S.add(RFL);RFU.t.value=RFL.getRenderTarget().texture;RFU.m.value=RFL.material.uniforms.textureMatrix.value}
  const lt=tex(256,1024,(x,w,h)=>{x.clearRect(0,0,w,h);x.fillStyle='rgba(240,236,226,.92)';x.fillRect(14,0,10,h);x.fillRect(w-24,0,10,h);x.fillRect(123,0,10,420);
   x.globalCompositeOperation='destination-out';for(let i=0;i<9000;i++){x.fillStyle=`rgba(0,0,0,${.15+Math.random()*.5})`;x.fillRect(Math.random()*w,Math.random()*h,1,1+(Math.random()<.2))}x.globalCompositeOperation='source-over'});
  lt.wrapT=T.RepeatWrapping;
@@ -2975,7 +2980,7 @@ function decoUpd(dt,t,u,spd){if(!DECO.rain)return;const tt=RM?0:t;if(DECO.vg)for
  {const r=skyMat.uniforms.rbD.value;r.set(-sunV.x,0,-sunV.z).normalize().multiplyScalar(.978);r.y=-.208}skyMat.uniforms.rbK.value=RM?0:sm(DU.rain[1]-.004,DU.rain[1]+.012,u)*sm(DU.rain[1]+.07,DU.rain[1]+.04,u);if(DECO.xmas)DECO.xmas.opacity=(.45+.55*Math.max(sm(.5,.62,u),NIGHT))*(RM?1:.85+.15*Math.sin(t*2.3));if(DECO.pud){const P_=DECO.pud;P_.o.visible=wet>.03;P_.m.opacity=.78*sm(.05,.7,wet);if(P_.o.visible&&!RM){P_.tj-=dt;if(P_.tj<0){P_.tj=.09;P_.t.offset.set(Math.random(),Math.random())}}}
  roadM.roughness=lerp(1,.2,wet);roadM.color.setScalar(lerp(1,.55,wet));roadM.envMapIntensity=lerp(.7,1.9,wet);
  S.fog.color.lerp(ca.setHex(0x7d8791),rk*.75).lerp(cb.setHex(0xd9dee3),mk*.55).lerp(ca.setHex(0xc9d3dc),sk*.4);hemi.color.copy(S.fog.color);
- {const fr=lerp(lerp(lerp(1700,780,mk),430,rk),650,sk);S.fog.density=1.1/(fr*(1+.9*DW1*(1-rk)*(1-sk))*(1+.45*(1-DW1)*(1-NIGHT)*(1-mk)*(1-rk)*(1-sk)));FOGU.fogHg.value.set(lerp(.0032,.0012,rk+sk),cam.position.y-3,lerp(110,40,rk));FOGU.fogSunC.value.multiplyScalar(1-rk-.5*sk)}
+ {if(RFL){const on=rk>.03&&VIEW!==1;RFL.visible=on;RFU.k.value=rk;if(on){RFL.position.set(cam.position.x,(bike?bike.position.y:cam.position.y-1.4)+.045,cam.position.z)}}const fr=lerp(lerp(lerp(1700,780,mk),430,rk),650,sk);S.fog.density=1.1/(fr*(1+.9*DW1*(1-rk)*(1-sk))*(1+.45*(1-DW1)*(1-NIGHT)*(1-mk)*(1-rk)*(1-sk)));FOGU.fogHg.value.set(lerp(.0032,.0012,rk+sk),cam.position.y-3,lerp(110,40,rk));FOGU.fogSunC.value.multiplyScalar(1-rk-.5*sk)}
  sunL.intensity*=1-.75*rk-.3*sk;skyMat.uniforms.bgEx.value*=1-.5*rk;skyMat.uniforms.sunK.value*=1-rk;skyMat.uniforms.snK.value=QL>0||!MOB?sk:0;{const v=skyMat.uniforms.clV.value;v.z=.5-.32*rk-.12*sk-.06*mk;v.w=rk;v.x=Math.max(v.x,rk*.95)}
  for(const q of DECO.mistB){const k=mk*(.75+.25*Math.sin(tt*.3+q.userData.ph));q.material.opacity=q.userData.o*k;q.visible=k>.01;q.position.x=q.userData.x0+Math.sin(tt*.05+q.userData.ph)*8}
  // rain streaks
