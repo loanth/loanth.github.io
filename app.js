@@ -2742,6 +2742,15 @@ void main(){float ph=fract(uT*(2.2+rs.w)+rs.z*7.),R=18.;vec2 o=(rs.xy-.5)*2.*R+f
    const bg=new T.BufferGeometry();bg.setAttribute('position',new T.Float32BufferAttribute(pp,3));bg.setAttribute('color',new T.Float32BufferAttribute(cc,3));bg.setIndex(ix);bg.computeVertexNormals();
    const bm_=new T.Mesh(bg,new T.MeshStandardMaterial({vertexColors:true,color:0xffffff,roughness:.92,envMapIntensity:.5,emissive:0x182233,emissiveIntensity:.25}));bm_.receiveShadow=true;bm_.frustumCulled=false;S.add(bm_)}
   const snM=new T.PointsMaterial({map:puffT,color:0xffffff,size:.16,transparent:true,opacity:0,depthWrite:false});snM.onBeforeCompile=sh=>{sh.vertexShader=sh.vertexShader.replace('#include <fog_vertex>','#include <fog_vertex>\ngl_PointSize=min(gl_PointSize,7.);')};const snow=new T.Points(sg,snM);snow.frustumCulled=false;S.add(snow);DECO.snow={o:snow,sp,so,n:NS};
+  if(QL>0){// neige : flocons instanciés (GPU), chute lente 0,8-1,6 m/s, vent et tourbillons, tailles variées, gros flocons flous près de l'objectif, scintillement
+   const SU={uT:{value:0},uC:{value:new T.Vector3()},uK:{value:0},uL:{value:new T.Color(1,1,1)}},n=QL===2?16000:8000,g=new T.InstancedBufferGeometry(),q=new T.PlaneGeometry(1,1);g.index=q.index;g.setAttribute('position',q.attributes.position);g.setAttribute('uv',q.attributes.uv);
+   const r=new Float32Array(n*4);for(let k=0;k<n*4;k++)r[k]=Math.random();g.setAttribute('rs',new T.InstancedBufferAttribute(r,4));g.instanceCount=n;
+   const m=new T.ShaderMaterial({uniforms:SU,transparent:true,depthWrite:false,vertexShader:`attribute vec4 rs;uniform float uT;uniform vec3 uC;varying vec2 vU;varying float vA,vB;uniform float uK;
+void main(){vec3 B=vec3(36.,20.,36.);float fs=.8+rs.w*.8;vec3 p=rs.xyz*B;p.y-=uT*fs;p.x+=uT*1.1+sin(uT*.7+rs.x*40.)*1.2;p.z+=sin(uT*.5+rs.z*30.)*.8+cos(uT*1.3+rs.y*20.)*.25;
+ p=uC+mod(p-uC+B*.5,B)-B*.5;float dd=length(p-cameraPosition);float sz=(.035+.07*rs.w*rs.w)*(1.+smoothstep(2.5,.4,dd)*2.);vB=smoothstep(2.,.5,dd);
+ vec4 mv=viewMatrix*vec4(p,1.);mv.xy+=position.xy*sz*(1.+dd*.05);vU=uv;vA=uK*(.65+.35*sin(uT*3.+rs.x*60.))*smoothstep(.25,1.,dd)*(1.-smoothstep(14.,18.,dd));gl_Position=projectionMatrix*mv;}`,
+    fragmentShader:`varying vec2 vU;varying float vA,vB;uniform vec3 uL;void main(){float d=length(vU-.5)*2.;float a=mix(1.-smoothstep(.45,1.,d),(1.-smoothstep(.1,1.,d))*.5,vB);gl_FragColor=vec4(uL,min(1.,a*vA*1.3));}`});
+   const o=new T.Mesh(g,m);o.frustumCulled=false;o.visible=false;o.renderOrder=3;S.add(o);DECO.snow2={o,U:SU}}
   const lfT=tex(64,64,(x)=>{x.clearRect(0,0,64,64);x.fillStyle='#fff';x.beginPath();x.moveTo(32,2);x.quadraticCurveTo(62,30,32,62);x.quadraticCurveTo(2,30,32,2);x.fill();x.strokeStyle='rgba(0,0,0,.35)';x.lineWidth=2;x.beginPath();x.moveTo(32,6);x.lineTo(32,60);x.stroke()});
   const NLf=MOB?60:150,lf=new T.InstancedMesh(new T.PlaneGeometry(.16,.16),new T.MeshStandardMaterial({map:lfT,alphaTest:.5,side:T.DoubleSide,roughness:.8}),NLf);const c=new T.Color(),pal=[0xd0561c,0xe39a22,0xb3301a,0xd8b030];
   for(let k=0;k<NLf;k++)lf.setColorAt(k,c.setHex(pal[k%4]));lf.frustumCulled=false;S.add(lf);const lo=new Float32Array(NLf*4);for(let k=0;k<lo.length;k++)lo[k]=Math.random();DECO.leaf={o:lf,lo,n:NLf};
@@ -2810,8 +2819,9 @@ function decoUpd(dt,t,u,spd){if(!DECO.rain)return;const tt=RM?0:t;
    for(let k=0;k<R0.n;k++){const o=R0.ro,x=cx-bx/2+((o[k*3]*bx-cx)%bx+bx)%bx,y=cy+by/2-((o[k*3+1]*by+tt*24)%by),z=cz-bx/2+((o[k*3+2]*bx-cz)%bx+bx)%bx;R0.rp.set([x,y,z,x+sl,y+.75,z],k*6)}R0.o.geometry.attributes.position.needsUpdate=true}}
  if(sound&&AC){try{if(!rainN){const b=AC.createBuffer(1,AC.sampleRate*2,AC.sampleRate),d=b.getChannelData(0);for(let k=0;k<d.length;k++)d[k]=Math.random()*2-1;const sr=AC.createBufferSource(),f=AC.createBiquadFilter(),g=AC.createGain();sr.buffer=b;sr.loop=true;f.type='bandpass';f.frequency.value=2200;f.Q.value=.35;g.gain.value=0;sr.connect(f);f.connect(g);g.connect(MG);sr.start();rainN=g}
   rainN.gain.setTargetAtTime(rk*.014,AC.currentTime,.3)}catch(e){}}else if(rainN&&AC)rainN.gain.setTargetAtTime(0,AC.currentTime,.1);
+ if(DECO.snow2){const D=DECO.snow2,on=sk>.01;D.o.visible=on;D.U.uT.value=tt;D.U.uK.value=sk;D.U.uC.value.copy(cam.position);D.U.uL.value.copy(hemi.color).multiplyScalar(.5).add(ca.setRGB(.95,.97,1).multiplyScalar(.6+.4*(1-NIGHT)))}
  // snow
- {const S0_=DECO.snow,on=sk>.01;S0_.o.visible=on;if(on){S0_.o.material.opacity=.95*sk;const cx=cam.position.x,cy=cam.position.y,cz=cam.position.z,b=40,by=24;
+ {const S0_=DECO.snow,on=sk>.01&&!DECO.snow2;S0_.o.visible=on;if(on){S0_.o.material.opacity=.95*sk;const cx=cam.position.x,cy=cam.position.y,cz=cam.position.z,b=40,by=24;
    for(let k=0;k<S0_.n;k++){const o=S0_.so,ph=o[k*3]*6.28;const x=cx-b/2+((o[k*3]*b+Math.sin(tt*.6+ph)*1.2-cx)%b+b)%b,y=cy+by/2-((o[k*3+1]*by+tt*(1.1+o[k*3+2]))%by),z=cz-b/2+((o[k*3+2]*b-cz)%b+b)%b;S0_.sp.set([x,y,z],k*3)}S0_.o.geometry.attributes.position.needsUpdate=true}}
  // snow glints on the ground
  {const G=DECO.glint,on=sk>.02;G.o.visible=on;if(on){const c=G.gc;for(let k=0;k<G.n;k++){const ph=G.gph[k],v=Math.pow(Math.max(0,Math.sin(tt*2.1+ph)*Math.sin(tt*.9+ph*3.1)),4)*sk*1.2;c[k*3]=v;c[k*3+1]=v;c[k*3+2]=v*1.05}G.o.geometry.attributes.color.needsUpdate=true}}
