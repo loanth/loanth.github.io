@@ -128,3 +128,53 @@ export async function uploadTextures(R, S, slice = 9) {
     if (performance.now() - t > slice) { await new Promise(r => setTimeout(r)); t = performance.now(); }
   }
 }
+
+/* Reflets du ciel (PMREM), étalés sur plusieurs images. three.js refait tout d'un bloc et recompile un shader à chaque fois : un à-coup régulier sur la route.
+   Ici : les six faces dans une image, puis un niveau de flou par image, et on échange les textures à la fin. */
+export function skyEnv(T, R, G, scene, done) {
+  const P = (1 + Math.sqrt(5)) / 2, I = 1 / P, v = (x, y, z) => new T.Vector3(x, y, z);
+  const AX = [v(1, 1, 1), v(-1, 1, 1), v(1, 1, -1), v(-1, 1, -1), v(0, P, I), v(0, P, -I), v(I, 0, P), v(-I, 0, P), v(P, I, 0), v(-P, I, 0)];
+  const cam = new T.PerspectiveCamera(90, 1, .1, 100), upS = [1, -1, 1, 1, 1, 1], fw = [1, 1, 1, -1, -1, -1];
+  let rt = [], k = 0, i = -1;
+  const wrap = f => { const t = R.getRenderTarget(), a = R.autoClear; R.autoClear = false; f(); R.autoClear = a; R.setRenderTarget(t); };
+  function faces(o) {
+    const s = G._cubeSize;
+    for (let f = 0; f < 6; f++) {
+      const c = f % 3; if (c === 1) { cam.up.set(0, 0, upS[f]); cam.lookAt(0, fw[f], 0); } else { cam.up.set(0, upS[f], 0); c ? cam.lookAt(0, 0, fw[f]) : cam.lookAt(fw[f], 0, 0); }
+      const x = c * s, y = f > 2 ? s : 0; o.viewport.set(x, y, s, s); o.scissor.set(x, y, s, s); R.setRenderTarget(o); R.render(scene, cam);
+    }
+  }
+  const blur = (o, n) => { const s = G._sigmas; G._blur(o, n - 1, n, Math.sqrt(s[n] * s[n] - s[n - 1] * s[n - 1]), AX[(n - 1) % 10]); };
+  const end = () => { const o = rt[k]; i = -1; o.scissorTest = false; o.viewport.set(0, 0, o.width, o.height); o.scissor.set(0, 0, o.width, o.height); done(o.texture); k ^= 1; };
+  return {
+    get busy() { return i >= 0; },
+    start(now) {
+      if (!rt.length) { G._setSize(256); for (let q = 0; q < 2; q++) { const o = G._allocateTargets(); o.scissorTest = true; rt.push(o); } }
+      i = 0; if (now) while (i >= 0) this.step();
+    },
+    step() {
+      if (i < 0) return; const o = rt[k];
+      G._setSize(256); o.scissorTest = true;
+      wrap(() => { if (i === 0) faces(o); else blur(o, i); });
+      if (++i >= G._lodPlanes.length) end();
+    }
+  };
+}
+
+/* Met en cache, trois par trois et en basse priorité, les ressources d'une visite avant le clic. Rien en connexion lente ou économie de données. */
+export function prefetcher(zones) {
+  const seen = new Set(), Q = []; let run = 0;
+  const n = navigator.connection, ok = !(n && (n.saveData || /2g|3g/.test(n.effectiveType || '')));
+  const push = u => { if (!seen.has(u)) { seen.add(u); Q.push(u); } };
+  async function pump() { run++; while (Q.length) try { const a = await fetch(Q.shift(), { priority: 'low' }); await a.arrayBuffer(); } catch (e) {} run--; }
+  return u => {
+    if (!ok) return;
+    for (const z of zones) if (!z.done && u >= z[0] && u < z[1]) {
+      z.done = true; const d = 'assets/visite/';
+      for (const p of z[2]) push('visite/' + p + '.js');
+      for (const s of z[3]) for (const k of ['diff', 'nor', 'rough']) push(d + s + '_' + k + '.webp');
+      for (const m of z[4]) { push(d + m + '.json'); for (const k of ['diff', 'nor', 'arm']) push(d + m + '_' + k + '.webp'); }
+    }
+    while (Q.length && run < 3) pump();
+  };
+}
