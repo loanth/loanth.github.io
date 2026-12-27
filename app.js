@@ -360,7 +360,7 @@ vec3 rVo(vec2 p){vec2 i=floor(p),f=fract(p),mr=vec2(0.),mi=vec2(0.);float md=8.;
   list.forEach(o=>{const g=new T.InstancedBufferGeometry();g.index=o.geometry.index;for(const a of['position','normal','uv'])g.setAttribute(a,o.geometry.attributes[a]);g.instanceCount=cnt;
    o.geometry.computeBoundingBox();const H=Math.max(.05,o.geometry.boundingBox.max.y);
    const a=new Float32Array(cnt*4);for(let j=0;j<cnt;j++)a.set([(rnd()-.5)*gt,(rnd()-.5)*gt,rnd()*6.283,s0+rnd()*(s1-s0)],j*4);g.setAttribute('ofs',new T.InstancedBufferAttribute(a,4));
-   const mt=o.material.clone();prep(mt);mt.normalMap=null;mt.alphaTest=.38;mt.alphaToCoverage=!MOB&&QL===2;mt.color.setRGB(1.12,1.42,.88);if(ck.startsWith('fl'))mt.color.setRGB(1.25,1.02,1.15);mt.onBeforeCompile=sh=>{Object.assign(sh.uniforms,GF);sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nvarying float vGy,vGh;').replace('#include <normal_fragment_begin>','float faceDirection=1.0;vec3 normal=normalize(vNormal);vec3 nonPerturbedNormal=normal;').replace('#include <color_fragment>','#include <color_fragment>\ndiffuseColor.rgb*=mix(.38,1.,smoothstep(0.,.4,vGy))*mix(vec3(.8,.98,.76),vec3(1.15,1.05,.78),vGh);');
+   const mt=o.material.clone();prep(mt);mt.normalMap=null;mt.alphaTest=.38;mt.alphaToCoverage=!MOB&&QL===2;mt.color.setRGB(1.04,1.2,.8);if(ck.startsWith('fl'))mt.color.setRGB(1.,.92,.95);mt.onBeforeCompile=sh=>{Object.assign(sh.uniforms,GF);sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nvarying float vGy,vGh;').replace('#include <normal_fragment_begin>','float faceDirection=1.0;vec3 normal=normalize(vNormal);vec3 nonPerturbedNormal=normal;').replace('#include <color_fragment>','#include <color_fragment>\ndiffuseColor.rgb*=mix(.38,1.,smoothstep(0.,.4,vGy))*mix(vec3(.8,.98,.76),vec3(1.15,1.05,.78),vGh);');
     sh.vertexShader=sh.vertexShader.replace('#include <common>',`#include <common>
 attribute vec4 ofs;varying float vGy,vGh;float vnF(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);vec2 k=vec2(127.1,311.7);return mix(mix(fract(sin(dot(i,k))*43758.5),fract(sin(dot(i+vec2(1.,0.),k))*43758.5),f.x),mix(fract(sin(dot(i+vec2(0.,1.),k))*43758.5),fract(sin(dot(i+1.,k))*43758.5),f.x),f.y);}
 uniform vec2 uC,uO,uCs,uSz;uniform sampler2D uHT;uniform float uW;
@@ -368,7 +368,7 @@ vec2 hs(vec2 w){vec2 g=(w-uO)/uCs,i=floor(g),f=g-i,t=(i+.5)/uSz,d=1./uSz;vec2 a=
      .replace('#include <beginnormal_vertex>','vGy=clamp(position.y/'+H.toFixed(3)+',0.,1.);vGh=fract(sin(ofs.z*91.7+ofs.w*13.1)*437.5);float cr=cos(ofs.z),sr=sin(ofs.z);mat2 rot2=mat2(cr,-sr,sr,cr);vec3 objectNormal=normalize(vec3(normal.x*.35,1.,normal.z*.35));')
      .replace('#include <begin_vertex>',`vec2 wq=uC+mod(ofs.xy-uC+${(gt/2).toFixed(1)},${gt.toFixed(1)})-${(gt/2).toFixed(1)};vec2 hd=hs(wq);float dc=length(wq-uC);
  float kk=ofs.w*smoothstep(${dmin.toFixed(2)},${(dmin+1.4).toFixed(2)},hd.y)*(1.-smoothstep(${(gt*.34).toFixed(1)},${(gt*.49).toFixed(1)},dc));
-${ck.startsWith('fl')?'kk*=smoothstep(.55,.7,vnF(wq*.07+'+ck.slice(2)+'.)*.7+vnF(wq*.29)*.3);':''}
+${ck.startsWith('fl')?'kk*=smoothstep(.6,.76,vnF(wq*.07+'+ck.slice(2)+'.)*.7+vnF(wq*.29)*.3)*step(.45,fract(ofs.z*7.31));':''}
  vec3 transformed=position*kk;transformed.xz=rot2*transformed.xz;
  float wk=pow(clamp(position.y/${H.toFixed(3)},0.,1.),1.6)*${amp.toFixed(3)}*kk,ph=uW*1.7+wq.x*.06+wq.y*.045;
  transformed.x+=(sin(ph)*.7+.3*sin(ph*2.9+position.z*30.))*wk;transformed.z+=(cos(ph*.83)*.5+.3*sin(ph*3.3+position.x*30.))*wk;
@@ -384,7 +384,7 @@ ${ck.startsWith('fl')?'kk*=smoothstep(.55,.7,vnF(wq*.07+'+ck.slice(2)+'.)*.7+vnF
   uv.set(bu);
   const bg=new T.BufferGeometry();bg.setAttribute('position',new T.BufferAttribute(pos,3));bg.setAttribute('uv',new T.BufferAttribute(uv,2));bg.setIndex(idx);bg.computeVertexNormals();
   // 7 teintes de brins (vert sombre au pied, pointe plus claire ou sèche) ; field() impose la couleur, la teinte vient donc de la map
-  const bt=tex(16,64,(x,w,h)=>{const C=[['#34481a','#7a9a3a'],['#3a4e1c','#8eaa44'],['#2e4416','#6e9232'],['#4a4e22','#b0a65a'],['#36501a','#84a640'],['#3c561e','#98b84a'],['#4e5226','#c2b46a']];for(let k=0;k<7;k++){const g_=x.createLinearGradient(0,h,0,0);g_.addColorStop(0,'#1c2a0c');g_.addColorStop(.2,C[k][0]);g_.addColorStop(1,C[k][1]);x.fillStyle=g_;x.fillRect(k*w/7,0,w/7+1,h)}});
+  const bt=tex(16,64,(x,w,h)=>{const C=[['#2e3e16','#667f32'],['#34441a','#74883a'],['#2a3c14','#5c782c'],['#444820','#9a9050'],['#30461a','#6c8636'],['#36481c','#7a9040'],['#484c24','#a89c5c']];for(let k=0;k<7;k++){const g_=x.createLinearGradient(0,h,0,0);g_.addColorStop(0,'#1c2a0c');g_.addColorStop(.2,C[k][0]);g_.addColorStop(1,C[k][1]);x.fillStyle=g_;x.fillRect(k*w/7,0,w/7+1,h)}});
   const bm=new T.MeshStandardMaterial({map:bt,roughness:.95,side:T.DoubleSide});
   field([new T.Mesh(bg,bm)],QL===2?22000:12000,.8,1.35,.045,W+1.5,32,'bl')}
  // touffes d'herbe et mauvaises herbes qui mordent sur le gravier du bas-côté (posées une fois, par tronçons de 60 m, visibles à moins de 160 m)
@@ -404,9 +404,9 @@ ${ck.startsWith('fl')?'kk*=smoothstep(.55,.7,vnF(wq*.07+'+ck.slice(2)+'.)*.7+vnF
  // prairies fleuries : taches de coquelicots, marguerites, bleuets, boutons d'or (4 espèces, masque de bruit par espèce)
  {const ft=tex(320,64,(x,w,h)=>{x.clearRect(0,0,w,h);const g_=x.createLinearGradient(0,h,0,0);g_.addColorStop(0,'#1a2a0a');g_.addColorStop(1,'#4f7a25');x.fillStyle=g_;x.fillRect(0,0,64,h);
    const P=(cx,n,r,rw,c,c2,cr,cc)=>{x.save();x.translate(cx,32);for(let k=0;k<n;k++){x.rotate(6.283/n);x.fillStyle=k%2?c:c2;x.beginPath();x.ellipse(r*.55,0,r*.55,rw,0,0,7);x.fill()}x.fillStyle=cc;x.beginPath();x.arc(0,0,cr,0,7);x.fill();x.restore()};
-   P(96,5,30,15,'#d0120c','#e01a10',6,'#1a0d08');P(160,16,28,4.5,'#f6f4ee','#ffffff',7,'#f0b81a');P(224,9,27,7,'#3b5fd8','#4f72f0',5,'#2a2a6a');P(288,5,24,11,'#f4c81a','#ffd828',5,'#c08a10')});
+   P(96,5,30,15,'#a8180e','#b8200f',6,'#1a0d08');P(160,16,28,4.5,'#e8e6de','#f2f0ea',7,'#d8a418');P(224,9,27,7,'#4058a8','#4c66b8',5,'#2a2a5a');P(288,5,24,11,'#dcb420','#e6c02a',5,'#a07810')});
   const fg=sp=>{const pos=[],uv=[],idx=[];let sd=37+sp*11;const rr=()=>(sd=(sd*16807)%2147483647)/2147483647,Q=(a,b,c,d,u0,u1)=>{const o=pos.length/3;pos.push(...a,...b,...c,...d);uv.push(u0,0,u1,0,u1,1,u0,1);idx.push(o,o+1,o+2,o,o+2,o+3)};
-   for(let f=0;f<9;f++){const a=rr()*6.283,r=Math.sqrt(rr())*.3,bx=Math.cos(a)*r,bz=Math.sin(a)*r,h=.22+rr()*.3,lx=(rr()-.5)*.08,lz=(rr()-.5)*.08,w=.006,u0=(sp+1)/5+.004,u1=(sp+2)/5-.004,hs=sp===3?.035:sp===0?.05:.042;
+   for(let f=0;f<5;f++){const a=rr()*6.283,r=Math.sqrt(rr())*.34,bx=Math.cos(a)*r,bz=Math.sin(a)*r,h=.22+rr()*.3,lx=(rr()-.5)*.08,lz=(rr()-.5)*.08,w=.006,u0=(sp+1)/5+.004,u1=(sp+2)/5-.004,hs=sp===3?.026:sp===0?.038:.03;
     Q([bx-w,0,bz],[bx+w,0,bz],[bx+lx+w,h,bz+lz],[bx+lx-w,h,bz+lz],.02,.18);const tx=bx+lx,tz=bz+lz,yw=rr()*3.14,c=Math.cos(yw)*hs,s_=Math.sin(yw)*hs;
     Q([tx-c,h-hs,tz-s_],[tx+c,h-hs,tz+s_],[tx+c,h+hs,tz+s_],[tx-c,h+hs,tz-s_],u0,u1);Q([tx+s_,h-hs,tz-c],[tx-s_,h-hs,tz+c],[tx-s_,h+hs,tz+c],[tx+s_,h+hs,tz-c],u0,u1);
     Q([tx-hs,h+.004,tz-hs],[tx+hs,h+.004,tz-hs],[tx+hs,h+.004,tz+hs],[tx-hs,h+.004,tz+hs],u0,u1)}
