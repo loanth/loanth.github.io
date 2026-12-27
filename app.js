@@ -50,7 +50,7 @@ const HF=(R.capabilities.isWebGL2&&(R.extensions.has('EXT_color_buffer_float')||
 const S=window.__S=new T.Scene();S.fog=new T.FogExp2(0xa9b6c4,.00085);
 /* aerial perspective: exponential height fog + sun in-scattering (main scene only; project rides keep linear Fog) */
 const FOGU={uCl:{value:new T.Vector3(0,0,0)},fogSunD:{value:new T.Vector3(0,1,0)},fogSunC:{value:new T.Color(0,0,0)},fogHg:{value:new T.Vector3(.0032,0,110)}};
-{const SC=T.ShaderChunk;
+{const SC=T.ShaderChunk;{const o='getShadow( directionalShadowMap[ i ], directionalLightShadow.shadowMapSize, directionalLightShadow.shadowBias, directionalLightShadow.shadowRadius, vDirectionalShadowCoord[ i ] ) : 1.0;';if(SC.lights_fragment_begin.includes(o))SC.lights_fragment_begin=SC.lights_fragment_begin.replace(o,'mix( 1.0, '+o.replace(' : 1.0;','')+', smoothstep( .5, .36, max( abs( vDirectionalShadowCoord[ i ].x - .5 ), abs( vDirectionalShadowCoord[ i ].y - .5 ) ) ) ) : 1.0;')}
  SC.fog_pars_vertex='#ifdef USE_FOG\nvarying float vFogDepth;varying vec3 vFogV;\n#endif';
  SC.fog_vertex='#ifdef USE_FOG\nvFogDepth=-mvPosition.z;vFogV=mvPosition.xyz;\n#endif';
  SC.fog_pars_fragment='#ifdef USE_FOG\nuniform vec3 fogColor;varying float vFogDepth;varying vec3 vFogV;uniform vec3 uCl;\nfloat clH(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}float clN(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(clH(i),clH(i+vec2(1,0)),f.x),mix(clH(i+vec2(0,1)),clH(i+vec2(1,1)),f.x),f.y);}\nfloat cloudSh(){if(uCl.y<.01)return 1.;vec3 wp=cameraPosition+vFogV*mat3(viewMatrix);vec2 q=wp.xz*.011+vec2(uCl.x*.03,uCl.x*.012);float n=clN(q)*.62+clN(q*2.3+7.1)*.38;return 1.-uCl.y*smoothstep(.52,.68,n);}\n#ifdef FOG_EXP2\nuniform float fogDensity;uniform vec3 fogSunD;uniform vec3 fogSunC;uniform vec3 fogHg;\n#else\nuniform float fogNear;uniform float fogFar;\n#endif\n#endif';
@@ -249,24 +249,24 @@ vec3 rVo(vec2 p){vec2 i=floor(p),f=fract(p),mr=vec2(0.),mi=vec2(0.);float md=8.;
   const dirt=sm(9,6.5,DD[i]);c.setRGB(1,1,1).lerp(new T.Color(.62,.6,.48),dirt*.2);col.set([c.r,c.g,c.b],i*3)}
  gg.setAttribute('rk',new T.BufferAttribute(rk,1));gg.setAttribute('dd',new T.BufferAttribute(DD,1));gg.setAttribute('color',new T.BufferAttribute(col,3));
  TX.grass.repeat.set(1,1);
- const tm=new T.MeshStandardMaterial({map:TX.grass,normalMap:TX.grassN,vertexColors:true,roughness:.95,envMapIntensity:.6,normalScale:new T.Vector2(1.2,1.2)});
+ const tm=new T.MeshStandardMaterial({map:TX.grass,normalMap:TX.grassN,vertexColors:true,roughness:.95,envMapIntensity:.6,normalScale:new T.Vector2(1.2,1.2)});if(QL>0)new T.TextureLoader().load('assets/ph/grass_ground_diff.webp',t=>{t.wrapS=t.wrapT=T.RepeatWrapping;t.colorSpace=T.SRGBColorSpace;t.anisotropy=ANI;t.repeat.set(2.2,2.2);tm.map=t;tm.needsUpdate=true});
  tm.onBeforeCompile=sh=>{sh.uniforms.rockMap={value:TX.rock};Object.assign(sh.uniforms,DZ);sh.uniforms.uGc={value:new T.Vector4(GBR.x,GBR.z,GA_.x,GA_.z)};sh.uniforms.uGs={value:new T.Vector2(GS_.x,GS_.z)};
   sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nattribute float rk,dd;varying float vRk,vDd;varying vec3 vWp;').replace('#include <begin_vertex>','#include <begin_vertex>\nvRk=rk;vDd=dd;vWp=(modelMatrix*vec4(position,1.)).xyz;');
   sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nuniform sampler2D rockMap;uniform vec4 uSn,uAu,uGc;uniform vec2 uGs;varying float vRk,vDd;varying vec3 vWp;float gSn;\nvec2 bH2(vec2 p){p=vec2(dot(p,vec2(127.1,311.7)),dot(p,vec2(269.5,183.3)));return fract(sin(p)*43758.5453);}\n// bocage : cellules de Voronoï (parcelles) ; renvoie id, distance au bord\nvec3 bVo(vec2 x){vec2 n=floor(x),f=fract(x),mg,mr;float md=8.;for(int j=-1;j<=1;j++)for(int i=-1;i<=1;i++){vec2 g=vec2(i,j),o=bH2(n+g),r=g+o-f;float d=dot(r,r);if(d<md){md=d;mr=r;mg=g;}}\n md=8.;for(int j=-2;j<=2;j++)for(int i=-2;i<=2;i++){vec2 g=mg+vec2(i,j),o=bH2(n+g),r=g+o-f;if(dot(mr-r,mr-r)>1e-5)md=min(md,dot(.5*(mr+r),normalize(r-mr)));}\n return vec3(bH2(n+mg),md);}')
    .replace('#include <map_fragment>',`{vec2 gd=vWp.xz-uGc.xy;if(abs(dot(gd,uGc.zw))<41.&&abs(dot(gd,uGs))<950.)discard;}
-    vec4 g1=texture2D(map,vMapUv);vec4 g2=texture2D(map,vMapUv*.21+.31);vec4 sampledDiffuseColor=mix(g1,g2,.4);sampledDiffuseColor.rgb*=vec3(.6,.8,.42);
+    float vdT=length(vViewPosition);vec4 g1=texture2D(map,vMapUv);vec4 g2=texture2D(map,vMapUv*.21+.31);vec4 sampledDiffuseColor=mix(g1,g2,mix(.4,.85,smoothstep(12.,55.,vdT)));sampledDiffuseColor.rgb*=vec3(.6,.8,.42);
     float mac=.85+.3*sin(vWp.x*.013+sin(vWp.z*.011)*2.)*cos(vWp.z*.017);sampledDiffuseColor.rgb*=mac;
     {float pt=sin(vWp.x*.045+sin(vWp.z*.037)*2.3)*sin(vWp.z*.052+cos(vWp.x*.041)*1.7);sampledDiffuseColor.rgb*=mix(vec3(1.),vec3(1.08,1.02,.84),smoothstep(.2,.75,pt)*(1.-vRk));sampledDiffuseColor.rgb*=1.+.18*sin(vWp.x*.31+sin(vWp.z*.27)*2.)*sin(vWp.z*.29);}
     ${QL>0?`{// prés : touffes sombres, plaques de trèfle, herbe sèche, sentiers piétinés, teinte olive (moins jaune)
      float gn=1.-smoothstep(.2,.6,vRk);vec2 w=vWp.xz;float c1=snN(w*.55)*.6+snN(w*1.7)*.4,c2=snN(w*.11+7.),c3=snN(w*.035+3.),c4=snN(w*4.3);vec3 g=sampledDiffuseColor.rgb;float l=dot(g,vec3(.3,.59,.11));
-     g=mix(vec3(l),g,.82)*vec3(.9,.95,1.02);g*=mix(1.,.62+.5*c1,.75);g=mix(g,g*vec3(.78,1.02,.84),smoothstep(.55,.8,c2)*.8);g=mix(g,vec3(l)*vec3(1.35,1.18,.72),smoothstep(.62,.85,c3)*.55);g*=.9+.2*c4;
+     g=mix(vec3(l),g,.82)*vec3(.9,.95,1.02);g*=mix(1.,.62+.5*c1,.75*(1.-.7*smoothstep(14.,60.,vdT)));g=mix(g,g*vec3(.78,1.02,.84),smoothstep(.55,.8,c2)*.8);g=mix(g,vec3(l)*vec3(1.35,1.18,.72),smoothstep(.62,.85,c3)*.55);g*=.9+.2*c4;
      sampledDiffuseColor.rgb=mix(sampledDiffuseColor.rgb,g,gn);}`:''}
     {// parcelles agricoles au-delà de la bande proche de la route : cultures, labours, fauche, haies sombres
      float bk=smoothstep(30.,70.,vDd)*(1.-smoothstep(.2,.6,vRk));if(bk>.001){vec2 wq=vWp.xz/72.;wq+=.18*vec2(sin(wq.y*2.3),cos(wq.x*1.9));vec3 vo=bVo(wq);float id=vo.x,ed=vo.z*72.;
       float an=id*6.283,rw=sin(dot(vWp.xz,vec2(cos(an),sin(an)))*(1.6+id*1.4));vec3 fc;float t=fract(id*7.31);
       if(t<.28)fc=vec3(.74,.62,.3)*(.92+.08*rw);else if(t<.42)fc=vec3(.38,.27,.17)*(.85+.15*rw);else if(t<.55)fc=vec3(.6,.62,.32)*(.94+.06*rw);else if(t<.7)fc=vec3(.42,.55,.22)*(.9+.1*rw);else fc=vec3(.33,.45,.18);
       fc*=.9+.2*fract(id*13.7);vec3 base=sampledDiffuseColor.rgb;float lum=dot(base,vec3(.3,.59,.11));vec3 crop=mix(base,fc*(.6+.8*lum/.32),.78);
-      float hg=1.-smoothstep(1.8,5.,ed+1.6*bH2(floor(vWp.xz*.35)).y);crop=mix(crop,vec3(.07,.11,.04)*(.8+.4*bH2(floor(vWp.xz*.6)).x),hg*.92);
+      float hg=1.-smoothstep(.6,2.4,ed+.9*snN(vWp.xz*.21));crop=mix(crop,base*vec3(.86,.98,.78)*(.9+.2*snN(vWp.xz*.9)),hg*.85);
       sampledDiffuseColor.rgb=mix(sampledDiffuseColor.rgb,crop,bk);}}
     vec4 rc=texture2D(rockMap,vWp.xz/9.);sampledDiffuseColor=mix(sampledDiffuseColor,rc,smoothstep(.15,.65,vRk));
     diffuseColor*=sampledDiffuseColor;
@@ -424,7 +424,7 @@ ${ck.startsWith('fl')?'kk*=smoothstep(.6,.76,vnF(wq*.07+'+ck.slice(2)+'.)*.7+vnF
   g.setAttribute('ofs',new T.InstancedBufferAttribute(a,4));g.setAttribute('cel',new T.InstancedBufferAttribute(cl,1));
   const mt=new T.MeshStandardMaterial({map:TX.gcard,alphaTest:.45,side:T.DoubleSide,roughness:.95,envMapIntensity:.4,color:new T.Color(1,1,1)});
   const n0=GT*.3,n1=GT*.44;
-  mt.onBeforeCompile=sh=>{Object.assign(sh.uniforms,GF);sh.fragmentShader=sh.fragmentShader.replace('#include <normal_fragment_begin>','float faceDirection=1.0;vec3 normal=normalize(vNormal);vec3 nonPerturbedNormal=normal;').replace('#include <map_fragment>','vec4 sampledDiffuseColor=texture2D(map,vMapUv);sampledDiffuseColor.rgb=mix(sampledDiffuseColor.rgb,vec3(.15,.155,.03),.5+.4*smoothstep(15.,70.,length(vViewPosition)));diffuseColor*=sampledDiffuseColor;');
+  mt.onBeforeCompile=sh=>{Object.assign(sh.uniforms,GF);sh.fragmentShader=sh.fragmentShader.replace('#include <normal_fragment_begin>','float faceDirection=1.0;vec3 normal=normalize(vNormal);vec3 nonPerturbedNormal=normal;').replace('#include <map_fragment>','vec4 sampledDiffuseColor=texture2D(map,vMapUv);{float l_=dot(sampledDiffuseColor.rgb,vec3(.3,.59,.11));sampledDiffuseColor.rgb=mix(sampledDiffuseColor.rgb,vec3(.3,.35,.12)*(.75+.6*l_),.45+.35*smoothstep(15.,70.,length(vViewPosition)));}diffuseColor*=sampledDiffuseColor;');
    sh.vertexShader=sh.vertexShader.replace('#include <common>',`#include <common>
 attribute vec4 ofs;attribute float cel;uniform vec2 uC,uO,uCs,uSz;uniform sampler2D uHT;uniform float uW;
 vec2 hs(vec2 w){vec2 g=(w-uO)/uCs,i=floor(g),f=g-i,t=(i+.5)/uSz,d=1./uSz;vec2 a=texture2D(uHT,t).rg,b=texture2D(uHT,t+vec2(d.x,0.)).rg,c=texture2D(uHT,t+vec2(0.,d.y)).rg,e=texture2D(uHT,t+d).rg;return mix(mix(a,b,f.x),mix(c,e,f.x),f.y);}`)
