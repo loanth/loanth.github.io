@@ -1,6 +1,6 @@
 // Interactivité des compétences (ballons) et des services (pit lane). Chargé par app.js une fois le monde construit.
 export default function init(G){
-const {T,S,cam,PI,ACT,ONF,BAL,PIT,PROJ,enterPR,goF,toast,RM,MOB,$,state,L,N}=G;
+const {visit,VIS,T,S,cam,PI,ACT,ONF,BAL,PIT,PROJ,enterPR,goF,toast,RM,MOB,$,state,L,N}=G;
 if(!T||!S||!BAL||!PIT||!ACT||!ONF)return;
 const el=(tag,cls,txt,at)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(txt!=null)e.textContent=txt;if(at)for(const k in at)e.setAttribute(k,at[k]);return e};
 const NB=' ';
@@ -110,7 +110,7 @@ function renderB(){const q=BAL[cur.i],fam=FAM[q.gi]||FAM[0];head('Compétences',
   if(js.length)js.forEach(j=>det.append(prRow(j,sk)));
   else{det.append(el('p','ia-note',"Pas de projet en ligne pour celle-ci. Demande-moi des détails, j'en parle volontiers."));const a=el('div','ia-act'),b=el('button','ia-b go','Poser une question',{type:'button'});b.onclick=()=>toContact('Bonjour Loan, j\'ai une question sur : '+sk+'.\n\n','Message prêt. Pose ta question.');a.append(b);det.append(a)}};
  q.sk.forEach(s=>{const n=projFor(s).length,b=el('button','ia-chip',s,{type:'button','aria-pressed':'false','data-s':s});if(n)b.append(el('i',null,String(n),{'aria-label':n+' projet'+(n>1?'s':'')}));b.onclick=()=>show(cur.sk===s?null:s);b.onmouseenter=()=>{q.chipHot=1};b.onmouseleave=()=>{q.chipHot=0};chips.append(b)});
- body.append(chips,det);show(cur.pre||null);cur.pre=null}
+ const fa=el('div','ia-act'),fb=el('button','ia-b','Monter dans le ballon',{type:'button'}),gi=cur.i;fb.onclick=()=>board(gi);fa.append(fb);body.append(chips,det,fa);show(cur.pre||null);cur.pre=null}
 const sel=new Set();
 function devisList(k){const ks=sel.size?new Set([...sel,k]):new Set([k]);return [...ks].sort((a,b)=>a-b).map(i=>PIT.boxes[i].name)}
 function devisText(names){return 'Bonjour Loan, je voudrais un devis pour : '+names.join(', ')+'.\n\nMon projet : '}
@@ -121,7 +121,7 @@ function renderP(){const k=cur.i,bx=PIT.boxes[k],sv=SVC[k]||{d:'',inc:[],rel:[]}
  const a=el('div','ia-act st'),tg=el('button','ia-b',sel.has(k)?'Retirer de ma sélection':'+ Ma sélection',{type:'button','aria-pressed':sel.has(k)?'true':'false'});
  const n=devisList(k).length,go=el('button','ia-b go','Demander un devis'+(n>1?' ('+n+')':''),{type:'button'});
  tg.onclick=()=>{toggleSel(k);renderP();tg.focus()};go.onclick=()=>{const names=devisList(k);toContact(devisText(names),'Message prêt. Décris ton projet et envoie.')};
- a.append(go,tg);body.append(a);
+ a.append(go,tg);const en=el('button','ia-b','Entrer dans le stand',{type:'button'});en.onclick=()=>stand(k);const ea=el('div','ia-act');ea.append(en);body.append(ea,a);
  body.append(el('p','ia-mh',"Sans engagement, je te réponds vite."))}
 
 /* ---------- ballons : chaleur, ressort, étincelles ---------- */
@@ -144,9 +144,14 @@ BAL.forEach((q,gi)=>{
  let bonus=0,base=q.em.emissiveIntensity;Object.defineProperty(q.em,'emissiveIntensity',{get:()=>base+bonus,set:v=>{base=v},configurable:true,enumerable:true});q.setBonus=v=>{bonus=v};
  Object.assign(q,{hot:0,hv:0,hov:0,held:0,chipHot:0,sel:0,ly:0,lv:0,hold:0,ph2:Math.random()*6});
  q.g.userData.onPick=()=>pickBal(gi);q.g.userData.onHover=(o,on)=>hoverBal(gi,on);ACT.push(q.g)});
-function hoverBal(k,on,silent){const q=BAL[k];if(!q)return;if(on&&!q.hov&&!RM)q.lv+=1.8;q.hov=on?1:0;if(!silent)showTip(on?'<b>'+q.name+'</b> · '+(coarse?'touche':'clique')+' pour voir':null)}
+function hoverBal(k,on,silent){const q=BAL[k];if(!q)return;if(on&&!q.hov&&!RM)q.lv+=1.8;q.hov=on?1:0;if(!silent)showTip(on?'<b>'+q.name+'</b> · '+(coarse?'touche':'clique')+' pour monter à bord':null)}
 let noClick=0;
-function pickBal(k,pre){if(performance.now()<noClick)return;const q=BAL[k];if(!q)return;if(!RM)q.lv+=2.4;openCard('b',k);if(pre&&cur&&cur.k==='b'){cur.pre=pre;renderB()}}
+/* clic sur un ballon : on monte dans la nacelle (visite/nacelle.js). Une puce de compétence ouvre la fiche rapide. */
+function pickBal(k,pre){if(performance.now()<noClick)return;const q=BAL[k];if(!q)return;if(!RM)q.lv+=2.4;if(!pre&&stSafe().started){board(k);return}cardBal(k,pre)}
+function cardBal(k,pre){openCard('b',k);if(pre&&cur&&cur.k==='b'){cur.pre=pre;renderB()}}
+function board(k){const q=BAL[k];if(!q||!visit||VIS.f)return;close();showTip(null);q.hov=0;const p=q.fl.getWorldPosition(new T.Vector3()),d=new T.Vector3().subVectors(p,cam.position).setY(0).normalize();p.y-=1.6;visit().then(v=>v.flight(k,{door:{p:p.clone().addScaledVector(d,-1.9).setY(p.y+.8),l:p.clone().addScaledVector(d,6),arc:2.5}})).catch(e=>{console.warn('vol',e);cardBal(k)})}
+function stand(k){const bx=PIT.boxes[k],sv=SVC[k];if(!bx||!sv||!visit||VIS.f)return;close();showTip(null);PB[k].hov=0;PIT.g.updateMatrixWorld();const at=(z,y)=>PIT.g.localToWorld(new T.Vector3(bx.x0,y,z));
+ visit().then(v=>v.enter('stand',{k,door:{p:at(PIT.D/2+1.4,1.8),l:at(-PIT.D/2,1.6),arc:.8},sv:{name:bx.name,d:sv.d,inc:sv.inc,n:sv.n,msg:devisText([bx.name]),rel:sv.rel.map(t=>[PROJ.findIndex(p=>p[0]===t),t]).filter(r=>r[0]>=0)}})).catch(e=>{console.warn('stand',e);openCard('p',k)})}
 function balUpd(dt,t){for(let k=0;k<BAL.length;k++){const q=BAL[k];if(!q.lift)continue;
   const tg=Math.max(q.held?1:0,q.chipHot?1:0,q.hov?.75:0,q.sel?.45:0);q.hot+=(tg-q.hot)*(1-Math.exp(-dt*(tg>q.hot?9:3.5)));
   const h=q.hot;q.setBonus(h*1.1*(.85+.15*Math.sin(t*19+q.ph2)));
@@ -160,7 +165,7 @@ function burst(q){if(RM)return;q.fl.localToWorld(_v.set(0,5.5,0));const cs=[q.c1
 const ray=new T.Raycaster(),pv=new T.Vector2();let holdQ=null,holdT=0,holdXY=null;
 const onUI=e=>e.target&&e.target.closest&&e.target.closest('.panel,button,a,input,textarea,.map,#start,#pr,#lb,.ia-card');
 function hitBal(e){pv.set(e.clientX/innerWidth*2-1,-(e.clientY/innerHeight)*2+1);ray.setFromCamera(pv,cam);const g=BAL.filter(q=>q.lift).map(q=>q.g),h=ray.intersectObjects(g,true)[0];if(!h||h.distance>140)return -1;let o=h.object;while(o&&!g.includes(o))o=o.parent;return BAL.findIndex(q=>q.g===o)}
-addEventListener('pointerdown',e=>{if(e.button>0||onUI(e)||!stSafe().started||stSafe().pr||stSafe().view===2)return;const k=hitBal(e);if(k<0)return;holdXY=[e.clientX,e.clientY];holdQ=BAL[k];clearTimeout(holdT);holdT=setTimeout(()=>{if(!holdQ)return;holdQ.held=1;holdQ.hold=0;holdQ.lv+=1;toast('<b>'+holdQ.name+'</b> chauffe… relâche pour le feu d\'artifice.',2)},320)},true);
+addEventListener('pointerdown',e=>{if(e.button>0||(VIS&&VIS.f)||onUI(e)||!stSafe().started||stSafe().pr||stSafe().view===2)return;const k=hitBal(e);if(k<0)return;holdXY=[e.clientX,e.clientY];holdQ=BAL[k];clearTimeout(holdT);holdT=setTimeout(()=>{if(!holdQ)return;holdQ.held=1;holdQ.hold=0;holdQ.lv+=1;toast('<b>'+holdQ.name+'</b> chauffe… relâche pour le feu d\'artifice.',2)},320)},true);
 addEventListener('pointermove',e=>{if(holdXY&&!holdQ.held&&Math.hypot(e.clientX-holdXY[0],e.clientY-holdXY[1])>12){clearTimeout(holdT);holdQ=null;holdXY=null}},true);
 function rel(){clearTimeout(holdT);const q=holdQ;holdQ=null;holdXY=null;if(q&&q.held){q.held=0;noClick=performance.now()+450;if(q.hold>.5)burst(q);q.lv-=1.5}}
 for(const ev of['pointerup','pointercancel','blur'])addEventListener(ev,rel,true);
@@ -176,8 +181,8 @@ const PB=[];
   let bonus=0,base=bx.head.emissiveIntensity;Object.defineProperty(bx.head,'emissiveIntensity',{get:()=>base+bonus,set:v=>{base=v},configurable:true,enumerable:true});
   const dy=bx.door.position.y,dsy=bx.door.scale.y,top=dy+.55*dsy;
   PB[k]={open:0,hov:0,sel2:0,glow,gm,setB:v=>{bonus=v},top,ds:dsy,t:Math.random()*6}})}
-function hoverPit(k,on,silent){const p=PB[k];if(!p)return;p.hov=on?1:0;if(!silent)showTip(on?'<b>'+PIT.boxes[k].name+'</b> · '+(coarse?'touche':'clique')+' pour ouvrir le stand':null)}
-function pickPit(k){if(!PB[k])return;openCard('p',k)}
+function hoverPit(k,on,silent){const p=PB[k];if(!p)return;p.hov=on?1:0;if(!silent)showTip(on?'<b>'+PIT.boxes[k].name+'</b> · '+(coarse?'touche':'clique')+' pour entrer dans le stand':null)}
+function pickPit(k){if(!PB[k])return;stSafe().started?stand(k):openCard('p',k)}
 function pitUpd(dt,t){for(let k=0;k<PB.length;k++){const p=PB[k],bx=PIT.boxes[k];const tg=p.hov||p.sel2?1:sel.has(k)?.6:0;
   if(RM)p.open=tg;else p.open+=(tg-p.open)*(1-Math.exp(-dt*(tg>p.open?7:3)));const o=p.open;if(o<.003&&!p.on)continue;p.on=o>=.003;
   const e=o*o*(3-2*o),s=lerp(p.ds,.22,e);bx.door.scale.y=s;bx.door.position.y=p.top-.55*s;
@@ -200,7 +205,7 @@ function updSel(){const root=$('#p-services');if(!root)return;root.querySelector
 function bindServices(){const root=$('#p-services');if(!root)return;
  root.querySelectorAll('.svc div').forEach((d,k)=>{const name=d.textContent.trim();d.setAttribute('role','button');d.tabIndex=0;d.setAttribute('aria-label',name+' : voir le détail');d.setAttribute('aria-pressed','false');
   d.addEventListener('pointerenter',()=>hoverPit(k,1,1));d.addEventListener('pointerleave',()=>hoverPit(k,0,1));d.addEventListener('focus',()=>hoverPit(k,1,1));d.addEventListener('blur',()=>hoverPit(k,0,1));
-  const act=e=>{e.stopPropagation();pickPit(k)};d.addEventListener('click',act);d.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();act(e)}})});
+  const act=e=>{e.stopPropagation();openCard('p',k)};d.addEventListener('click',act);d.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();act(e)}})});
  root.appendChild(el('p','ia-mh',(coarse?'Touche':'Clique')+' un service pour le détail. Ajoute-en plusieurs à ta sélection, je prépare ton devis.'));
  sumE=el('div','ia-sum');sumE.hidden=true;const t=el('div'),r=el('div','row'),go=el('button','btn go','Demander un devis',{type:'button'}),clr=el('button','btn','Vider',{type:'button'});
  go.onclick=e=>{e.stopPropagation();const names=[...sel].sort((a,b)=>a-b).map(i=>PIT.boxes[i].name);toContact(devisText(names),'Message prêt. Décris ton projet et envoie.')};clr.onclick=e=>{e.stopPropagation();sel.clear();updSel();if(cur&&cur.k==='p')renderP()};
@@ -214,9 +219,10 @@ function showTip(h){if(coarse)return;if(h==null){tip.classList.remove('on');retu
 /* ---------- boucle ---------- */
 let hintB=0,hintP=0,chk=0;
 ONF.push((dt,t)=>{balUpd(dt,t);pitUpd(dt,t);sparksUpd(dt);chk+=dt;if(chk<.4)return;chk=0;const st=stSafe();if(!st.started||st.pr)return;
- if(!hintB&&Math.abs(st.u-BAL[1].s/L)<.03){hintB=1;toast('<b>Ballons</b> : '+(coarse?'touche':'clique')+' un ballon pour voir mes compétences.',3.4)}
- else if(!hintP&&Math.abs(st.u-PIT.i/N)<.02){hintP=1;toast('<b>Pit lane</b> : '+(coarse?'touche':'clique')+' un garage pour ouvrir le stand.',3.4)}
+ if(!hintB&&Math.abs(st.u-BAL[1].s/L)<.03){hintB=1;toast('<b>Ballons</b> : '+(coarse?'touche':'clique')+' un ballon pour monter à bord.',3.4)}
+ else if(!hintP&&Math.abs(st.u-PIT.i/N)<.02){hintP=1;toast('<b>Pit lane</b> : '+(coarse?'touche':'clique')+' un garage pour entrer dans le stand.',3.4)}
  if(cur&&Math.abs(st.u-u0)>.07)close()});
 
-window.__ia={pickBal:k=>pickBal(k),hoverBal:(k,on)=>hoverBal(k,on),pickPit:k=>pickPit(k),hoverPit:(k,on)=>hoverPit(k,on),hold:(k,on)=>{const q=BAL[k];if(on){q.held=1;q.hold=0}else{q.held=0;if(q.hold>.5)burst(q)}},chip:s=>{if(cur&&cur.k==='b'){const b=[...card.querySelectorAll('.ia-chip')].find(x=>x.dataset.s===s);b&&b.click()}},sel:k=>toggleSel(k),close,projFor};
+window.__iaContact=m=>m?toContact(m,'Message prêt. Complète et envoie.'):goF(1);
+window.__ia={card:(k,i)=>openCard(k,i),pickBal:k=>pickBal(k),hoverBal:(k,on)=>hoverBal(k,on),pickPit:k=>pickPit(k),hoverPit:(k,on)=>hoverPit(k,on),hold:(k,on)=>{const q=BAL[k];if(on){q.held=1;q.hold=0}else{q.held=0;if(q.hold>.5)burst(q)}},chip:s=>{if(cur&&cur.k==='b'){const b=[...card.querySelectorAll('.ia-chip')].find(x=>x.dataset.s===s);b&&b.click()}},sel:k=>toggleSel(k),close,projFor};
 }
