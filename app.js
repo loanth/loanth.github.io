@@ -3,7 +3,7 @@ import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 import {RoundedBoxGeometry} from 'three/addons/geometries/RoundedBoxGeometry.js';
 import {Reflector} from 'three/addons/objects/Reflector.js';
-import {splitStatic,vnF,grassCuller,tinyCuller,uploadTextures} from './perf.js';
+import {prefetcher,skyEnv,splitStatic,vnF,grassCuller,tinyCuller,uploadTextures} from './perf.js';
 {
 const $=s=>document.querySelector(s);
 const T=THREE;
@@ -527,7 +527,7 @@ const mkSky=(ex,maxV)=>new T.ShaderMaterial({uniforms:{d0:{value:null},d1:{value
 const skyMat=mkSky(1.35,10),envMat=mkSky(1,300);
 const sky=new T.Mesh(new T.SphereGeometry(4500,48,24),skyMat);sky.renderOrder=-1;sky.frustumCulled=false;S.add(sky);
 const pmrem=new T.PMREMGenerator(R),envS=new T.Scene();envS.add(new T.Mesh(new T.SphereGeometry(10,48,24),envMat));
-let envRT=null,envK=-1;function updEnv(u,force){const k=Math.round(u*(QL===2?40:QL===1?20:10));if(k===envK&&!force)return;envK=k;const o=envRT;envRT=pmrem.fromScene(envS,0);S.environment=envRT.texture;if(o)o.dispose()}
+let envK=-1;const envG=skyEnv(T,R,pmrem,envS,t=>{S.environment=t});function updEnv(u,force){if(!force)envG.step();const k=Math.round(u*(QL===2?40:QL===1?20:10));if(!force&&k===envK)return;const far=force||Math.abs(k-envK)>2&&envK>=0;if(envG.busy&&!far)return;envK=k;envG.start(far)}
 const clouds=new T.Group();
 
 /* ---------- lights ---------- */
@@ -2413,12 +2413,13 @@ function radSnap(q){radQ=null;try{const g=q.r.g;if(!g)return;g.updateWorldMatrix
  cam.position.copy(rdCam.position);cam.quaternion.copy(rdCam.quaternion);cam.near=.5;cam.clearViewOffset();const W0=R.domElement.width,H0=R.domElement.height;cam.fov=rdCam.fov*Math.max(1,(W0/H0)/(4/3)>1?1:(4/3)/(W0/H0));cam.aspect=W0/H0;cam.updateProjectionMatrix();finM.uniforms.spd.value=0;finM.uniforms.grK.value=0;finM.uniforms.flK.value=0;
  render();const ch=Math.min(H0,W0*.75),cw=ch*4/3,c=document.createElement('canvas');c.width=640;c.height=520;const x=c.getContext('2d');x.drawImage(R.domElement,(W0-cw)/2,(H0-ch)/2,cw,ch,0,40,640,480);
  cam.position.copy(sv.p);cam.quaternion.copy(sv.q);cam.fov=sv.f;cam.aspect=sv.a;cam.near=sv.n;if(sv.v)cam.setViewOffset(sv.v.fullWidth,sv.v.fullHeight,sv.v.offsetX,sv.v.offsetY,sv.v.width,sv.v.height);cam.updateProjectionMatrix();finM.uniforms.spd.value=sv.s;finM.uniforms.grK.value=sv.g;finM.uniforms.flK.value=sv.l;
- const im=x.getImageData(0,40,640,480),d=im.data;for(let i=0;i<d.length;i+=4){let y=d[i]*.3+d[i+1]*.59+d[i+2]*.11;y=Math.max(0,Math.min(255,(y-120)*1.3+112+(Math.random()-.5)*20));d[i]=y;d[i+1]=y;d[i+2]=y*.94}x.putImageData(im,0,40);
+ // retouche du cliché un peu plus tard : relire l'image tout de suite figerait la route
+ setTimeout(()=>{try{const im=x.getImageData(0,40,640,480),d=im.data;for(let i=0;i<d.length;i+=4){let y=d[i]*.3+d[i+1]*.59+d[i+2]*.11;y=Math.max(0,Math.min(255,(y-120)*1.3+112+(Math.random()-.5)*20));d[i]=y;d[i+1]=y;d[i+2]=y*.94}x.putImageData(im,0,40);
  const gr=x.createRadialGradient(320,280,120,320,280,420);gr.addColorStop(0,'rgba(0,0,0,0)');gr.addColorStop(1,'rgba(0,0,0,.55)');x.fillStyle=gr;x.fillRect(0,40,640,480);
  x.fillStyle='#111';x.fillRect(0,0,640,40);x.fillStyle='#f2c200';x.font='600 19px "Saira Condensed",monospace';x.textBaseline='middle';const dt=new Date(),z=n=>String(n).padStart(2,'0');
  x.fillText(`V ${q.kmh} KM/H   VMA 250   ${z(dt.getDate())}/${z(dt.getMonth()+1)}/${dt.getFullYear()}  ${z(dt.getHours())}:${z(dt.getMinutes())}:${z(dt.getSeconds())}   RADAR ${q.n}/3`,14,21);
  x.strokeStyle='rgba(242,194,0,.9)';x.lineWidth=2;const bx=320,by=300;x.beginPath();for(const[sx,sy]of[[-1,-1],[1,-1],[1,1],[-1,1]]){x.moveTo(bx+sx*70,by+sy*100);x.lineTo(bx+sx*70-sx*20,by+sy*100);x.moveTo(bx+sx*70,by+sy*100);x.lineTo(bx+sx*70,by+sy*100-sy*20)}x.stroke();
- radCard(c,q)}catch(e){console.error(e)}}
+ radCard(c,q)}catch(e){console.error(e)}},150)}catch(e){console.error(e)}}
 /* album des flashs : les clichés de la session, dans le menu ≡ (clic = enregistrer) */
 let RALB=[];try{RALB=JSON.parse(sessionStorage.getItem('lt-ralb')||'[]')}catch(e){}
 function ralbShow(){const al=document.querySelector('#goto-l .ralb'),hh=document.querySelector('#goto-l .rah');if(!al)return;al.hidden=hh.hidden=!RALB.length;al.replaceChildren(...RALB.map(r=>{const a=document.createElement('a');a.href=r.u;a.download='flash-radar-'+r.k+'kmh.jpg';a.title='Flashé à '+r.k+' km/h · enregistrer';const im=new Image();im.src=r.u;im.alt='Cliché du radar, '+r.k+' km/h';a.append(im,Object.assign(document.createElement('span'),{textContent:r.k+' km/h'}));return a}))}
@@ -3198,6 +3199,10 @@ const visit=()=>visP||(visP=import('./visite/index.js').then(m=>m.default({T,R,S
 /* porte d'entrée de chaque bâtiment (repère du bâtiment) : la caméra marche jusque-là */
 const DOORX=[0,0,2.2,0],VKEY=['college','lycee','iveco','irup'];
 function enterBat(bi){const b=CAMPUS[bi];if(!started||PRD.on||VIS.f||cine>=0)return;b.g.updateMatrixWorld();const at=(z,y)=>b.g.localToWorld(V(DOORX[bi],y,b.dp/2+z));visit().then(v=>v.enter(VKEY[bi],{bi,door:{p:at(2.1,1.75),l:at(-5,1.6),arc:.6}})).catch(e=>{console.warn('visite',e);openBat(bi)})}
+/* fichiers des visites, demandés en douce quand la moto approche : [de, à, pages, matières, meubles] */
+const PREV=prefetcher([[.045,.2,['index','kit','college'],['herringbone_parquet','painted_plaster_wall'],['SchoolChair_01','SchoolDesk_01','metal_office_desk','wall_clock','wooden_bookshelf_worn']],
+ [.06,.2,['lycee','irup'],['laminate_floor_02'],[]],[.075,.2,['iveco'],['concrete_floor_02'],['industrial_pastic_container','industrial_storage_cart','metal_tool_chest','utility_box_01']],
+ [.17,.32,['index','kit','nacelle'],['hessian_230'],[]],[.76,.92,['index','kit','stand'],['concrete_floor_02','painted_plaster_wall'],['industrial_storage_cart','metal_tool_chest','old_tyre']]]);
 window.__visit=visit;window.__enterBat=enterBat;
 $('#bt-x').onclick=closeBat;
 const uiHit=e=>e.target.closest&&e.target.closest('.panel,button,a,input,textarea,.map,#start,#pr,#lb');
@@ -3619,7 +3624,7 @@ function frame(now){requestAnimationFrame(frame);if(!BLD.rdy||document.documentE
  let j=-1;for(let k=0;k<PF.length;k++)if(uf>PF[k]-.0285&&uf<PF[k]+.0085){j=k;break}if(!started)j=-1;if(j!==curPj)setPj(j);
  if(j>=0)act='projets';navB.forEach(b=>b.classList.toggle('on',b.dataset.id===act));window.__act=act;PNL=started&&(act||j>=0)&&!(cine>=0&&cine<3.6)?1:0;
  const kmh=Math.min(299,Math.round(spd*1.15));kmhE.textContent=kmh;garc.setAttribute('stroke-dasharray',(kmh/299*100).toFixed(1)+' 100');ndl.setAttribute('transform',`rotate(${-120+kmh/299*240} 95 85)`);
- gearE.textContent=kmh<2?'N':Math.min(6,1+Math.floor(kmh/48));if(t-dashL>.1){dashL=t;drawDash(kmh,gearE.textContent,Math.max(kmh<2?.08:((kmh%48)/48)*.8+.2,burn*(.6+.38*Math.abs(Math.sin(t*3.7)))),brk>.3)}odoE.textContent=((s-S0)/1000*4).toFixed(2).replace('.',',')+' km';
+ gearE.textContent=kmh<2?'N':Math.min(6,1+Math.floor(kmh/48));if(t-dashL>.1){dashL=t;if(started&&cine<0)PREV(uf);drawDash(kmh,gearE.textContent,Math.max(kmh<2?.08:((kmh%48)/48)*.8+.2,burn*(.6+.38*Math.abs(Math.sin(t*3.7)))),brk>.3)}odoE.textContent=((s-S0)/1000*4).toFixed(2).replace('.',',')+' km';
  MM(t,uf,hd);mdone.setAttribute('stroke-dasharray',(Math.max(0,(s-S0)/(S1-S0))*100).toFixed(2)+' 100');
  if(eng&&AC){const rpm=Math.max(kmh<2?.04:((kmh%48)/48)*.8+.2,burn*(.6+.38*Math.abs(Math.sin(t*3.7)))),rv=1150+rpm*9300,ct=AC.currentTime,thr=Math.max(burn,sm(-20,160,acc*(dirT<0?-1:1)));
   eng.st.rT=rv;eng.st.thr=thr;eng.g.gain.setTargetAtTime(sound?(.32+thr*.12+burn*.1)*(1-(GAR.pk||0)):0,ct,.12);
@@ -3640,7 +3645,8 @@ function unq(j){const q=Uint8Array.from(atob(j._qb),c=>c.charCodeAt(0)),bin=new 
   if(e.t==='u16'){const u=new Uint16Array(qb,e.s,f.length);for(let i=0;i<m;i++)for(let k=0;k<c;k++)f[i*c+k]=e.mn[k]+u[i*c+k]/65535*e.r[k]}
   else{const u=new Int8Array(qb,e.s,f.length);for(let i=0;i<m;i++){const x=u[i*3]/127,y=u[i*3+1]/127,z=u[i*3+2]/127,l=Math.hypot(x,y,z)||1;f[i*3]=x/l;f[i*3+1]=y/l;f[i*3+2]=z/l}}}
  delete j._q;delete j._qb;return bin}
-async function glb(GL,n){const j=await (await fetch('assets/'+n+'/'+n+'.q.json')).json();const bin=unq(j);delete j.buffers[0].uri;
+const NONRM=/^(grass|celandine)/;
+async function glb(GL,n){const j=await (await fetch('assets/'+n+'/'+n+'.q.json')).json();const bin=unq(j);delete j.buffers[0].uri;if(NONRM.test(n))for(const m of j.materials)delete m.normalTexture;
  const js=new TextEncoder().encode(JSON.stringify(j));const jl=(js.length+3)&~3,bl=(bin.length+3)&~3,buf=new ArrayBuffer(12+8+jl+8+bl),dv=new DataView(buf),u8=new Uint8Array(buf);
  dv.setUint32(0,0x46546C67,true);dv.setUint32(4,2,true);dv.setUint32(8,buf.byteLength,true);dv.setUint32(12,jl,true);dv.setUint32(16,0x4E4F534A,true);u8.fill(32,20,20+jl);u8.set(js,20);
  dv.setUint32(20+jl,bl,true);dv.setUint32(24+jl,0x004E4942,true);u8.set(bin,28+jl);return GL.parseAsync(buf,'assets/'+n+'/')}
@@ -3652,24 +3658,26 @@ async function boot(){
  const hd=f=>TL.loadAsync('assets/'+f).then(t=>{t.wrapS=T.RepeatWrapping;t.minFilter=t.magFilter=T.NearestFilter;t.generateMipmaps=false;return t});
  const fonts=Promise.race([document.fonts?Promise.all([document.fonts.load('800 80px "Saira Condensed"'),document.fonts.load('italic 900 80px "Saira Condensed"'),document.fonts.load('600 30px Saira')]):Promise.resolve(),new Promise(r=>setTimeout(r,2500))]);
   const r=await Promise.all([lt('aerial_grass_rock_diffuse.webp'),lt('aerial_grass_rock_nor_gl.webp',false),lt(QL>0?'ph/marble_cliff_03_diff.webp':'rock_face_diffuse.webp'),lt(QL>0?'ph/asphalt_01_diff'+(QL<2?'_s':'')+'.webp':'asphalt_02_diffuse.webp'),lt(QL>0?'ph/asphalt_01_nor_gl.webp':'asphalt_02_nor_gl.webp',false),lt(QL>0?'ph/asphalt_01_rough.webp':'asphalt_02_rough.webp',false),lt('gravel_road_diffuse.webp'),
-  bg('alps_field_bg_m.webp'),null,null,hd('alps_field_env'+ESFX),null,null,
+  bg('alps_field_bg_m.webp'),null,null,hd('alps_field_env_s.png'),null,null,
   opt(glb(GL,'grass_medium_01')),null,null,null,null,
   lt('fir_imp_col_s.webp'),lt('fir_imp_nor_s.webp',false),opt(lt('grass_cards.webp')),Promise.resolve(null),fonts]);
  Object.assign(TX,{grass:r[0],grassN:r[1],rock:r[2],asph:r[3],asphN:r[4],asphR:r[5],grav:r[6]});{const t=new T.DataTexture(new Uint8Array([128,128,255,255]),1,1);t.needsUpdate=true;TX.gravN=t;TX.gravMs=[];if(QL>0)lt('gravel_road_nor_gl.webp',false).then(n=>{TX.gravN=n;for(const m of TX.gravMs){n.repeat.copy(m.map.repeat);m.normalMap=n}}).catch(()=>{})}
  const sc_=i=>r[i]&&r[i].scene;Object.assign(MODELS,{grass:sc_(13)});const GL2=new GLTFLoader(),lateP=Promise.all([opt(glb(GL2,'grass_medium_02')),opt(glb(GL2,'celandine_01')),opt(glb(GL2,'fern_02')),opt(glb(GL2,'rock_moss_set_01'))]);Object.assign(TX,{imp:r[18],impN:r[19],gcard:r[20]});if(r[20])r[20].wrapS=r[20].wrapT=T.ClampToEdgeWrapping;for(const q of[r[18],r[19]])q.wrapS=q.wrapT=T.ClampToEdgeWrapping;
  ['d0','d1','d2'].forEach((k,i)=>{skyMat.uniforms[k].value=r[7];envMat.uniforms[k].value=r[10]});envMat.uniforms.rg.value=1;
- const skies=()=>{[['d1','champagne_castle_1'],['d2','rogland_clear_night']].forEach(([k,n])=>{const L2=new T.TextureLoader();Promise.all([L2.loadAsync('assets/'+n+'_bg'+SFX),L2.loadAsync('assets/'+n+'_env'+ESFX)]).then(([b,e])=>{b.colorSpace=T.SRGBColorSpace;b.wrapS=T.RepeatWrapping;b.minFilter=T.LinearFilter;b.generateMipmaps=false;e.wrapS=T.RepeatWrapping;e.minFilter=e.magFilter=T.NearestFilter;e.generateMipmaps=false;try{R.initTexture(b);R.initTexture(e)}catch(_){}skyMat.uniforms[k].value=b;envMat.uniforms[k].value=e;envK=-1}).catch(()=>{})})};
+ const skies=()=>{if(QL===2)new T.TextureLoader().loadAsync('assets/alps_field_env.png').then(e=>{e.wrapS=T.RepeatWrapping;e.minFilter=e.magFilter=T.NearestFilter;e.generateMipmaps=false;try{R.initTexture(e)}catch(_){}envMat.uniforms.d0.value=e;envK=-1}).catch(()=>{});[['d1','champagne_castle_1'],['d2','rogland_clear_night']].forEach(([k,n])=>{const L2=new T.TextureLoader();Promise.all([L2.loadAsync('assets/'+n+'_bg'+SFX),L2.loadAsync('assets/'+n+'_env'+ESFX)]).then(([b,e])=>{b.colorSpace=T.SRGBColorSpace;b.wrapS=T.RepeatWrapping;b.minFilter=T.LinearFilter;b.generateMipmaps=false;e.wrapS=T.RepeatWrapping;e.minFilter=e.magFilter=T.NearestFilter;e.generateMipmaps=false;try{R.initTexture(b);R.initTexture(e)}catch(_){}skyMat.uniforms[k].value=b;envMat.uniforms[k].value=e;envK=-1}).catch(()=>{})})};
  prog(88);await new Promise(res=>setTimeout(res,30));
  {const done=new Set();bike.traverse(o=>{if(!o.isMesh)return;for(const m of[].concat(o.material)){if(!m||!m.isMeshStandardMaterial||done.has(m))continue;done.add(m);const ob=m._obc,ck=m.customProgramCacheKey;
   m.onBeforeCompile=function(sh,r){if(ob)ob.call(this,sh,r);sh.fragmentShader=sh.fragmentShader.replace('#include <lights_fragment_end>','#include <lights_fragment_end>\n#ifdef FOG_EXP2\n{vec3 vv=normalize(vViewPosition);float fr=pow(1.-clamp(dot(normal,vv),0.,1.),3.);vec3 sd=normalize((viewMatrix*vec4(fogSunD,0.)).xyz);float bk=max(dot(sd,-vv),0.);reflectedLight.indirectSpecular+=fogSunC*fr*(.3+1.4*bk);}\n#endif')};
   m.customProgramCacheKey=function(){return (ck?ck.call(this):'')+'|rim'};m.needsUpdate=true}})}
- build();gates();startGate();billboards();tunnel();campus();balloons();pitlane();finale();eggBuild();radBuild();pedBuild();tollBuild();deco();splitStatic(T,S);prog(100);const wP=warmA();
+ build();gates();startGate();billboards();tunnel();campus();balloons();pitlane();finale();eggBuild();radBuild();pedBuild();tollBuild();deco();splitStatic(T,S);prog(100);
+ // bouton utilisable tout de suite ; le ciel vient avant les shaders, sinon chaque matière est compilée deux fois (sans puis avec reflets)
+ goB.disabled=muteB.disabled=false;goB.textContent='Démarrer le moteur';goB.focus();
+ const wP=new Promise(r=>requestAnimationFrame(()=>setTimeout(r))).then(()=>{day(0);updEnv(0,true);return warmA()});
  const iP=import('./interact.js').then(m=>m.default({T,S,R,cam,PI,V,UP,W,SP,SD,TG,N,L,at,tex,emis,graph,BAL,PIT,PICK,ACT,ONF,FACE2D,PROJ,PF,enterPR,goF,toast,RM,MOB:MOBUI,$,visit,VIS,state:()=>({s,u:s/L,started,view:VIEW,pr:PRD.on,bike:bike.position,lane})})).catch(e=>console.warn('interact',e));
  // rien n'est dessiné tant que les shaders compilent en parallèle et que les textures montent par tranches : la page de départ reste fluide
- const rP=Promise.all([wP,iP]).then(()=>warmA()).then(()=>uploadTextures(R,S)).catch(e=>console.warn('warm',e)).then(()=>{BLD.rdy=true;skies()});
- day(0);updEnv(0,true);cam.position.copy(SP[0]).add(V(-3,1.2,-5));camLook.copy(SP[0]);
+ const rP=Promise.all([wP,iP]).then(()=>warmA()).then(()=>uploadTextures(R,S)).catch(e=>console.warn('warm',e)).then(()=>{try{finM.uniforms.grK.value=.1;finM.uniforms.spd.value=0;render()}catch(e){console.warn('1re image',e)}BLD.rdy=true;skies()});
+ cam.position.copy(SP[0]).add(V(-3,1.2,-5));camLook.copy(SP[0]);
  scrollTo(0,0);requestAnimationFrame(frame);
- goB.disabled=muteB.disabled=false;goB.textContent='Démarrer le moteur';goB.focus();
  Promise.all([rP,lateP]).then(async([,L4])=>{const old=new Set(S.children);const q=i=>L4[i]&&L4[i].scene;Object.assign(MODELS,{grass2:q(0),flower:q(1),fern:q(2),rocks:q(3)});try{BLD.late&&BLD.late()}catch(e){console.warn('late',e)}const nw=S.children.filter(o=>!old.has(o)&&o.visible);for(const o of nw)o.visible=false;await warmA();await uploadTextures(R,S);for(const o of nw)o.visible=true}).then(()=>new Promise(r=>(window.requestIdleCallback||(f=>setTimeout(f,60)))(r,{timeout:1500}))).then(()=>{TC.scan();HIRES.unshift([TX.imp,'fir_imp_col.webp'],[TX.impN,'fir_imp_nor.webp'],[r[7],'alps_field_bg.webp']);return hires()});
  const idle=window.requestIdleCallback||(f=>setTimeout(f,1));setTimeout(()=>idle(()=>PRJ.forEach((p,j)=>{if(!PMOD[p.k])import('./env/'+p.k+'.js').then(m=>PMOD[p.k]=PMOD[p.k]||m).catch(()=>{})})),9000);
 /* lien direct vers une section (#parcours, #competences…) : on y va sans la cinématique de départ */
