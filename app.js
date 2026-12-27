@@ -2581,16 +2581,23 @@ function deco(){
   const dk=new dzBag();for(const sd of[-1,1]){const a=sd*(W+2.55);dk.add(strip(a,a,-2.2,.02))}
   const trus=dk.mesh(trM);if(QL===0)g.add(trus);
   // QL>0: real riveted Warren trusses under the deck, 3D railings, dressed-stone pylons (Poly Haven sandstone_blocks_05)
-  if(QL>0){const segs=[],rails=[],Z1=V(0,0,1),dv=V(0,0,0),q=new T.Quaternion(),m4=new T.Matrix4(),seg=(L_,a2,b2,t,t2)=>L_.push([a2.clone(),b2.clone(),t,t2??t]);
+  if(QL>0){const gus=[],segs=[],rails=[],Z1=V(0,0,1),dv=V(0,0,0),q=new T.Quaternion(),m4=new T.Matrix4(),seg=(L_,a2,b2,t,t2)=>L_.push([a2.clone(),b2.clone(),t,t2??t]);
    const at2=(f,lat,y)=>{const ix=Math.round(lerp(i0,i1,f)),p=SP[ix],sd=SD[ix];return V(p.x+sd.x*lat,p.y+y,p.z+sd.z*lat)};const np=Math.round(SP[i0].distanceTo(SP[i1])/2.6);
    for(const sd of[-1,1]){const lat=sd*(W+2.55);for(let k=0;k<np;k++){const f0=k/np,f1=(k+1)/np,T0=at2(f0,lat,-.3),T1=at2(f1,lat,-.3),B0=at2(f0,lat,-2.1),B1=at2(f1,lat,-2.1);
-     seg(segs,T0,T1,.34,.42);seg(segs,B0,B1,.34,.42);seg(segs,B0,T0,.2);seg(segs,k%2?B0:T0,k%2?T1:B1,.18);
+     seg(segs,T0,T1,.34,.42);seg(segs,B0,B1,.34,.42);for(const [yy,ff] of[[-.3,f0],[-2.1,f0]])for(const e2 of[-1,1]){const c0=at2(ff,lat+e2*.18,yy),dd=at2(f1,lat+e2*.18,yy).sub(c0).normalize();gus.push([c0.clone().addScaledVector(dd,-.36),c0.clone().addScaledVector(dd,.36),.02,.6])}seg(segs,B0,T0,.2);seg(segs,k%2?B0:T0,k%2?T1:B1,.18);
      if(sd>0){const O0=at2(f0,-lat,-2.1);seg(segs,B0,O0,.16);if(k%2===0)seg(segs,B0,at2(f1,-lat,-2.1),.1)}}
     seg(segs,at2(1,lat,-.3),at2(1,lat,-2.1),.2);
     const rl=sd*(W+2.05);for(let k=0;k<=np*2;k++){const f=k/(np*2);seg(rails,at2(f,rl,.05),at2(f,rl,1.12),.07)}
     for(const [y,t] of[[1.12,.09],[.62,.05],[.3,.05]])for(let k=0;k<np;k++)seg(rails,at2(k/np,rl,y),at2((k+1)/np,rl,y),t)}
    const mk=(L_,mt)=>{const I=new T.InstancedMesh(new T.BoxGeometry(1,1,1),mt,L_.length);L_.forEach(([a2,b2,t,t2],j)=>{dv.subVectors(b2,a2);const ln=dv.length();q.setFromUnitVectors(Z1,dv.normalize());m4.compose(a2.clone().lerp(b2,.5),q,V(t,t2,ln+.02));I.setMatrixAt(j,m4)});I.castShadow=I.receiveShadow=true;g.add(I);return I};
-   mk(segs,red);mk(rails,new T.MeshStandardMaterial({color:0x2e3236,metalness:.7,roughness:.38}));
+   // acier peint vieilli : peinture oxyde passée, coulures de rouille verticales, écaillage aux arêtes, rouille plus rugueuse
+   const trM=new T.MeshStandardMaterial({color:0x86301e,metalness:.35,roughness:.62});trM.customProgramCacheKey=()=>'trussw1';
+   trM.onBeforeCompile=sh=>{sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 vTw;').replace('#include <project_vertex>','#include <project_vertex>\n{vec4 tw=vec4(transformed,1.);\n#ifdef USE_INSTANCING\ntw=instanceMatrix*tw;\n#endif\nvTw=(modelMatrix*tw).xyz;}');
+    sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nvarying vec3 vTw;float tH(vec3 p){return fract(sin(dot(p,vec3(127.1,311.7,74.7)))*43758.5);}float tN(vec3 p){vec3 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(mix(tH(i),tH(i+vec3(1,0,0)),f.x),mix(tH(i+vec3(0,1,0)),tH(i+vec3(1,1,0)),f.x),f.y),mix(mix(tH(i+vec3(0,0,1)),tH(i+vec3(1,0,1)),f.x),mix(tH(i+vec3(0,1,1)),tH(i+1.),f.x),f.y),f.z);}')
+     .replace('#include <color_fragment>','#include <color_fragment>\nfloat tn=tN(vTw*1.3)*.6+tN(vTw*4.7)*.3+tN(vTw*17.)*.1;float st=tN(vec3(vTw.x*9.,vTw.y*.35,vTw.z*9.));float ru=smoothstep(.46,.66,tn*.7+st*.45);float fd=tN(vTw*.35);\ndiffuseColor.rgb*=mix(vec3(1.),vec3(1.12,1.,.92),fd)*(.82+.3*tn);diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.2,.085,.035)*(.7+.6*tN(vTw*31.)),ru);diffuseColor.rgb*=1.-.4*smoothstep(.58,.9,st)*(1.-ru);')
+     .replace('#include <roughnessmap_fragment>','#include <roughnessmap_fragment>\nroughnessFactor=mix(roughnessFactor,.9,ru);')
+     .replace('#include <metalnessmap_fragment>','#include <metalnessmap_fragment>\nmetalnessFactor=mix(metalnessFactor,.15,ru);')};
+   mk(segs,trM);mk(gus,trM);mk(rails,new T.MeshStandardMaterial({color:0x2e3236,metalness:.7,roughness:.38}));
    const ld=new T.TextureLoader();ld.load('assets/ph/sandstone_blocks_05_diff.webp',t=>{t.colorSpace=T.SRGBColorSpace;t.wrapS=t.wrapT=T.RepeatWrapping;t.anisotropy=ANI;pylM.map=t;pylM.color.setRGB(1.05,1.02,.98)});
    ld.load('assets/ph/sandstone_blocks_05_nor_gl.webp',t=>{t.wrapS=t.wrapT=T.RepeatWrapping;t.anisotropy=ANI;pylM.normalMap=t;pylM.normalScale.set(1.3,1.3)})}
   const sb=new dzBag();sb.add(strip(-W-2.6,W+2.6,-.35,-.35,true));sb.add(strip(-W-2.6,W+2.6,-2.2,-2.2,true));g.add(sb.mesh(steel));
