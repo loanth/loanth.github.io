@@ -51,7 +51,7 @@ const HF=(R.capabilities.isWebGL2&&(R.extensions.has('EXT_color_buffer_float')||
 const S=window.__S=new T.Scene();S.fog=new T.FogExp2(0xa9b6c4,.00085);
 /* aerial perspective: exponential height fog + sun in-scattering (main scene only; project rides keep linear Fog) */
 const FOGU={uCl:{value:new T.Vector3(0,0,0)},fogSunD:{value:new T.Vector3(0,1,0)},fogSunC:{value:new T.Color(0,0,0)},fogHg:{value:new T.Vector3(.0032,0,110)}};
-{const SC=T.ShaderChunk;{const o='getShadow( directionalShadowMap[ i ], directionalLightShadow.shadowMapSize, directionalLightShadow.shadowBias, directionalLightShadow.shadowRadius, vDirectionalShadowCoord[ i ] ) : 1.0;';if(SC.lights_fragment_begin.includes(o))SC.lights_fragment_begin=SC.lights_fragment_begin.replace(o,'mix( 1.0, '+o.replace(' : 1.0;','')+', smoothstep( .5, .36, max( abs( vDirectionalShadowCoord[ i ].x - .5 ), abs( vDirectionalShadowCoord[ i ].y - .5 ) ) ) ) : 1.0;')}
+{const SC=T.ShaderChunk;{const o='getShadow( directionalShadowMap[ i ], directionalLightShadow.shadowMapSize, directionalLightShadow.shadowBias, directionalLightShadow.shadowRadius, vDirectionalShadowCoord[ i ] ) : 1.0;';if(SC.lights_fragment_begin.includes(o))SC.lights_fragment_begin=SC.lights_fragment_begin.replace(o,'mix( 1.0, '+o.replace(' : 1.0;','')+', smoothstep( .5, .36, max( abs( vDirectionalShadowCoord[ i ].x - .5 ), abs( vDirectionalShadowCoord[ i ].y - .5 ) ) ) * smoothstep( 1.0, .8, vDirectionalShadowCoord[ i ].z ) ) : 1.0;')}
  SC.fog_pars_vertex='#ifdef USE_FOG\nvarying float vFogDepth;varying vec3 vFogV;\n#endif';
  SC.fog_vertex='#ifdef USE_FOG\nvFogDepth=-mvPosition.z;vFogV=mvPosition.xyz;\n#endif';
  SC.fog_pars_fragment='#ifdef USE_FOG\nuniform vec3 fogColor;varying float vFogDepth;varying vec3 vFogV;uniform vec3 uCl;\nfloat clH(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}float clN(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(clH(i),clH(i+vec2(1,0)),f.x),mix(clH(i+vec2(0,1)),clH(i+vec2(1,1)),f.x),f.y);}\nfloat cloudSh(){if(uCl.y<.01)return 1.;vec3 wp=cameraPosition+vFogV*mat3(viewMatrix);vec2 q=wp.xz*.011+vec2(uCl.x*.03,uCl.x*.012);float n=clN(q)*.62+clN(q*2.3+7.1)*.38;return 1.-uCl.y*smoothstep(.52,.68,n);}\n#ifdef FOG_EXP2\nuniform float fogDensity;uniform vec3 fogSunD;uniform vec3 fogSunC;uniform vec3 fogHg;\n#else\nuniform float fogNear;uniform float fogFar;\n#endif\n#endif';
@@ -172,6 +172,7 @@ const gh0=(x,z,ry,d)=>ry-.25+sm(9,80,d)*(nz(x,z)*.3+2+Math.min(d,500)*.025)+sm(2
 const SEu=(L-26)/L,PE=curve.getPointAt(SEu),TE=curve.getTangentAt(SEu).setY(0).normalize(),PC=PE.clone().addScaledVector(TE,12),PR=16;
 const gh=(x,z,ry,d)=>{let y=gh0(x,z,ry,d);const px=x-PC.x,pz=z-PC.z,pd=Math.hypot(px,pz),al=px*TE.x+pz*TE.z,lat=Math.abs(-px*TE.z+pz*TE.x);
  for(const e of EX)if(e.flat){const dd=Math.hypot(x-e.x,z-e.z);if(dd<e.r+9)y=lerp(e.y-.2,y,sm(e.r,e.r+9,dd))}
+ if(d<W+6)y=Math.min(y,ry-.06+Math.max(0,d-W-.8)*.3);// une plate-forme (pit lane, maison) ne doit jamais recouvrir la chaussée
  {const [al,lt]=tunLoc(x,z);if(al>.3&&al<TUN.len+8&&Math.abs(lt)<TUN.hw+5)y=Math.min(y,SP0.y-1.2)}
  y=lerp(PC.y-.3,y,sm(PR+1,PR+14,pd));if(al>PR+1){const k=sm(420,120,lat);y-=(sm(PR+1,PR+26,al)*22+sm(PR+26,220,al)*48)*k}return lakeY(x,z,gorgeY(x,z,y))};
 const nearEnd=(x,z,r)=>Math.hypot(x-PC.x,z-PC.z)<r||inGorge(x,z,8)||EX.some(e=>Math.hypot(x-e.x,z-e.z)<e.r+r-PR);
