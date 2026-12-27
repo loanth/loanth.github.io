@@ -102,7 +102,7 @@ const finM=new T.ShaderMaterial({uniforms:{t:{value:null},b1:{value:null},b2:{va
 vec3 agxC(vec3 x){vec3 x2=x*x,x4=x2*x2;return 15.5*x4*x2-40.14*x4*x+31.96*x4-6.868*x2*x+.4298*x2+.1191*x-.00232;}
 vec3 agx(vec3 v){const mat3 m=mat3(.842479062253094,.0423282422610123,.0423756549057051,.0784335999999992,.878468636469772,.0784336,.0792237451477643,.0791661274605434,.879142973793104);
  const float mn=-12.47393,mx=4.026069;v=m*max(v,vec3(1e-10));v=clamp(log2(v),mn,mx);v=(v-mn)/(mx-mn);v=agxC(v);
- float lu=dot(v,vec3(.2126,.7152,.0722));v=pow(max(v,0.),vec3(1.32));v=lu+1.62*(v-lu);
+ float lu=dot(v,vec3(.2126,.7152,.0722));v=pow(max(v,0.),vec3(1.38));v=lu+1.38*(v-lu);
  const mat3 mi=mat3(1.19687900512017,-.0528968517574562,-.0529716355144438,-.0980208811401368,1.15190312990417,-.0980434501171241,-.0990297440797205,-.0989611768448433,1.15107367264116);v=mi*v;return clamp(pow(max(v,0.),vec3(2.2)),0.,1.);}
 vec3 aces(vec3 x){return clamp((x*(2.51*x+.03))/(x*(2.43*x+.59)+.14),0.,1.);}
 float hs(vec2 p){return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453);}
@@ -112,7 +112,7 @@ void main(){vec2 c=vUv-.5;float r=length(c*vec2(res.x/res.y,1.));
  {vec2 px=1./res;vec3 nb=min(texture2D(t,vUv+vec2(px.x,0.)).rgb,vec3(6.))+min(texture2D(t,vUv-vec2(px.x,0.)).rgb,vec3(6.))+min(texture2D(t,vUv+vec2(0.,px.y)).rgb,vec3(6.))+min(texture2D(t,vUv-vec2(0.,px.y)).rgb,vec3(6.));col+=clamp((col-nb*.25)*.3*(1.-spd*.02),-.25*col,.25*col+.05);}
  float ca=(.001+spd*.0015)*r;col.r=texture2D(t,vUv-c*ca).r*.5+col.r*.5;col.b=texture2D(t,vUv+c*ca).b*.5+col.b*.5;
  if(aoK>0.){vec2 q=aoR;float o=texture2D(ao,vUv).r*.4+(texture2D(ao,vUv+vec2(q.x,0.)).r+texture2D(ao,vUv-vec2(q.x,0.)).r+texture2D(ao,vUv+vec2(0.,q.y)).r+texture2D(ao,vUv-vec2(0.,q.y)).r)*.15;col*=mix(1.,o,aoK);}
- col+=texture2D(b1,vUv).rgb*.26+texture2D(b2,vUv).rgb*.42;
+ col+=texture2D(b1,vUv).rgb*.19+texture2D(b2,vUv).rgb*.3;
  col+=texture2D(gr,vUv).rgb*grK*vec3(1.,.86,.66);
  vec2 g=1.-vUv,gv=(vec2(.5)-g)*.5;vec3 fl=vec3(0.);for(int i=1;i<4;i++){vec2 o=g+gv*float(i);float wg=pow(max(0.,1.-length(vec2(.5)-o)/.707),5.);fl+=texture2D(b2,o).rgb*wg*vec3(.7+.15*float(i),.8,1.1-.15*float(i));}
  float hl=smoothstep(.04,0.,abs(length((g-.5)*vec2(res.x/res.y,1.))-.32));fl+=texture2D(b2,.5+(g-.5)*.6).rgb*hl*.6;col+=fl*flK;
@@ -126,6 +126,10 @@ void main(){vec2 c=vUv-.5;float r=length(c*vec2(res.x/res.y,1.));
  // heure dorée : ombres bleu-sarcelle, hautes lumières orangées, noirs plus denses, saturation
  if(gold>0.){float l2=dot(col,vec3(.299,.587,.114));col+=gold*mix(vec3(-.035,-.004,.04),vec3(.065,.022,-.05),smoothstep(.12,.72,l2));col=mix(vec3(l2),col,1.+.16*gold);col=max(col-.04*gold,0.)/(1.-.04*gold);}
  col=mix(col,vec3(l),-.06);
+ // étalonnage film : chroma compressée sur les teintes trop vives (feuillages, ciel), noirs denses, épaule douce des hautes lumières
+ {float mxc=max(col.r,max(col.g,col.b)),mnc=min(col.r,min(col.g,col.b)),sat=(mxc-mnc)/max(mxc,1e-4),l4=dot(col,vec3(.299,.587,.114));col=mix(vec3(l4),col,1./(1.+1.1*max(sat-.42,0.)));
+  col=max(col-.018,0.)/(.982);col=col/(1.+.18*max(col-.75,0.));
+  col=mix(col,col*vec3(1.02,1.,.97),smoothstep(.45,.9,l4)*(1.-night));col=mix(col,col*vec3(.97,1.,1.04),(1.-smoothstep(.05,.35,l4))*(1.-night));}
  col*=1.-smoothstep(.4,1.1,r)*(.3+night*.2);
  col+=(hs(vUv*res+fract(time))-.5)*.028;
  gl_FragColor=vec4(col,1.);}`});
