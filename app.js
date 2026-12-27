@@ -203,9 +203,9 @@ vec3 rVo(vec2 p){vec2 i=floor(p),f=fract(p),mr=vec2(0.),mi=vec2(0.);float md=8.;
     float sk=floor(y/140.+rn(vec2(y*.004,3.))*.6),sA=rh(vec2(sk,4.1));vec3 tn=sA<.33?vec3(.78,.79,.82):sA<.7?vec3(1.):vec3(1.12,1.08,1.02);float jn=abs(fract(y/140.+rn(vec2(y*.004,3.))*.6)-.5)*140.;
     diffuseColor.rgb*=tn*(1.-.25*(1.-smoothstep(.02,.06,70.-jn)));
     vec2 pci=floor(vec2(y/9.,x/(W2*.5)));float pr=rh(pci+3.3);if(pr>.84){vec2 pf=fract(vec2(y/9.,x/(W2*.5)));vec2 lo=vec2(.12+.2*rh(pci+1.),.08+.25*rh(pci+2.)),hi=vec2(.6+.3*rh(pci+5.),.6+.35*rh(pci+6.));vec2 dd=min(pf-lo,hi-pf)*vec2(9.,W2*.5);float ins=min(dd.x,dd.y);if(ins>0.){diffuseColor.rgb*=pr>.93?.6:1.3;float sm_=1.-smoothstep(.0,.035,ins);gTar=max(gTar,sm_);}}
-    vec2 cq=vec2(y*.85,x*1.05);cq+=vec2(rn(cq*.9),rn(cq*.9+9.))*1.1+vec2(rn(cq*3.1),rn(cq*3.1+4.))*.22;vec3 vo=rVo(cq);float cw=fwidth(vo.x)*1.1+.018,ck=(1.-smoothstep(cw*.4,cw,vo.x))*step(.3,rh(vo.yz+.5))*smoothstep(.52,.68,rn(vec2(y,x)*.05+2.)+.25*rWt());
+    vec2 cq=vec2(y*.85,x*1.05);cq+=vec2(rn(cq*.9),rn(cq*.9+9.))*1.1+vec2(rn(cq*3.1),rn(cq*3.1+4.))*.22;vec3 vo=rVo(cq);float cw=fwidth(vo.x)*1.1+.018,ck=(1.-smoothstep(cw*.4,cw,vo.x))*step(.3,rh(vo.yz+.5))*smoothstep(.72,.86,rn(vec2(y,x)*.035+2.)+.12*rWt());
     float lg=abs(x-W2*.5+.35*sin(y*.21)+.2*sin(y*.067));float lw=fwidth(lg)+.025;ck=max(ck,(1.-smoothstep(lw*.35,lw,lg))*smoothstep(.35,.55,rn(vec2(y*.03,1.))));
-    gTar=max(gTar,ck);diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.035,.035,.04),gTar*.9);}`:''}
+    gTar=max(gTar,ck);diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.035,.035,.04),gTar*.7);}`:''}
    gRn=(1.-smoothstep(uRn.x-40.,uRn.x+25.,vRp.z))*smoothstep(uRn.y-25.,uRn.y+40.,vRp.z);gPd=gRn*smoothstep(.5,.78,rn(vRp.xz*vec2(.16,.05))*.7+wt*.35+rn(vRp.xz*.9)*.12);diffuseColor.rgb*=(1.-.38*gRn)*(1.-.35*gPd);}`)
   .replace('#include <roughnessmap_fragment>',`#include <roughnessmap_fragment>
   roughnessFactor*=(1.-.28*rWt())*(1.-.2*gZs);roughnessFactor=max(roughnessFactor,.42);roughnessFactor=mix(roughnessFactor,.5,gTar*.85);roughnessFactor=mix(roughnessFactor,.26,gRn*.75);roughnessFactor=mix(roughnessFactor,.2,gPd);`)
