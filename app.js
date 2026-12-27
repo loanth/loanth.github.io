@@ -448,10 +448,12 @@ vec2 hs(vec2 w){vec2 g=(w-uO)/uCs,i=floor(g),f=g-i,t=(i+.5)/uSz,d=1./uSz;vec2 a=
   mt.customProgramCacheKey=()=>'gcard';const fm=new T.Mesh(g,mt);fm.frustumCulled=false;fm.receiveShadow=true;fm.layers.set(1);S.add(fm);window.__fm=fm}
 
  // posts with reflectors
- const NP=Math.floor(N/9)*2,posts=new T.InstancedMesh(new T.BoxGeometry(.14,1,.14),new T.MeshStandardMaterial({color:0xf2efe8,roughness:.6}),NP);
- const reflM=new T.MeshStandardMaterial({color:0xff5a1f,emissive:0xff3b1f,emissiveIntensity:.4}),refl=new T.InstancedMesh(new T.BoxGeometry(.16,.2,.16),reflM,NP);emis.push([reflM,.4,3]);
- let pk=0;for(let i=0;i<N&&pk<NP;i+=9)for(const sd of[-1,1]){v.copy(SP[i]).addScaledVector(SD[i],sd*(W+2.1));v.y+=nearEnd(v.x,v.z,PR+2)?-50:.5;m.makeTranslation(v.x,v.y,v.z);posts.setMatrixAt(pk,m);m.makeTranslation(v.x,v.y+.32,v.z);refl.setMatrixAt(pk,m);pk++}
- posts.castShadow=true;S.add(posts,refl);
+ // balise de bord J6 : profil triangulaire à coins arrondis (face plate vers la chaussée), bande noire en tête, catadioptre orange
+ const bzP=(r,y0,y1,f)=>{const sh=new T.Shape(),P=[[0,-r*1.15],[r*1.1,r*.55],[-r*1.1,r*.55]],k=.32;for(let j=0;j<3;j++){const a2=P[j],b2=P[(j+1)%3],c2=P[(j+2)%3],s0=[a2[0]+(c2[0]-a2[0])*k,a2[1]+(c2[1]-a2[1])*k],s1=[a2[0]+(b2[0]-a2[0])*k,a2[1]+(b2[1]-a2[1])*k];j?sh.lineTo(s0[0],s0[1]):sh.moveTo(s0[0],s0[1]);sh.quadraticCurveTo(a2[0],a2[1],s1[0],s1[1])}sh.closePath();const g=new T.ExtrudeGeometry(sh,{depth:y1-y0,bevelEnabled:false,curveSegments:f});g.rotateX(-PI/2);g.translate(0,y0-.5,0);g.deleteAttribute('uv');return g};
+ const NP=Math.floor(N/9)*2,posts=new T.InstancedMesh(mergeGeometries([bzP(.075,0,.66,3),bzP(.0755,.86,1,3)]),new T.MeshStandardMaterial({color:0xf0eee8,roughness:.42,envMapIntensity:.8}),NP);
+ const reflM=new T.MeshStandardMaterial({color:0xff5a1f,emissive:0xff3b1f,emissiveIntensity:.4,roughness:.3}),blk=new T.InstancedMesh(bzP(.076,.66,.86,3),new T.MeshStandardMaterial({color:0x121214,roughness:.5}),NP),rfG=new T.BoxGeometry(.075,.1,.006);rfG.translate(0,.26,.091*1.0);const refl=new T.InstancedMesh(rfG,reflM,NP);emis.push([reflM,.4,3]);
+ let pk=0;const bq=new T.Quaternion(),b1=V(1,1,1);for(let i=0;i<N&&pk<NP;i+=9)for(const sd of[-1,1]){v.copy(SP[i]).addScaledVector(SD[i],sd*(W+2.1));v.y+=nearEnd(v.x,v.z,PR+2)?-50:.5;bq.setFromAxisAngle(UP,Math.atan2(-TG[i].x,-TG[i].z));m.compose(v,bq,b1);posts.setMatrixAt(pk,m);blk.setMatrixAt(pk,m);refl.setMatrixAt(pk,m);pk++}
+ posts.castShadow=true;S.add(posts,blk,refl);
  // street lamps
  const NLm=Math.floor(N/38),poleM=new T.MeshStandardMaterial({color:0x5a5d62,metalness:.7,roughness:.45}),bulbM=new T.MeshStandardMaterial({color:0xfff0cf,emissive:0xffc77a,emissiveIntensity:0});emis.push([bulbM,0,9]);
  // tapered galvanised mast on a plinth, swan-neck arm, flat LED luminaire with a glowing lens
