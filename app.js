@@ -1321,21 +1321,22 @@ function gorgeCliffs(){const g=new T.Group();S.add(g);let sd0=77;const rr=()=>(s
   sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nvarying vec3 vWP,vWN;varying vec2 vS,vBd;uniform sampler2D grMap;\n'+LIME_GLSL)
    .replace('#include <map_fragment>',`vec3 bw=pow(abs(vWN),vec3(4.));bw/=bw.x+bw.y+bw.z;
     float lm=dot(triS(map,vWP,bw,.125),vec3(.3,.59,.11))/.29*(.6+.4*dot(triS(map,vWP,bw,.037),vec3(.3,.59,.11))/.29);
-    vec3 rc=limeCol(lm,vWP,normalize(vWN),vS.y,vBd.x,vBd.y);
+    ${QL>0?'lm*=.62+.76*dot(triS(map,vWP,bw,.47),vec3(.3,.59,.11))/.29;':''}vec3 rc=limeCol(lm,vWP,normalize(vWN),vS.y,vBd.x,vBd.y);${QL>0?'{float ao=smoothstep(.15,.6,lm);rc*=.55+.5*ao;}':''}
     vec3 gr=mix(texture2D(grMap,vWP.xz/7.).rgb,texture2D(grMap,vWP.xz/7.*.21+.31).rgb,.4)*vec3(.47,.74,.33)*(.85+.3*sin(vWP.x*.013+sin(vWP.z*.011)*2.)*cos(vWP.z*.017));
     float gw=smoothstep(.7,.92,vWN.y)*smoothstep(.55,.95,vS.x);rc=mix(rc,gr,gw);
     float mn=.5+.5*sin(vWP.x*.9+vWP.z*.7+vWP.y*.5)*sin(vWP.z*1.1-vWP.y*.8+1.);
     float lp=smoothstep(.8,.98,vS.x)*smoothstep(.25,.6,mn+.3*sin(vWP.y*.4)),ld=smoothstep(.6,.95,vBd.y)*smoothstep(.2,.6,mn)*.75,dp=(1.-smoothstep(2.,9.,vS.y))*.5*smoothstep(.2,.7,mn);
     rc=mix(rc,gr*.85,clamp(lp*.7+ld,0.,.85));rc=mix(rc,vec3(.09,.16,.07)*(.6+.6*mn),dp*(1.-gw));diffuseColor.rgb*=rc;`)
-   .replace('#include <normal_fragment_maps>','#include <normal_fragment_maps>\n{vec3 wn0=normalize(vWN),bw2=pow(abs(wn0),vec3(4.));bw2/=bw2.x+bw2.y+bw2.z;vec3 wn1=triN(vWP,wn0,bw2,.125);normal=normalize((viewMatrix*vec4(mix(wn0,wn1,.85),0.)).xyz);}')};
- gm.customProgramCacheKey=()=>'gorge2';
+   .replace('#include <normal_fragment_maps>','#include <normal_fragment_maps>\n{vec3 wn0=normalize(vWN),bw2=pow(abs(wn0),vec3(4.));bw2/=bw2.x+bw2.y+bw2.z;vec3 wn1=triN(vWP,wn0,bw2,.125)'+(QL>0?';wn1=normalize(wn1+triN(vWP,wn0,bw2,.47)-wn0)':'')+';normal=normalize((viewMatrix*vec4(mix(wn0,wn1,.85),0.)).xyz);}')};
+ gm.customProgramCacheKey=()=>'gorge3';
  const cl=new T.Mesh(mg,gm);cl.castShadow=cl.receiveShadow=true;g.add(cl);
  // shrubs on ledges (collected here and by the tunnel) -> one instanced draw
  {let tries=0,got=0;const want=MOB?90:180;while(got<want&&tries++<4000){const j=Math.floor(Math.pow(rr(),1.6)*NR*.5)+(rr()<.5?0:Math.floor(NR*.5)),i=Math.floor(rr()*NC),k=j*NC+i,A=Math.abs(COLS[i]),ny=nA.getY(k);if(A<9.5||A>34||ny<.6||Math.abs(ROWS[j])>520||Math.abs(ROWS[j])<W+5)continue;
    GSH.push([pos[k*3],pos[k*3+1]-.15,pos[k*3+2],.3+rr()*.7,rr()]);got++}}
  {let tries=0,got=0;const want=MOB?60:150;while(got<want&&tries++<6000){const j=Math.floor(Math.pow(rr(),1.4)*NR*.5)+(rr()<.5?0:Math.floor(NR*.5)),i=Math.floor(rr()*NC),k=j*NC+i,A=Math.abs(COLS[i]),ny=nA.getY(k);if(A<10||A>26||ny<.3||ny>.78||Math.abs(ROWS[j])>420||Math.abs(ROWS[j])<W+5)continue;
    GSH.push([pos[k*3],pos[k*3+1]-.1,pos[k*3+2],.22+rr()*.5,rr()]);got++}}
- if(GSH.length){const sg=new T.IcosahedronGeometry(1,1),sp=sg.attributes.position,sn=sg.attributes.normal,sc2=new Float32Array(sp.count*3);for(let k=0;k<sp.count;k++){const px=sp.getX(k),py=sp.getY(k),pz=sp.getZ(k),f=1+.3*Math.sin(px*4.1+pz*3.3)*Math.cos(py*5.2)+.12*Math.sin((px+pz)*9);sn.setXYZ(k,px,py*.8,pz);sp.setXYZ(k,px*f,Math.max(py,-.25)*f*.75,pz*f);const d=.55+.65*Math.abs(Math.sin(px*13+pz*7+py*5))*(.6+.4*py);sc2[k*3]=d;sc2[k*3+1]=d;sc2[k*3+2]=d}sg.setAttribute('color',new T.BufferAttribute(sc2,3));
+ if(GSH.length&&QL>0){const SB=[];for(const q of GSH)SB.push(q[0],q[1]-.05,q[2],-(.35+q[3]*1.1));S.add(broadImp(SB,null))}
+ else if(GSH.length){const sg=new T.IcosahedronGeometry(1,1),sp=sg.attributes.position,sn=sg.attributes.normal,sc2=new Float32Array(sp.count*3);for(let k=0;k<sp.count;k++){const px=sp.getX(k),py=sp.getY(k),pz=sp.getZ(k),f=1+.3*Math.sin(px*4.1+pz*3.3)*Math.cos(py*5.2)+.12*Math.sin((px+pz)*9);sn.setXYZ(k,px,py*.8,pz);sp.setXYZ(k,px*f,Math.max(py,-.25)*f*.75,pz*f);const d=.55+.65*Math.abs(Math.sin(px*13+pz*7+py*5))*(.6+.4*py);sc2[k*3]=d;sc2[k*3+1]=d;sc2[k*3+2]=d}sg.setAttribute('color',new T.BufferAttribute(sc2,3));
   const sm2=new T.MeshStandardMaterial({color:0xffffff,vertexColors:true,roughness:1,envMapIntensity:.5}),im=new T.InstancedMesh(sg,sm2,GSH.length),o=new T.Object3D(),c=new T.Color();
   GSH.forEach((q,k)=>{o.position.set(q[0],q[1],q[2]);o.rotation.set(0,q[4]*6.28,0);o.scale.set(q[3]*(1+q[4]*.4),q[3]*(.8+q[4]*.5),q[3]);o.updateMatrix();im.setMatrixAt(k,o.matrix);c.setRGB(.1+q[4]*.14,.19+q[4]*.14,.07+q[4]*.05);if(q[4]>.85)c.setRGB(.3,.26,.1);im.setColorAt(k,c)});im.castShadow=false;g.add(im)}
 }
