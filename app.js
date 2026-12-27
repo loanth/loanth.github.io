@@ -1847,9 +1847,9 @@ function bpBasket(){const g=new T.BoxGeometry(1.4,1.1,1.4,22,6,22),p=g.attribute
   const sc=.9+.1*((y+.55)/1.1);p.setXYZ(i,x*sc,y,z*sc)}
  return g}
 function bpRim(hw,rc,y){const P=[];[[1,1,0],[-1,1,.25],[-1,-1,.5],[1,-1,.75]].forEach(([sx,sz,a0])=>{for(let k=0;k<=4;k++){const a=(a0+k/16)*PI*2;P.push(new T.Vector3(sx*(hw-rc)+rc*Math.cos(a),y,sz*(hw-rc)+rc*Math.sin(a)))}});return new T.CatmullRomCurve3(P,true,'centripetal')}
-function bpEnv(SG){const M=24*SG,R=MOB?32:46,pts=[[1,-.8],[1,-.4],[1.06,0],[1.5,1.1],[2.7,2.7],[4,4.5],[4.85,6.3],[5.2,8],[5.1,9.5],[4.6,10.9],[3.7,12.1],[2.4,13],[1.2,13.4],[0,13.55]].map(([r,y])=>new T.Vector2(r,y)),sp=new T.SplineCurve(pts).getSpacedPoints(R);
+function bpEnv(SG){const M=24*SG,R=MOB?32:QL===2?78:46,pts=[[1,-.8],[1,-.4],[1.06,0],[1.5,1.1],[2.7,2.7],[4,4.5],[4.85,6.3],[5.2,8],[5.1,9.5],[4.6,10.9],[3.7,12.1],[2.4,13],[1.2,13.4],[0,13.55]].map(([r,y])=>new T.Vector2(r,y)),sp=new T.SplineCurve(pts).getSpacedPoints(R);
  const pos=new Float32Array((R+1)*(M+1)*3),uv=new Float32Array((R+1)*(M+1)*2),idx=[];
- for(let a=0;a<=R;a++){const rr=Math.max(0,sp[a].x),y=sp[a].y,amp=.05*Math.min(1,rr/2.5);for(let j=0;j<=M;j++){const th=j/M*PI*2,f=(j%SG)/SG,bl=1+amp*Math.sin(PI*f),k=a*(M+1)+j;pos[k*3]=rr*bl*Math.sin(th);pos[k*3+1]=y;pos[k*3+2]=rr*bl*Math.cos(th);uv[k*2]=j/M;uv[k*2+1]=(y+.8)/14.35}}
+ const HS=[.06,.17,.27,.5,.62,.74,.85].map(f=>f*14.35-.8);for(let a=0;a<=R;a++){const rr=Math.max(0,sp[a].x),y=sp[a].y,amp=(QL>0?.075:.05)*Math.min(1,rr/2.5);let hb=0;if(QL>0){let dm=9;for(const hy of HS)dm=Math.min(dm,Math.abs(y-hy));hb=-.016*Math.exp(-dm*dm/.08)*Math.min(1,rr/2)}for(let j=0;j<=M;j++){const th=j/M*PI*2,f=(j%SG)/SG,wr=QL>0&&y<2.4?.028*(1-Math.max(0,y+.8)/3.2)*Math.sin(th*72+y*3.)*Math.sin(th*17.+1.3):0,bl=1+amp*Math.sin(PI*f)+hb+wr,k=a*(M+1)+j;pos[k*3]=rr*bl*Math.sin(th);pos[k*3+1]=y;pos[k*3+2]=rr*bl*Math.cos(th);uv[k*2]=j/M;uv[k*2+1]=(y+.8)/14.35}}
  for(let a=0;a<R;a++)for(let j=0;j<M;j++){const A=a*(M+1)+j,B=A+1,C=A+M+1,D=C+1;idx.push(A,B,C,B,D,C)}
  const g=new T.BufferGeometry();g.setAttribute('position',new T.BufferAttribute(pos,3));g.setAttribute('uv',new T.BufferAttribute(uv,2));g.setIndex(idx);g.computeVertexNormals();
  let nm=g.attributes.normal,e=Math.floor(R*.5)*(M+1)+3;if(nm.getX(e)*pos[e*3]+nm.getZ(e)*pos[e*3+2]<0){idx.reverse();g.setIndex(idx);g.computeVertexNormals();nm=g.attributes.normal}
@@ -1877,8 +1877,8 @@ function balloons(){const gs=[...document.querySelectorAll('#p-comp .grp')],GC=[
  gs.forEach((q,gi)=>{const name=q.querySelector('h3').textContent,sk=q.querySelector('.chips').dataset.c.split(','),[c1,c2]=GC[gi],u=BALU[gi],i=at(u),sd=gi%2?1:-1;
   const g=new T.Group();g.position.copy(SP[i]).addScaledVector(SD[i],sd*BLAT);const back=SP[Math.max(0,i-40)].clone().addScaledVector(SD[i],sd*4);back.y=g.position.y;g.lookAt(back);S.add(g);const fl=new T.Group();g.add(fl);
   const et=bpEnvTex(c1,c2,name);
-  const em=new T.MeshStandardMaterial({map:et,normalMap:envN,normalScale:new T.Vector2(.55,.55),roughness:.62,side:T.DoubleSide,emissive:0xffb070,emissiveMap:et,emissiveIntensity:0,envMapIntensity:.8});
-  em.onBeforeCompile=sh=>{sh.fragmentShader=sh.fragmentShader.replace('#include <emissivemap_fragment>','#include <emissivemap_fragment>\n totalEmissiveRadiance*=2.4*mix(1.9,.22,smoothstep(0.,1.,vMapUv.y));')};
+  const em=new (QL>0?T.MeshPhysicalMaterial:T.MeshStandardMaterial)({map:et,normalMap:envN,normalScale:new T.Vector2(.55,.55),roughness:.62,side:T.DoubleSide,emissive:0xffb070,emissiveMap:et,emissiveIntensity:0,envMapIntensity:.8});if(QL>0){em.sheen=.6;em.sheenRoughness=.45;em.sheenColor=new T.Color(1,1,1);em.clearcoat=.12;em.clearcoatRoughness=.35}
+  em.onBeforeCompile=sh=>{sh.fragmentShader=sh.fragmentShader.replace('#include <emissivemap_fragment>','#include <emissivemap_fragment>\n totalEmissiveRadiance*=2.4*mix(1.9,.22,smoothstep(0.,1.,vMapUv.y));');if(QL>0)sh.fragmentShader=sh.fragmentShader.replace('#include <lights_fragment_end>','#include <lights_fragment_end>\n#if NUM_DIR_LIGHTS>0\n{vec3 vv=normalize(vViewPosition);float tr=pow(max(dot(-vv,directionalLights[0].direction),0.),4.);totalEmissiveRadiance+=diffuseColor.rgb*directionalLights[0].color*(tr*.55+.06);}\n#endif')};em.customProgramCacheKey=()=>'env'+QL;
   const env=new T.Mesh(envG,em);env.castShadow=true;fl.add(env);
   // basket: woven wicker body, leather-padded rims
   const bk=new T.Mesh(bpBasket(),wickM);bk.position.y=-2.6;bk.castShadow=true;fl.add(bk);
