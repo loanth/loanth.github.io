@@ -424,14 +424,14 @@ ${ck.startsWith('fl')?'kk*=smoothstep(.6,.76,vnF(wq*.07+'+ck.slice(2)+'.)*.7+vnF
   g.setAttribute('ofs',new T.InstancedBufferAttribute(a,4));g.setAttribute('cel',new T.InstancedBufferAttribute(cl,1));
   const mt=new T.MeshStandardMaterial({map:TX.gcard,alphaTest:.45,side:T.DoubleSide,roughness:.95,envMapIntensity:.4,color:new T.Color(1,1,1)});
   const n0=GT*.3,n1=GT*.44;
-  mt.onBeforeCompile=sh=>{Object.assign(sh.uniforms,GF);sh.fragmentShader=sh.fragmentShader.replace('#include <normal_fragment_begin>','float faceDirection=1.0;vec3 normal=normalize(vNormal);vec3 nonPerturbedNormal=normal;').replace('#include <map_fragment>','vec4 sampledDiffuseColor=texture2D(map,vMapUv);{float l_=dot(sampledDiffuseColor.rgb,vec3(.3,.59,.11));sampledDiffuseColor.rgb=mix(sampledDiffuseColor.rgb,vec3(.3,.35,.12)*(.75+.6*l_),.45+.35*smoothstep(15.,70.,length(vViewPosition)));}diffuseColor*=sampledDiffuseColor;');
+  mt.onBeforeCompile=sh=>{Object.assign(sh.uniforms,GF);sh.fragmentShader=sh.fragmentShader.replace('#include <normal_fragment_begin>','float faceDirection=1.0;vec3 normal=normalize(vNormal);vec3 nonPerturbedNormal=normal;').replace('#include <map_fragment>','vec4 sampledDiffuseColor=texture2D(map,vMapUv);{float l_=dot(sampledDiffuseColor.rgb,vec3(.3,.59,.11));sampledDiffuseColor.rgb=mix(sampledDiffuseColor.rgb,vec3(.18,.21,.09)*(.8+.5*l_),.45+.5*smoothstep(15.,60.,length(vViewPosition)));}diffuseColor*=sampledDiffuseColor;');
    sh.vertexShader=sh.vertexShader.replace('#include <common>',`#include <common>
 attribute vec4 ofs;attribute float cel;uniform vec2 uC,uO,uCs,uSz;uniform sampler2D uHT;uniform float uW;
 vec2 hs(vec2 w){vec2 g=(w-uO)/uCs,i=floor(g),f=g-i,t=(i+.5)/uSz,d=1./uSz;vec2 a=texture2D(uHT,t).rg,b=texture2D(uHT,t+vec2(d.x,0.)).rg,c=texture2D(uHT,t+vec2(0.,d.y)).rg,e=texture2D(uHT,t+d).rg;return mix(mix(a,b,f.x),mix(c,e,f.x),f.y);}`)
     .replace('#include <uv_vertex>','#include <uv_vertex>\n vMapUv.x=(vMapUv.x+cel)/5.;')
     .replace('#include <beginnormal_vertex>','float cr=cos(ofs.z),sr=sin(ofs.z);mat2 rot2=mat2(cr,-sr,sr,cr);vec3 objectNormal=vec3(0.,1.,0.);')
     .replace('#include <begin_vertex>',`vec2 wq=uC+mod(ofs.xy-uC+${(G2/2).toFixed(1)},${G2.toFixed(1)})-${(G2/2).toFixed(1)};vec2 hd=hs(wq);float dc=length(wq-uC);
- float kk=ofs.w*smoothstep(${(W+1.8).toFixed(2)},${(W+3.2).toFixed(2)},hd.y)*smoothstep(${n0.toFixed(1)},${n1.toFixed(1)},dc)*(1.-smoothstep(${(G2*.36).toFixed(1)},${(G2*.49).toFixed(1)},dc));
+ float kk=ofs.w*smoothstep(${(W+1.8).toFixed(2)},${(W+3.2).toFixed(2)},hd.y)*smoothstep(${n0.toFixed(1)},${n1.toFixed(1)},dc)*(1.-smoothstep(${(G2*.36).toFixed(1)},${(G2*.49).toFixed(1)},dc))*(1.-.45*smoothstep(30.,70.,dc));
  vec3 transformed=position*kk;transformed.xz=rot2*transformed.xz;float ph=uW*1.7+wq.x*.06+wq.y*.045;transformed.x+=sin(ph)*.06*position.y*kk*2.;
  transformed+=vec3(wq.x,hd.x-.05,wq.y);`)};
   mt.customProgramCacheKey=()=>'gcard';const fm=new T.Mesh(g,mt);fm.frustumCulled=false;fm.receiveShadow=true;fm.layers.set(1);S.add(fm);window.__fm=fm}
