@@ -2588,9 +2588,15 @@ function deco(){
   const rlM=new T.MeshStandardMaterial({map:rlT,alphaTest:.5,side:T.DoubleSide,metalness:.6,roughness:.4}),rb=new dzBag();
   for(const sd of[-1,1]){const a=sd*(W+2);rb.add(strip(a,a,.05,1.15))}if(QL===0)g.add(rb.mesh(rlM,false));
   // expansion joints across the deck and kerbs
-  {const jb=new dzBag();for(const f of[0,.34,.67,1]){const ix=Math.round(lerp(i0,i1,f)),p=SP[ix],sd=SD[ix];jb.add(new T.BoxGeometry(2*(W+2.2),.05,.34),dzM(p.x,p.y+.065,p.z,0,Math.atan2(-sd.z,sd.x),0),[.2,.2,.22]);
+  {const jb=new dzBag();for(const f of[0,.34,.67,1]){const ix=Math.round(lerp(i0,i1,f)),p=SP[ix],sd=SD[ix];jb.add(new T.BoxGeometry(2*(W+2.2),.03,.3),dzM(p.x,p.y+.04,p.z,0,Math.atan2(-sd.z,sd.x),0),[.2,.2,.22]);
     for(const e of[-1,1])jb.add(new T.BoxGeometry(.5,.07,.5),dzM(p.x+sd.x*e*(W+1.6),p.y+.07,p.z+sd.z*e*(W+1.6),0,Math.atan2(-sd.z,sd.x),0),[.5,.5,.5])}
    const jm=jb.mesh(new T.MeshStandardMaterial({vertexColors:true,metalness:.8,roughness:.4}),false);g.add(jm)}
+  // QL>0 : trottoirs en béton surélevés (dalle, bordure chanfreinée, joints tous les 3 m, caniveau sombre au pied)
+  if(QL>0){const sw=new dzBag(),swM=new T.MeshStandardMaterial({vertexColors:true,roughness:.9,side:T.DoubleSide,color:new T.Color(.74,.73,.7)});LM.dirt(swM,true);
+   for(const sd of[-1,1]){const k0=sd*(W+.08),k1=sd*(W+.2),o=sd*(W+2.15);const fl=sd<0;sw.add(strip(k0,k0,.02,.2,!fl),dzM(0,0,0),[.78,.77,.74]);sw.add(strip(k0,k1,.2,.215,fl),dzM(0,0,0),[.86,.85,.82]);sw.add(strip(k1,o,.215,.215,fl),dzM(0,0,0),[.72,.71,.68]);sw.add(strip(sd*(W-.25),k0,.025,.025,fl),dzM(0,0,0),[.16,.16,.17])}
+   const swm=sw.mesh(swM);swm.receiveShadow=true;g.add(swm);
+   const jt2=new dzBag();for(let ix=i0;ix<=i1;ix+=Math.max(1,Math.round(3/(L/N)))){const p=SP[ix],sd=SD[ix];for(const e of[-1,1])jt2.add(new T.BoxGeometry(1.95,.012,.025),dzM(p.x+sd.x*e*(W+1.18),p.y+.222,p.z+sd.z*e*(W+1.18),0,Math.atan2(-sd.z,sd.x),0),[.3,.3,.3])}
+   g.add(jt2.mesh(new T.MeshStandardMaterial({vertexColors:true,roughness:.95}),false))}
   // stone pylons at both rims (one merged mesh each), cables, hangers
   const H=21,cl=W+3.4,clc=W+2.6,pyl=[];
   for(const e of[-1,1]){const c=GBR.clone().addScaledVector(GA_,e*(GHW+1.5)),tw=new T.Group();tw.position.copy(c);tw.position.y=ry;tw.lookAt(c.clone().add(GA_).setY(ry));g.add(tw);tw.updateMatrixWorld(true);pyl.push(tw);(DECO.pyl=DECO.pyl||[]).push(tw);
