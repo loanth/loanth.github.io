@@ -3,6 +3,7 @@ import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 import {RoundedBoxGeometry} from 'three/addons/geometries/RoundedBoxGeometry.js';
 import {Reflector} from 'three/addons/objects/Reflector.js';
+import {splitStatic,vnF,grassCuller,tinyCuller,uploadTextures} from './perf.js';
 {
 const $=s=>document.querySelector(s);
 const T=THREE;
@@ -39,7 +40,7 @@ const cv=$('#c');
 const R=window.__R=new T.WebGLRenderer({canvas:cv,antialias:false,powerPreference:'high-performance'});R.debug.checkShaderErrors=/[?&]debug\b/.test(location.search);R.useLegacyLights=true;
 const MOBUI=matchMedia('(pointer:coarse)').matches||Math.min(innerWidth,innerHeight)<700;
 /* niveau de qualité : 2 haute, 1 moyenne, 0 basse. Choix manuel (localStorage lt-q) ou détection : carte graphique, cœurs, mémoire */
-const QL=window.__QL=(()=>{let o=null;try{o=localStorage.getItem('lt-q')}catch(e){}if(o==='0'||o==='1'||o==='2')return +o;
+const QL=window.__QL=window.ltQ!=null?window.ltQ:(()=>{let o=null;try{o=localStorage.getItem('lt-q')}catch(e){}if(o==='0'||o==='1'||o==='2')return +o;
  let g='';try{const x=R.getContext(),d=x.getExtension('WEBGL_debug_renderer_info');g=String(d?x.getParameter(d.UNMASKED_RENDERER_WEBGL):x.getParameter(x.RENDERER))}catch(e){}window.__GPU=g;
  const c=navigator.hardwareConcurrency||4,m=navigator.deviceMemory||8;
  if(/swiftshader|llvmpipe|software|basic render|mali|adreno|powervr|gma|intel.*\b(hd|uhd) graphics/i.test(g)||c<=2||m<=2)return 0;
@@ -75,8 +76,10 @@ const sm=(a,b,x)=>{x=Math.min(1,Math.max(0,(x-a)/(b-a)));return x*x*(3-2*x)};
 const lerp=(a,b,k)=>a+(b-a)*k;
 let seed=11;const rnd=()=>(seed=(seed*16807)%2147483647)/2147483647;
 const bar=$('#bar');const prog=p=>bar.style.width=p+'%';
-const ANI=R.capabilities.getMaxAnisotropy();
-function tex(w,h,draw){const c=document.createElement('canvas');c.width=w;c.height=h;draw(c.getContext('2d'),w,h);const t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;t.anisotropy=ANI;return t}
+const ANI=Math.min(R.capabilities.getMaxAnisotropy(),QL===0?4:QL===1?8:16);
+function tex(w,h,draw){const c=document.createElement('canvas');c.width=w;c.height=h;draw(c.getContext('2d'),w,h);const t=new T.CanvasTexture(QL===0&&Math.max(w,h)>1400?half(c):c);t.colorSpace=T.SRGBColorSpace;t.anisotropy=ANI;return t}
+/* qualité basse : grandes textures peintes à demi-taille, quatre fois moins de mémoire vidéo */
+function half(c){const d=document.createElement('canvas');d.width=c.width>>1;d.height=c.height>>1;const x=d.getContext('2d');x.imageSmoothingQuality='high';x.drawImage(c,0,0,d.width,d.height);return d}
 
 /* ---------- post-processing (HDR, bloom, grade) ---------- */
 const FQ=new T.Mesh(new T.PlaneGeometry(2,2)),FS=new T.Scene(),FC=new T.OrthographicCamera(-1,1,1,-1,0,1);FS.add(FQ);FQ.frustumCulled=false;
@@ -135,16 +138,19 @@ void main(){vec2 c=vUv-.5;float r=length(c*vec2(res.x/res.y,1.));
  gl_FragColor=vec4(col,1.);}`});
 const grM=new T.ShaderMaterial({uniforms:{t:{value:null},sp:{value:new T.Vector2(.5,.5)}},vertexShader:VS,depthTest:false,
  fragmentShader:'uniform sampler2D t;uniform vec2 sp;varying vec2 vUv;void main(){vec2 d=(vUv-sp)/36.;vec2 uv=vUv;float w=1.;vec3 c=vec3(0.);for(int i=0;i<36;i++){c+=texture2D(t,uv).rgb*w;w*=.95;uv-=d;}gl_FragColor=vec4(c/36.,1.);}'});
-let rtM,rtA,rtB,rtC,rtD,rtO=null;
+const AD0={lv:0};let rtM,rtA,rtB,rtC,rtD,rtO=null;
 function makeRT(){const w=Math.floor(innerWidth*DPR),h=Math.floor(innerHeight*DPR);[rtM,rtA,rtB,rtC,rtD].forEach(r=>r&&r.dispose());
- rtM=new T.WebGLRenderTarget(w,h,{type:HF,samples:R.capabilities.isWebGL2&&!MOB?2:0});
+ rtM=new T.WebGLRenderTarget(w,h,{type:HF,samples:R.capabilities.isWebGL2&&!MOB&&!(AD0.lv>1)?2:0});
  if(AOK&&R.capabilities.isWebGL2){rtM.depthTexture=new T.DepthTexture(w,h);rtM.depthTexture.type=T.UnsignedIntType;if(rtO)rtO.dispose();rtO=new T.WebGLRenderTarget(w>>1,h>>1,{depthBuffer:false});aoM.uniforms.res.value.set(w>>1,h>>1);finM.uniforms.aoR.value.set(1/(w>>1),1/(h>>1))}
  const o={type:HF,depthBuffer:false};rtA=new T.WebGLRenderTarget(w>>1,h>>1,o);rtB=new T.WebGLRenderTarget(w>>1,h>>1,o);rtC=new T.WebGLRenderTarget(w>>3,h>>3,o);rtD=new T.WebGLRenderTarget(w>>3,h>>3,o);
  finM.uniforms.res.value.set(w,h)}
 makeRT();
 const pass=(m,src,dst)=>{m.uniforms.t.value=src;FQ.material=m;R.setRenderTarget(dst);R.render(FS,FC)};
-let _shF=null;const RI=window.__ri={c:0,t:0};let shF=0;if(QL===1)R.shadowMap.autoUpdate=false;function render(){if(QL===1&&(shF++&1)===0)R.shadowMap.needsUpdate=true;if(VIEW===2&&!PRS&&(mirF++&1)===0){R.setRenderTarget(mirRT);R.render(S,mirCam)}R.setRenderTarget(rtM);R.render(PRS||S,cam);RI.c=R.info.render.calls;RI.t=R.info.render.triangles;
- if(rtO&&rtM.depthTexture){const c0=PRS?cam:cam;aoM.uniforms.d.value=rtM.depthTexture;aoM.uniforms.pj.value.set(c0.projectionMatrix.elements[0],c0.projectionMatrix.elements[5]);aoM.uniforms.nf.value.set(c0.near,c0.far);pass(aoM,null,rtO);finM.uniforms.ao.value=rtO.texture;finM.uniforms.aoK.value=window.__noao?0:.9}
+let _shF=null;const RI=window.__ri={c:0,t:0};let shF=0;
+/* allègement en direct quand la machine ne suit pas : 0 rien, 1 sans occlusion ambiante, 2 sans MSAA + herbe à 65 %, 3 herbe à 35 % */
+let LV=0;function setLV(v){LV=AD0.lv=AD.lv=Math.max(0,Math.min(3,v));GC.density([1,1,.65,.35][LV]);const n=LV>1||MOB||!R.capabilities.isWebGL2?0:2;if(rtM.samples!==n)makeRT()}
+function render(){const sk=LV>1?3:LV>0||QL===1?2:1;R.shadowMap.autoUpdate=sk===1;if(sk>1&&shF++%sk===0)R.shadowMap.needsUpdate=true;if(!PRS){GC.run(cam);if(BLD.rdy)TC.run(cam,innerHeight*DPR)}if(VIEW===2&&!PRS&&(mirF++&1)===0){R.setRenderTarget(mirRT);R.render(S,mirCam)}R.setRenderTarget(rtM);R.render(PRS||S,cam);RI.c=R.info.render.calls;RI.t=R.info.render.triangles;
+ if(LV>0)finM.uniforms.aoK.value=0;else if(rtO&&rtM.depthTexture){const c0=PRS?cam:cam;aoM.uniforms.d.value=rtM.depthTexture;aoM.uniforms.pj.value.set(c0.projectionMatrix.elements[0],c0.projectionMatrix.elements[5]);aoM.uniforms.nf.value.set(c0.near,c0.far);pass(aoM,null,rtO);finM.uniforms.ao.value=rtO.texture;finM.uniforms.aoK.value=window.__noao?0:.9}
  pass(brightM,rtM.texture,rtA);
  blurM.uniforms.d.value.set(1/rtA.width,0);pass(blurM,rtA.texture,rtB);blurM.uniforms.d.value.set(0,1/rtA.height);pass(blurM,rtB.texture,rtA);
  blurM.uniforms.d.value.set(1/rtC.width,0);pass(blurM,rtA.texture,rtC);blurM.uniforms.d.value.set(0,1/rtC.height);pass(blurM,rtC.texture,rtD);
@@ -171,7 +177,7 @@ const gh=(x,z,ry,d)=>{let y=gh0(x,z,ry,d);const px=x-PC.x,pz=z-PC.z,pd=Math.hypo
 const nearEnd=(x,z,r)=>Math.hypot(x-PC.x,z-PC.z)<r||inGorge(x,z,8)||EX.some(e=>Math.hypot(x-e.x,z-e.z)<e.r+r-PR);
 const W=5.2,BC=[['#d42d12','#fff'],['#f2ede2','#16151a'],['#1d5f5a','#fff'],['#f0a323','#16151a'],['#23252b','#fff']];
 const lamps=[],emis=[],PLM=[];let roadM;const RFU={t:{value:null},m:{value:new T.Matrix4()},k:{value:0}};let RFL=null;
-const TX={},WU={value:0},GT=MOB?46:60,GF={uW:WU,uC:{value:new T.Vector2()}};
+const TX={},WU={value:0},GT=MOB?46:60,GF={uW:WU,uC:{value:new T.Vector2()}},GC=grassCuller(T,GF),TC=tinyCuller(T,S);
 const windy=(mt,H,amp)=>{mt.onBeforeCompile=sh=>{sh.uniforms.uW=WU;sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nuniform float uW;').replace('#include <begin_vertex>',`#include <begin_vertex>
  #ifdef USE_INSTANCING
  vec2 wp=instanceMatrix[3].xz;
@@ -363,10 +369,10 @@ vec3 rVo(vec2 p){vec2 i=floor(p),f=fract(p),mr=vec2(0.),mi=vec2(0.);float md=8.;
   if(QL<2){const lt=list.filter(o=>o.geometry.attributes.position.count<520);if(lt.length)list=lt}const cnt=Math.round(total*(MOB?(QL===0?.6:1):QL===1?.3:.42)/list.length);
   list.forEach(o=>{const g=new T.InstancedBufferGeometry();g.index=o.geometry.index;for(const a of['position','normal','uv'])g.setAttribute(a,o.geometry.attributes[a]);g.instanceCount=cnt;
    o.geometry.computeBoundingBox();const H=Math.max(.05,o.geometry.boundingBox.max.y);
-   const a=new Float32Array(cnt*4);for(let j=0;j<cnt;j++)a.set([(rnd()-.5)*gt,(rnd()-.5)*gt,rnd()*6.283,s0+rnd()*(s1-s0)],j*4);g.setAttribute('ofs',new T.InstancedBufferAttribute(a,4));
+   const a=new Float32Array(cnt*4);for(let j=0;j<cnt;j++)a.set([(rnd()-.5)*gt,(rnd()-.5)*gt,rnd()*6.283,s0+rnd()*(s1-s0)],j*4);const bs_=o.geometry.boundingBox.getBoundingSphere(new T.Sphere());GC.add(g,a,{gt,r:bs_.center.length()+bs_.radius+amp*1.4,r1:gt*.49,keep:ck.startsWith('fl')?(a,j)=>{const f=a[j*4+2]*7.31;return f-Math.floor(f)>=.449}:null,mask:ck.startsWith('fl')?(x,z)=>vnF(x*.07+ +ck.slice(2),z*.07+ +ck.slice(2))*.7+vnF(x*.29,z*.29)*.3>.598:null});
    const mt=o.material.clone();prep(mt);mt.normalMap=null;mt.alphaTest=.38;mt.alphaToCoverage=!MOB&&QL===2;mt.color.setRGB(1.04,1.2,.8);if(ck.startsWith('fl'))mt.color.setRGB(1.,.92,.95);mt.onBeforeCompile=sh=>{Object.assign(sh.uniforms,GF);sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nvarying float vGy,vGh;').replace('#include <normal_fragment_begin>','float faceDirection=1.0;vec3 normal=normalize(vNormal);vec3 nonPerturbedNormal=normal;').replace('#include <color_fragment>','#include <color_fragment>\ndiffuseColor.rgb*=mix(.38,1.,smoothstep(0.,.4,vGy))*mix(vec3(.8,.98,.76),vec3(1.15,1.05,.78),vGh);');
     sh.vertexShader=sh.vertexShader.replace('#include <common>',`#include <common>
-attribute vec4 ofs;varying float vGy,vGh;float vnF(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);vec2 k=vec2(127.1,311.7);return mix(mix(fract(sin(dot(i,k))*43758.5),fract(sin(dot(i+vec2(1.,0.),k))*43758.5),f.x),mix(fract(sin(dot(i+vec2(0.,1.),k))*43758.5),fract(sin(dot(i+1.,k))*43758.5),f.x),f.y);}
+attribute vec4 ofs;varying float vGy,vGh;float vnH(vec2 i){float n=mod(i.x*37.+i.y*57.,289.);return mod((n*34.+1.)*n,289.)/289.;}float vnF(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(vnH(i),vnH(i+vec2(1.,0.)),f.x),mix(vnH(i+vec2(0.,1.)),vnH(i+1.),f.x),f.y);}
 uniform vec2 uC,uO,uCs,uSz;uniform sampler2D uHT;uniform float uW;
 vec2 hs(vec2 w){vec2 g=(w-uO)/uCs,i=floor(g),f=g-i,t=(i+.5)/uSz,d=1./uSz;vec2 a=texture2D(uHT,t).rg,b=texture2D(uHT,t+vec2(d.x,0.)).rg,c=texture2D(uHT,t+vec2(0.,d.y)).rg,e=texture2D(uHT,t+d).rg;return mix(mix(a,b,f.x),mix(c,e,f.x),f.y);}`)
      .replace('#include <beginnormal_vertex>','vGy=clamp(position.y/'+H.toFixed(3)+',0.,1.);vGh=fract(sin(ofs.z*91.7+ofs.w*13.1)*437.5);float cr=cos(ofs.z),sr=sin(ofs.z);mat2 rot2=mat2(cr,-sr,sr,cr);vec3 objectNormal=normalize(vec3(normal.x*.35,1.,normal.z*.35));')
@@ -425,7 +431,7 @@ ${ck.startsWith('fl')?'kk*=smoothstep(.6,.76,vnF(wq*.07+'+ck.slice(2)+'.)*.7+vnF
  if(TX.gcard){const G2=MOB?110:170,cnt=MOB?9000:24000,qa=[];for(const r of[0,PI/2]){const q=new T.PlaneGeometry(1,.36);q.translate(0,.17,0);q.rotateY(r);qa.push(q)}
   const qg=mergeGeometries(qa),g=new T.InstancedBufferGeometry();g.index=qg.index;for(const a of['position','normal','uv'])g.setAttribute(a,qg.attributes[a]);g.instanceCount=cnt;
   const a=new Float32Array(cnt*4),cl=new Float32Array(cnt);for(let j=0;j<cnt;j++){a.set([(rnd()-.5)*G2,(rnd()-.5)*G2,rnd()*6.283,.9+rnd()*.9],j*4);cl[j]=(rnd()*5)|0}
-  g.setAttribute('ofs',new T.InstancedBufferAttribute(a,4));g.setAttribute('cel',new T.InstancedBufferAttribute(cl,1));
+  GC.add(g,a,{gt:G2,r:.75,r0:GT*.3,r1:G2*.49,ex:cl});
   const mt=new T.MeshStandardMaterial({map:TX.gcard,alphaTest:.45,side:T.DoubleSide,roughness:.95,envMapIntensity:.4,color:new T.Color(1,1,1)});
   const n0=GT*.3,n1=GT*.44;
   mt.onBeforeCompile=sh=>{Object.assign(sh.uniforms,GF);sh.fragmentShader=sh.fragmentShader.replace('#include <normal_fragment_begin>','float faceDirection=1.0;vec3 normal=normalize(vNormal);vec3 nonPerturbedNormal=normal;').replace('#include <map_fragment>','vec4 sampledDiffuseColor=texture2D(map,vMapUv);{float l_=dot(sampledDiffuseColor.rgb,vec3(.3,.59,.11));sampledDiffuseColor.rgb=mix(sampledDiffuseColor.rgb,vec3(.18,.21,.09)*(.8+.5*l_),.45+.5*smoothstep(15.,60.,length(vViewPosition)));}diffuseColor*=sampledDiffuseColor;');
@@ -1525,7 +1531,7 @@ const LM={};
   build(mt,par,sh=true,rc=true){if(!L.length)return null;const g=mergeGeometries(L,false);L.forEach(x=>x.dispose());const o=new T.Mesh(g,mt);o.castShadow=sh;o.receiveShadow=rc;par.add(o);return o}}};
  LM.mx=mx}
 LM.cv=(w,h)=>{const c=document.createElement('canvas');c.width=w;c.height=h;return c};
-LM.tx=(c,srgb,rep)=>{const t=new T.CanvasTexture(c);if(srgb)t.colorSpace=T.SRGBColorSpace;t.anisotropy=ANI;if(rep){t.wrapS=t.wrapT=T.RepeatWrapping}return t};
+LM.tx=(c,srgb,rep)=>{const t=new T.CanvasTexture(QL===0&&Math.max(c.width,c.height)>1400?half(c):c);if(srgb)t.colorSpace=T.SRGBColorSpace;t.anisotropy=ANI;if(rep){t.wrapS=t.wrapT=T.RepeatWrapping}return t};
 // dirt/AO gradient at the base + low-frequency colour/roughness noise, object-space (works on merged vertex-coloured parts)
 LM.cwT={value:null};{const t=new T.DataTexture(new Uint8Array([128,128,128,255]),1,1);t.needsUpdate=true;LM.cwT.value=t;if(QL>0)new T.TextureLoader().load('assets/ph/concrete_wall_008_pk.webp',tx=>{tx.wrapS=tx.wrapT=T.RepeatWrapping;tx.anisotropy=ANI;tx.colorSpace=T.NoColorSpace;LM.cwT.value=tx})}
 LM.dirt=(m,cw)=>{m.onBeforeCompile=sh=>{if(cw)sh.uniforms.cwT=LM.cwT;sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 vLP;'+(cw?'varying vec3 vLN,vAx,vAy,vAz;':'')).replace('#include <begin_vertex>','#include <begin_vertex>\nvLP=position;'+(cw?'vLN=normal;vAx=normalize(normalMatrix*vec3(1.,0.,0.));vAy=normalize(normalMatrix*vec3(0.,1.,0.));vAz=normalize(normalMatrix*vec3(0.,0.,1.));':''));
@@ -1623,8 +1629,8 @@ function leafKit(){if(LEAF.m)return LEAF;
   return out};
  return LEAF}
 // broadleaf trees: 8-angle impostor baked from Poly Haven tree_small_02 (CC0), albedo + object-space normals, wind sway
-let BRM=null;function broadImp(L,TN){const n=L.length/4;
- if(!BRM){const ld=new T.TextureLoader(),sf=QL<2?'_s':'',c=ld.load('assets/broad_imp_col'+sf+'.webp'),nm=ld.load('assets/broad_imp_nor'+sf+'.webp');c.colorSpace=T.SRGBColorSpace;c.anisotropy=ANI;
+const HIRES=[];let BRM=null;function broadImp(L,TN){const n=L.length/4;
+ if(!BRM){const ld=new T.TextureLoader(),c=ld.load('assets/broad_imp_col_s.webp'),nm=ld.load('assets/broad_imp_nor_s.webp');HIRES.push([c,'broad_imp_col.webp'],[nm,'broad_imp_nor.webp']);c.colorSpace=T.SRGBColorSpace;c.anisotropy=ANI;
   const vs=(s0)=>s0.replace('#include <common>','#include <common>\nattribute vec4 ip;attribute float iy;attribute vec4 itn;uniform float uW;varying float vFr,vYaw,vSp;varying vec2 vQ;varying vec4 vTn;')
    .replace('#include <begin_vertex>',`vec2 tc=cameraPosition.xz-ip.xz;float tl=max(length(tc),1e-3);vec2 dd=tc/tl;vSp=ip.w<0.?3.:floor(fract(sin(dot(ip.xz,vec2(12.9898,78.233)))*43758.5453)*3.);float Hs=(vSp<.5?5.94:vSp<1.5?4.647:vSp<2.5?5.83:4.87)*abs(ip.w);
  vec3 rg=vec3(dd.y,0.,-dd.x);vec3 transformed=ip.xyz+rg*(position.x*Hs)+vec3(0.,position.y*Hs*(vSp>2.5?.5:1.),0.);
@@ -1825,7 +1831,7 @@ const BAL=[];
 const bpQ=new T.Quaternion(),bpM4=new T.Matrix4(),bpP=new T.Vector3(),bpSc=new T.Vector3(),bpD=new T.Vector3();
 let bpSeed=11;const bpR=()=>(bpSeed=(bpSeed*16807)%2147483647)/2147483647;
 function bpCv(w,h,f,hm){const c=document.createElement('canvas');c.width=w;c.height=h;f(c.getContext('2d'),w,h,hm);return c}
-function bpTx(c,srgb,rx,ry){const t=new T.CanvasTexture(c);if(srgb)t.colorSpace=T.SRGBColorSpace;t.anisotropy=ANI;t.wrapS=t.wrapT=T.RepeatWrapping;if(rx)t.repeat.set(rx,ry||rx);return t}
+function bpTx(c,srgb,rx,ry){const t=new T.CanvasTexture(QL===0&&Math.max(c.width,c.height)>1400?half(c):c);if(srgb)t.colorSpace=T.SRGBColorSpace;t.anisotropy=ANI;t.wrapS=t.wrapT=T.RepeatWrapping;if(rx)t.repeat.set(rx,ry||rx);return t}
 function bpNrm(cv,str,rx,ry){const w=cv.width,h=cv.height,d=cv.getContext('2d').getImageData(0,0,w,h).data,o=document.createElement('canvas');o.width=w;o.height=h;const x=o.getContext('2d'),im=x.createImageData(w,h),q=im.data,H=(i,j)=>d[(((j+h)%h)*w+((i+w)%w))*4]/255;
  for(let j=0;j<h;j++)for(let i=0;i<w;i++){const dx=(H(i+1,j)-H(i-1,j))*str,dy=(H(i,j+1)-H(i,j-1))*str,l=1/Math.hypot(dx,dy,1),k=(j*w+i)*4;q[k]=(-dx*l*.5+.5)*255;q[k+1]=(dy*l*.5+.5)*255;q[k+2]=(l*.5+.5)*255;q[k+3]=255}
  x.putImageData(im,0,0);return bpTx(o,false,rx,ry)}
@@ -3455,10 +3461,17 @@ function setPj(j){curPj=j;pj.classList.remove('on','open');if(j<0)return;setTime
  void pj.offsetWidth;pj.classList.add('on')}
 /* résolution adaptative : baisse si les images/s chutent, remonte quand ça va mieux ; au pire, propose la qualité basse ou le roadbook */
 const AD={ema:1/60,t:0,ok:0,bad:0,asked:false,hold:3};window.__AD=AD;
+/* on repart d'un cran plus haut que la dernière visite */
+try{const l=QAUTO?+localStorage.getItem('lt-lv')||0:0;if(l>1){setLV(l-1);setTimeout(()=>{try{localStorage.removeItem('lt-lv')}catch(e){}},2e4)}}catch(e){}
 function setDPR(d){d=Math.round(d*100)/100;if(Math.abs(d-DPR)<.01)return;DPR=d;R.setPixelRatio(DPR);R.setSize(innerWidth,innerHeight);makeRT()}
-function adapt(rdt){if(document.hidden||prWarm||rdt>.5)return;AD.ema+=(rdt-AD.ema)*.06;AD.hold-=rdt;AD.t+=rdt;if(AD.hold>0||AD.t<1.2)return;AD.t=0;const fps=1/AD.ema,lo=DPR0*(QL===0?.6:.55);
- if(fps<42&&DPR>lo+.01){setDPR(Math.max(lo,DPR*.84));AD.hold=1.5;AD.ok=0}else if(fps>57){if(++AD.ok>=3&&DPR<DPR0){setDPR(Math.min(DPR0,DPR*1.1));AD.ok=0;AD.hold=2}}else AD.ok=0;
- if(fps<24&&DPR<=lo+.01){if(++AD.bad>=3&&!AD.asked){AD.asked=true;slowAsk()}}else AD.bad=0}
+function adapt(rdt){if(document.hidden||prWarm||rdt>.5)return;AD.ema+=(rdt-AD.ema)*.06;AD.hold-=rdt;AD.t+=rdt;if(AD.hold>0||AD.t<1.2)return;AD.t=0;const fps=1/AD.ema,lo=DPR0*(QL===0?.6:.55),mid=DPR0*.8;
+ // 30 images/s pile : souvent un plafond du navigateur (économie d'énergie), pas une carte à la peine → inutile de sacrifier l'image
+ if(AD.cap){if(fps>27.5)return;AD.cap=0;AD.nocap=1;setLV(3);setDPR(lo);AD.hold=2;return}
+ if(fps<42){AD.ok=0;if(DPR>mid+.01){setDPR(Math.max(mid,DPR*.84));AD.hold=1.5}else if(LV<2){setLV(LV+1);AD.hold=1.5}else if(DPR>lo+.01){setDPR(Math.max(lo,DPR*.84));AD.hold=1.5}else if(LV<3){setLV(3);AD.hold=1.5}
+  else if(!AD.nocap&&Math.abs(fps-30)<.8){AD.cap=1;setLV(0);setDPR(DPR0);AD.hold=3}
+  if(LV>1&&!AD.cap&&QAUTO)try{localStorage.setItem('lt-lv',LV)}catch(e){}}
+ else if(fps>57){if(++AD.ok>=3&&DPR<DPR0){setDPR(Math.min(DPR0,DPR*1.1));AD.ok=0;AD.hold=2}}else AD.ok=0;
+ if(fps<24&&DPR<=lo+.01&&LV>2){if(++AD.bad>=3&&!AD.asked){AD.asked=true;slowAsk()}}else AD.bad=0}
 function slowAsk(){const d=document.createElement('div');d.className='slow';d.setAttribute('role','alertdialog');d.setAttribute('aria-label','Affichage lent');
  d.innerHTML='<p><b>Ton ordinateur a du mal avec la 3D.</b> Tu peux passer en qualité basse ou lire la version roadbook.</p><div class="row"></div>';const row=d.querySelector('.row');
  const b=(t,f,c)=>{const e=document.createElement('button');e.type='button';e.className='btn'+(c?' go':'');e.textContent=t;e.onclick=f;row.appendChild(e)};
@@ -3472,7 +3485,7 @@ R.domElement.addEventListener('webglcontextlost',e=>{e.preventDefault();R.domEle
  document.body.appendChild(d);setTimeout(()=>{const f=d.querySelector('button');f&&f.focus()},50)},false);
 /* au repos (aucune action depuis 6 s, moto arrêtée) : une image sur deux, la machine respire */
 let LACT=performance.now(),FSK=0;let PNL=0,VOF=0,VOFa=0;for(const ev of['scroll','pointermove','pointerdown','keydown','wheel','touchstart'])addEventListener(ev,()=>{LACT=performance.now()},{passive:true});
-function frame(now){requestAnimationFrame(frame);if(document.documentElement.classList.contains('lite-on')){last=now;return}pollGP();const idl=started&&cine<0&&!PRD.on&&now-LACT>6000&&Math.abs(vel)<.5;if(idl&&(FSK^=1))return;const rdt=Math.min(.5,(now-last)/1000),dt=Math.min(.05,rdt);last=now;const t=now/1000;if(started&&!idl)adapt(rdt);if(PRD.on){if(!prWarm)prFrame(dt,rdt,t);return}for(const f of ONF)try{f(dt,t)}catch(e){console.error(e);ONF.splice(ONF.indexOf(f),1)}
+function frame(now){requestAnimationFrame(frame);if(!BLD.rdy||document.documentElement.classList.contains('lite-on')){last=now;return}pollGP();const idl=started&&cine<0&&!PRD.on&&now-LACT>6000&&Math.abs(vel)<.5;if(idl&&(FSK^=1))return;const rdt=Math.min(.5,(now-last)/1000),dt=Math.min(.05,rdt);last=now;const t=now/1000;if(started&&!idl)adapt(rdt);if(PRD.on){if(!prWarm)prFrame(dt,rdt,t);return}for(const f of ONF)try{f(dt,t)}catch(e){console.error(e);ONF.splice(ONF.indexOf(f),1)}
  const mh=root.scrollHeight-innerHeight;
  if(keys.u)scrollBy(0,dt*innerHeight*1.5);if(keys.d)scrollBy(0,-dt*innerHeight*1.8);
  const tS=S0+(mh>0?scrollY/mh:0)*(S1-S0);
@@ -3624,30 +3637,36 @@ async function boot(){
  const hd=f=>TL.loadAsync('assets/'+f).then(t=>{t.wrapS=T.RepeatWrapping;t.minFilter=t.magFilter=T.NearestFilter;t.generateMipmaps=false;return t});
  const fonts=Promise.race([document.fonts?Promise.all([document.fonts.load('800 80px "Saira Condensed"'),document.fonts.load('italic 900 80px "Saira Condensed"'),document.fonts.load('600 30px Saira')]):Promise.resolve(),new Promise(r=>setTimeout(r,2500))]);
   const r=await Promise.all([lt('aerial_grass_rock_diffuse.webp'),lt('aerial_grass_rock_nor_gl.webp',false),lt(QL>0?'ph/marble_cliff_03_diff.webp':'rock_face_diffuse.webp'),lt(QL>0?'ph/asphalt_01_diff'+(QL<2?'_s':'')+'.webp':'asphalt_02_diffuse.webp'),lt(QL>0?'ph/asphalt_01_nor_gl.webp':'asphalt_02_nor_gl.webp',false),lt(QL>0?'ph/asphalt_01_rough.webp':'asphalt_02_rough.webp',false),lt('gravel_road_diffuse.webp'),
-  bg('alps_field_bg'+SFX),null,null,hd('alps_field_env'+ESFX),null,null,
+  bg('alps_field_bg_m.webp'),null,null,hd('alps_field_env'+ESFX),null,null,
   opt(glb(GL,'grass_medium_01')),null,null,null,null,
-  lt('fir_imp_col'+(QL<2?'_s':'')+'.webp'),lt('fir_imp_nor'+(QL<2?'_s':'')+'.webp',false),opt(lt('grass_cards.webp')),Promise.resolve(null),fonts]);
+  lt('fir_imp_col_s.webp'),lt('fir_imp_nor_s.webp',false),opt(lt('grass_cards.webp')),Promise.resolve(null),fonts]);
  Object.assign(TX,{grass:r[0],grassN:r[1],rock:r[2],asph:r[3],asphN:r[4],asphR:r[5],grav:r[6]});{const t=new T.DataTexture(new Uint8Array([128,128,255,255]),1,1);t.needsUpdate=true;TX.gravN=t;TX.gravMs=[];if(QL>0)lt('gravel_road_nor_gl.webp',false).then(n=>{TX.gravN=n;for(const m of TX.gravMs){n.repeat.copy(m.map.repeat);m.normalMap=n}}).catch(()=>{})}
  const sc_=i=>r[i]&&r[i].scene;Object.assign(MODELS,{grass:sc_(13)});const GL2=new GLTFLoader(),lateP=Promise.all([opt(glb(GL2,'grass_medium_02')),opt(glb(GL2,'celandine_01')),opt(glb(GL2,'fern_02')),opt(glb(GL2,'rock_moss_set_01'))]);Object.assign(TX,{imp:r[18],impN:r[19],gcard:r[20]});if(r[20])r[20].wrapS=r[20].wrapT=T.ClampToEdgeWrapping;for(const q of[r[18],r[19]])q.wrapS=q.wrapT=T.ClampToEdgeWrapping;
  ['d0','d1','d2'].forEach((k,i)=>{skyMat.uniforms[k].value=r[7];envMat.uniforms[k].value=r[10]});envMat.uniforms.rg.value=1;
- setTimeout(()=>{[['d1','champagne_castle_1'],['d2','rogland_clear_night']].forEach(([k,n])=>{const L2=new T.TextureLoader();Promise.all([L2.loadAsync('assets/'+n+'_bg'+SFX),L2.loadAsync('assets/'+n+'_env'+ESFX)]).then(([b,e])=>{b.colorSpace=T.SRGBColorSpace;b.wrapS=T.RepeatWrapping;b.minFilter=T.LinearFilter;b.generateMipmaps=false;e.wrapS=T.RepeatWrapping;e.minFilter=e.magFilter=T.NearestFilter;e.generateMipmaps=false;try{R.initTexture(b);R.initTexture(e)}catch(_){}skyMat.uniforms[k].value=b;envMat.uniforms[k].value=e;envK=-1}).catch(()=>{})})},1200);
+ const skies=()=>{[['d1','champagne_castle_1'],['d2','rogland_clear_night']].forEach(([k,n])=>{const L2=new T.TextureLoader();Promise.all([L2.loadAsync('assets/'+n+'_bg'+SFX),L2.loadAsync('assets/'+n+'_env'+ESFX)]).then(([b,e])=>{b.colorSpace=T.SRGBColorSpace;b.wrapS=T.RepeatWrapping;b.minFilter=T.LinearFilter;b.generateMipmaps=false;e.wrapS=T.RepeatWrapping;e.minFilter=e.magFilter=T.NearestFilter;e.generateMipmaps=false;try{R.initTexture(b);R.initTexture(e)}catch(_){}skyMat.uniforms[k].value=b;envMat.uniforms[k].value=e;envK=-1}).catch(()=>{})})};
  prog(88);await new Promise(res=>setTimeout(res,30));
  {const done=new Set();bike.traverse(o=>{if(!o.isMesh)return;for(const m of[].concat(o.material)){if(!m||!m.isMeshStandardMaterial||done.has(m))continue;done.add(m);const ob=m._obc,ck=m.customProgramCacheKey;
   m.onBeforeCompile=function(sh,r){if(ob)ob.call(this,sh,r);sh.fragmentShader=sh.fragmentShader.replace('#include <lights_fragment_end>','#include <lights_fragment_end>\n#ifdef FOG_EXP2\n{vec3 vv=normalize(vViewPosition);float fr=pow(1.-clamp(dot(normal,vv),0.,1.),3.);vec3 sd=normalize((viewMatrix*vec4(fogSunD,0.)).xyz);float bk=max(dot(sd,-vv),0.);reflectedLight.indirectSpecular+=fogSunC*fr*(.3+1.4*bk);}\n#endif')};
   m.customProgramCacheKey=function(){return (ck?ck.call(this):'')+'|rim'};m.needsUpdate=true}})}
- build();gates();startGate();billboards();tunnel();campus();balloons();pitlane();finale();eggBuild();radBuild();pedBuild();tollBuild();deco();prog(100);const wP=warmA();
- import('./interact.js').then(m=>m.default({T,S,R,cam,PI,V,UP,W,SP,SD,TG,N,L,at,tex,emis,graph,BAL,PIT,PICK,ACT,ONF,FACE2D,PROJ,PF,enterPR,goF,toast,RM,MOB:MOBUI,$,state:()=>({s,u:s/L,started,view:VIEW,pr:PRD.on,bike:bike.position,lane})})).then(()=>warm()).catch(e=>console.warn('interact',e));
+ build();gates();startGate();billboards();tunnel();campus();balloons();pitlane();finale();eggBuild();radBuild();pedBuild();tollBuild();deco();splitStatic(T,S);prog(100);const wP=warmA();
+ const iP=import('./interact.js').then(m=>m.default({T,S,R,cam,PI,V,UP,W,SP,SD,TG,N,L,at,tex,emis,graph,BAL,PIT,PICK,ACT,ONF,FACE2D,PROJ,PF,enterPR,goF,toast,RM,MOB:MOBUI,$,state:()=>({s,u:s/L,started,view:VIEW,pr:PRD.on,bike:bike.position,lane})})).catch(e=>console.warn('interact',e));
+ // rien n'est dessiné tant que les shaders compilent en parallèle et que les textures montent par tranches : la page de départ reste fluide
+ const rP=Promise.all([wP,iP]).then(()=>warmA()).then(()=>uploadTextures(R,S)).catch(e=>console.warn('warm',e)).then(()=>{BLD.rdy=true;skies()});
  day(0);updEnv(0,true);cam.position.copy(SP[0]).add(V(-3,1.2,-5));camLook.copy(SP[0]);
  scrollTo(0,0);requestAnimationFrame(frame);
  goB.disabled=muteB.disabled=false;goB.textContent='Démarrer le moteur';goB.focus();
- Promise.all([wP,lateP]).then(([,L4])=>{const q=i=>L4[i]&&L4[i].scene;Object.assign(MODELS,{grass2:q(0),flower:q(1),fern:q(2),rocks:q(3)});try{BLD.late&&BLD.late()}catch(e){console.warn('late',e)}return warmA()}).then(()=>new Promise(r=>(window.requestIdleCallback||(f=>setTimeout(f,60)))(r,{timeout:1500}))).then(()=>warm());
+ Promise.all([rP,lateP]).then(async([,L4])=>{const old=new Set(S.children);const q=i=>L4[i]&&L4[i].scene;Object.assign(MODELS,{grass2:q(0),flower:q(1),fern:q(2),rocks:q(3)});try{BLD.late&&BLD.late()}catch(e){console.warn('late',e)}const nw=S.children.filter(o=>!old.has(o)&&o.visible);for(const o of nw)o.visible=false;await warmA();await uploadTextures(R,S);for(const o of nw)o.visible=true}).then(()=>new Promise(r=>(window.requestIdleCallback||(f=>setTimeout(f,60)))(r,{timeout:1500}))).then(()=>{TC.scan();HIRES.unshift([TX.imp,'fir_imp_col.webp'],[TX.impN,'fir_imp_nor.webp'],[r[7],'alps_field_bg.webp']);return hires()});
  const idle=window.requestIdleCallback||(f=>setTimeout(f,1));setTimeout(()=>idle(()=>PRJ.forEach((p,j)=>{if(!PMOD[p.k])import('./env/'+p.k+'.js').then(m=>PMOD[p.k]=PMOD[p.k]||m).catch(()=>{})})),9000);
 /* lien direct vers une section (#parcours, #competences…) : on y va sans la cinématique de départ */
  const HS={parcours:'parcours',competences:'comp',projets:'projets',services:'services',contact:'contact'},HR=Object.fromEntries(Object.entries(HS).map(([k,v])=>[v,k]));
  window.ltHash=()=>HR[window.__act]?'#'+HR[window.__act]:'';
  const go=snd=>{audio(snd);started=true;document.body.classList.add('go');const S=SECS.find(x=>x.id===HS[location.hash.slice(1)]);if(S){cine=-1;setTimeout(()=>window.__to(S.a+.006),30)}else if(/^#projet-\d+$/.test(location.hash)){const j=+location.hash.slice(8)-1;if(j>=0&&j<PROJ.length){cine=-1;setTimeout(()=>{window.__to(PF[j]-.02);setTimeout(()=>enterPR(j),300)},30)}}else if(!RM)cine=0;$('#start').classList.add('off')};
- goB.onclick=()=>go(true);muteB.onclick=()=>go(false)}
+ const st=(b,snd)=>{if(goB.disabled)return;goB.disabled=muteB.disabled=true;if(!BLD.rdy)b.textContent='Préparation…';rP.then(()=>go(snd))};
+ goB.onclick=()=>st(goB,true);muteB.onclick=()=>st(muteB,false)}
 const MODELS={},BLD={};
+/* qualité haute : on démarre avec les versions légères, puis les grandes images les remplacent une à une, sans bloquer (sauf connexion lente ou économie de données) */
+async function hires(){const n=navigator.connection;if(QL<2||n&&(n.saveData||/2g|3g/.test(n.effectiveType||'')))return;
+ for(const[t,f]of HIRES)try{const i=new Image();i.src='assets/'+f;await i.decode();await new Promise(r=>(window.requestIdleCallback||(f=>setTimeout(f,60)))(r,{timeout:1500}));t.dispose();t.image=i;t.needsUpdate=true;R.initTexture(t)}catch(e){console.warn('hires',f)}}
 /* shader warm-up: compile every program and upload every texture during loading, so the launch does not stall */
 function warm(sc=S,c=cam){const hid=[],seen=new Set();sc.traverse(o=>{if(!o.visible){hid.push(o);o.visible=true}});
  const rt=R.getRenderTarget();R.setRenderTarget(rtM);try{R.compile(sc,c);R.render(sc,c)}catch(e){}R.setRenderTarget(rt);
