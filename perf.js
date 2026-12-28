@@ -120,12 +120,14 @@ export function tinyCuller(T, S) {
 
 /* Envoie les textures à la carte graphique par tranches de quelques millisecondes : la page reste fluide. */
 export async function uploadTextures(R, S, slice = 9) {
+  let s1 = slice;
   const Q = new Set(), tx = v => { if (v && v.isTexture && !v.isRenderTargetTexture && v.image && !Q.has(v)) Q.add(v); };
-  S.traverse(o => { for (const m of o.material ? [].concat(o.material) : []) { for (const k in m) tx(m[k]); if (m.uniforms) for (const k in m.uniforms) tx(m.uniforms[k].value); } });
+  (Array.isArray(S) ? { traverse: f => S.forEach(f) } : S).traverse(o => { for (const m of o.material ? [].concat(o.material) : []) { for (const k in m) tx(m[k]); if (m.uniforms) for (const k in m.uniforms) tx(m.uniforms[k].value); } });
   let t = performance.now();
   for (const v of Q) {
     try { R.initTexture(v); } catch (e) {}
-    if (performance.now() - t > slice) { await new Promise(r => setTimeout(r)); t = performance.now(); }
+    // machine lente : tranches plus grosses, sinon l'attente entre deux images s'éternise
+    if (performance.now() - t > s1) { const w = performance.now(); await new Promise(r => setTimeout(r)); t = performance.now(); s1 = Math.max(slice, Math.min(60, (t - w) * .4)); }
   }
 }
 
@@ -237,3 +239,48 @@ export function posters(T, R, { near, far, load }) {
 /* rend la main au navigateur entre deux étapes de construction (sans le ralentissement des minuteries en arrière-plan) */
 const mc = new MessageChannel(), wait = []; mc.port1.onmessage = () => wait.shift()();
 export const breathe = () => new Promise(r => { wait.push(r); mc.port2.postMessage(0); });
+
+/* Démarrage par étapes : on prépare d'abord les matières visibles au début de la route, puis les autres en arrière-plan, les plus proches de la moto en premier.
+   Un objet dont la matière n'est pas prête est masqué (layers) ; ceux qui partagent une matière déjà prête restent visibles, même au loin. */
+export function stager(T, R, S, cam, rt, r0) {
+  const ok = new Set(), wait = new Map(), seen = new Set(), sp = new T.Sphere(), mats = o => [].concat(o.material);
+  const center = o => {
+    const g = o.geometry; if (!g) return null;
+    if (o.isInstancedMesh) { if (!o.boundingSphere) o.computeBoundingSphere(); sp.copy(o.boundingSphere); } else { if (!g.boundingSphere) g.computeBoundingSphere(); sp.copy(g.boundingSphere); }
+    return sp.radius >= 0 ? sp.applyMatrix4(o.matrixWorld) : null;
+  };
+  const shown = o => { for (; o; o = o.parent) if (!o.visible) return false; return true; };
+  const compile = l => {
+    const p = { traverse: f => l.forEach(f), traverseVisible() {} }, t = R.getRenderTarget(); let q;
+    R.setRenderTarget(rt()); try { q = R.compileAsync(p, cam, S); } catch (e) {} R.setRenderTarget(t);
+    return Promise.race([q, new Promise(r => setTimeout(r, 20000))]).catch(() => {});
+  };
+  const api = {
+    /* p0 : point de départ, null = tout préparer d'un coup */
+    async near(p0) {
+      S.updateMatrixWorld(); const L = [], late = [];
+      S.traverse(o => {
+        if (!o.material || !o.layers.mask || seen.has(o)) return; seen.add(o);
+        let n = true; if (p0) { if (!o.frustumCulled && !o.isInstancedMesh) n = shown(o); else { const c = center(o); n = !c || c.center.distanceTo(p0) - c.radius < r0; } }
+        if (n) { L.push(o); for (const m of mats(o)) ok.add(m); } else late.push(o);
+      });
+      for (const o of late) if (!mats(o).every(m => ok.has(m))) { wait.set(o, o.layers.mask); o.layers.mask = 0; }
+      await compile(L); return L;
+    },
+    async far(pos, upload) {
+      let n = 12;
+      while (wait.size) {
+        const t = performance.now();
+        const E = [...wait.keys()].map(o => { const c = center(o); return [c ? c.center.distanceTo(pos()) - c.radius : 0, o]; }).sort((a, b) => a[0] - b[0]);
+        const M = new Set(), L = []; for (const [, o] of E) { if (M.size < n) for (const m of mats(o)) M.add(m); if (mats(o).every(m => M.has(m) || ok.has(m))) L.push(o); }
+        await compile(L); await upload(L);
+        for (const m of M) ok.add(m); for (const o of L) { o.layers.mask = wait.get(o); wait.delete(o); }
+        await new Promise(r => setTimeout(r, 16));
+        // images lentes : de plus gros lots, sinon le fond de la route tarde
+        n = performance.now() - t > 300 ? Math.min(24, n * 2) : 12;
+      }
+    },
+    get left() { return wait.size; }
+  };
+  return api;
+}
