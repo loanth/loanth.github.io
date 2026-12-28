@@ -231,7 +231,15 @@ vec3 rVo(vec2 p){vec2 i=floor(p),f=fract(p),mr=vec2(0.),mi=vec2(0.);float md=8.;
  const lt=tex(256,1024,(x,w,h)=>{x.clearRect(0,0,w,h);x.fillStyle='rgba(240,236,226,.92)';x.fillRect(14,0,10,h);x.fillRect(w-24,0,10,h);x.fillRect(123,0,10,420);
   x.globalCompositeOperation='destination-out';for(let i=0;i<9000;i++){x.fillStyle=`rgba(0,0,0,${.15+Math.random()*.5})`;x.fillRect(Math.random()*w,Math.random()*h,1,1+(Math.random()<.2))}x.globalCompositeOperation='source-over'});
  lt.wrapT=T.RepeatWrapping;
- const lines=new T.Mesh(ribbon(-W,W,.06,24),new T.MeshStandardMaterial({map:lt,transparent:true,roughness:.6,polygonOffset:true,polygonOffsetFactor:-2,depthWrite:false}));lines.receiveShadow=true;S.add(lines);
+ // QL>0 : peinture thermoplastique réelle — billes de verre (scintillement), usure par plaques, salissure, rétroréflexion de nuit dans le phare
+ const ltM=()=>{const m=new T.MeshStandardMaterial({map:lt,transparent:true,roughness:.6,polygonOffset:true,polygonOffsetFactor:-2,depthWrite:false});if(QL===0)return m;
+  m.roughness=.42;m.emissive=new T.Color(1,.96,.86);m.emissiveIntensity=0;emis.push([m,0,.55]);m.customProgramCacheKey=()=>'lnw1';
+  m.onBeforeCompile=sh=>{sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 vLw;').replace('#include <project_vertex>','#include <project_vertex>\nvLw=(modelMatrix*vec4(transformed,1.)).xyz;');
+   sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nvarying vec3 vLw;float lH(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5);}float lN(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(lH(i),lH(i+vec2(1,0)),f.x),mix(lH(i+vec2(0,1)),lH(i+1.),f.x),f.y);}')
+    .replace('#include <map_fragment>','#include <map_fragment>\nfloat ln1=lN(vLw.xz*.35)*.55+lN(vLw.xz*2.3)*.3+lN(vLw.xz*11.)*.15;float pf=smoothstep(30.,3.,length(vViewPosition));diffuseColor.a*=smoothstep(.3,.5,ln1)*(1.-pf*.55*smoothstep(.45,.75,lN(vLw.xz*48.))*smoothstep(.2,.6,lN(vLw.xz*6.)));diffuseColor.rgb*=mix(vec3(.72,.68,.6),vec3(1.),smoothstep(.3,.7,lN(vLw.xz*1.1+7.)))*(.9+.1*lN(vLw.xz*40.));')
+    .replace('#include <normal_fragment_maps>','#include <normal_fragment_maps>\n{vec2 c=floor(vLw.xz*55.);float b=lH(c);float fd=smoothstep(25.,4.,length(vViewPosition));normal=normalize(normal+fd*step(.82,b)*vec3(lH(c+3.1)-.5,lH(c+7.7)-.5,0.)*1.4);}')
+    .replace('#include <emissivemap_fragment>','#include <emissivemap_fragment>\ntotalEmissiveRadiance*=smoothstep(75.,6.,length(vViewPosition))*(.75+.5*lH(floor(vLw.xz*55.)));')};return m};
+ const lines=new T.Mesh(ribbon(-W,W,.06,24),ltM());lines.receiveShadow=true;S.add(lines);
  {const r2=new T.Mesh(extRibbon(-W,W,.04,10),roadM);r2.receiveShadow=true;S.add(r2);const l2=new T.Mesh(extRibbon(-W,W,.06,24),lines.material);S.add(l2);for(const sd of[-1,1]){const qm=new T.MeshStandardMaterial({color:0x6d6a66,roughness:.95,map:TX.grav,normalMap:TX.gravN,normalScale:new T.Vector2(1.3,1.3)});TX.gravMs.push(qm);const q=new T.Mesh(extRibbon(sd<0?-TUN.hw-.3:W,sd<0?-W:TUN.hw+.3,.02,4),qm);q.receiveShadow=true;S.add(q)}}
  TX.grav.repeat.set(1,1);
  const gvT=TX.grav.clone();gvT.wrapS=gvT.wrapT=T.RepeatWrapping;gvT.repeat.set(2.7,3.3);gvT.anisotropy=ANI;gvT.needsUpdate=true;
