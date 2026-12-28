@@ -317,18 +317,18 @@ vec3 rVo(vec2 p){vec2 i=floor(p),f=fract(p),mr=vec2(0.),mi=vec2(0.);float md=8.;
  const ground=new T.Mesh(gg,tm);ground.renderOrder=5;ground.receiveShadow=true;S.add(ground);
  const m=new T.Matrix4(),q=new T.Quaternion(),sc=new T.Vector3(),v=new T.Vector3();
  const place=(min,span,pw,clear)=>{for(let t=0;t<40;t++){const i=(rnd()*N)|0,side=rnd()<.5?-1:1,off=min+Math.pow(rnd(),pw)*span;v.copy(SP[i]).addScaledVector(SD[i],side*off);const [n,dd]=near(v.x,v.z);if(dd<clear||nearEnd(v.x,v.z,PR+4))continue;v.y=gh(v.x,v.z,SP[n].y,dd);return true}return false};
- // photoscanned firs (Poly Haven fir_tree_01 + fir_sapling_medium) baked into 8-angle impostors with normals
+ // conifères poussés aiguille par aiguille (épicéa, jeune épicéa, sapin, pin sylvestre ; outils bake/ft.html), 8 angles avec normales
  const groves=[];for(let g=0;g<80;g++){const i=(rnd()*N)|0,sd=rnd()<.5?-1:1;groves.push([i,sd,W+9+rnd()*110])}
  {const NT=MOB?900:1700,DN=MOB?260:620,HV=new T.Vector4(19.304,14.336,11.723,11.035),ip=new Float32Array((NT+DN)*4),iv=new Float32Array((NT+DN)*3);let k=0;
   for(let j=0;j<NT*3&&k<NT;j++){const [gi,sd,go]=groves[j%groves.length];const i=Math.min(N,Math.max(0,gi+((rnd()-.5)*30|0))),off=go+(rnd()-.5)*32;
    v.copy(SP[i]).addScaledVector(SD[i],sd*off);const [n,dd]=near(v.x,v.z);if(dd<W+7||nearEnd(v.x,v.z,PR+12))continue;v.y=gh(v.x,v.z,SP[n].y,dd)-.12;
-   const row=rnd()<.42?(rnd()<.5?0:1):(rnd()<.5?2:3),s=row<2?.62+rnd()*.42:1.5+rnd()*1.1;
+   const row=rnd()<.7?(rnd()<.55?0:1):(rnd()<.72?2:3),s=row<2?.62+rnd()*.42:1.5+rnd()*1.1;
    ip.set([v.x,v.y,v.z,s],k*4);iv.set([rnd()*6.283,row,.82+rnd()*.3],k*3);k++}
   // forêt de sapins sur la montagne du départ : bosquets sur les pentes douces, lisière en altitude, rien au-dessus du portail ni sur les falaises
   {const K=k+DN;for(let t=0;t<DN*14&&k<K;t++){const a0=rnd()*6.283,r0=Math.sqrt(rnd())*DR*.9,al=DCa+Math.cos(a0)*r0,lt=Math.sin(a0)*r0;if(al<6&&Math.abs(lt)<TUN.hw+14)continue;
     const h=domeH(al,lt);if(h<1.5||h>46+nz(al*.05,lt*.05)*10)continue;const sl=Math.hypot(domeH(al+1.5,lt)-domeH(al-1.5,lt),domeH(al,lt+1.5)-domeH(al,lt-1.5))/3;if(sl>.95)continue;
     const grp=nz(al*.045+3,lt*.045)+.25*nz(al*.2,lt*.2);if(grp<-.05+sl*.35)continue;v.copy(SP0).addScaledVector(TG0,-al).addScaledVector(SD0,lt);v.y=SP0.y+h-.35;
-    const row=rnd()<.3?(rnd()<.5?0:1):(rnd()<.5?2:3),s=(row<2?.62+rnd()*.42:1.4+rnd()*1.1)*(1-.35*sm(25,46,h));ip.set([v.x,v.y,v.z,s],k*4);iv.set([rnd()*6.283,row,.78+rnd()*.3],k*3);k++}}
+    const row=rnd()<.75?(rnd()<.6?0:1):(rnd()<.85?2:3),s=(row<2?.62+rnd()*.42:1.4+rnd()*1.1)*(1-.35*sm(25,46,h));ip.set([v.x,v.y,v.z,s],k*4);iv.set([rnd()*6.283,row,.78+rnd()*.3],k*3);k++}}
   const g=new T.InstancedBufferGeometry();const pg=new T.PlaneGeometry(1,1);pg.translate(0,.5,0);g.index=pg.index;g.setAttribute('position',pg.attributes.position);g.setAttribute('uv',pg.attributes.uv);g.setAttribute('normal',pg.attributes.normal);
   g.setAttribute('ip',new T.InstancedBufferAttribute(ip,4));g.setAttribute('iv',new T.InstancedBufferAttribute(iv,3));g.instanceCount=k;
   // sous-bois : arbustes Poly Haven (searsia_lucida, rangée 4 de l'atlas des feuillus) au pied et en lisière des sapins
@@ -341,7 +341,7 @@ vec3 rVo(vec2 p){vec2 i=floor(p),f=fract(p),mr=vec2(0.),mi=vec2(0.);float md=8.;
  vec3 rg=vec3(dd.y,0.,-dd.x);vec3 transformed=ip.xyz+rg*(position.x*Hs*.5)+vec3(0.,position.y*Hs,0.);
  float sw=position.y*position.y*.012*Hs;transformed.x+=sin(uW*1.1+ip.x*.05)*sw;transformed.z+=cos(uW*.9+ip.z*.05)*sw*.7;
  vDd=dd;vHs=Hs;vFr=mod((atan(dd.x,dd.y)-iv.x)/6.2831853*8.+16.,8.);vSn=(1.-smoothstep(uSn.x-50.,uSn.x+30.,ip.z))*smoothstep(uSn.y-30.,uSn.y+50.,ip.z);vRow=iv.y;vYaw=iv.x;vTn=iv.z;vQ=uv;`);
-   sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nuniform sampler2D nMap,lfT;varying float vFr,vRow,vYaw,vTn,vSn,vHs;varying vec2 vQ,vDd;float vRim=0.;float sH2(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}float sN2(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(sH2(i),sH2(i+vec2(1.,0.)),f.x),mix(sH2(i+vec2(0.,1.)),sH2(i+1.),f.x),f.y);}')
+   sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nuniform sampler2D nMap,lfT;varying float vFr,vRow,vYaw,vTn,vSn,vHs;varying vec2 vQ,vDd;float vRim=0.,vSup=0.;float sH2(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}float sN2(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(sH2(i),sH2(i+vec2(1.,0.)),f.x),mix(sH2(i+vec2(0.,1.)),sH2(i+1.),f.x),f.y);}')
     .replace('#include <map_fragment>',`float f0=floor(vFr),ft=fract(vFr);float hz=fract(sin(dot(gl_FragCoord.xy,vec2(12.9898,78.233)))*43758.5453);
  float fA=mod(f0+(ft>.5?1.:0.),8.);vec2 iuv=vec2((fA+clamp(vQ.x,.004,.996))/8.,(3.-vRow+clamp(vQ.y,.002,.998))/4.);
  vec4 sc=texture2D(map,iuv);${QL>0?LEAFN('vec2(vHs*.5,vHs)','1.3','smoothstep(-.02,.03,sb.g-sb.r)'):''}${QL===2?`
@@ -350,10 +350,10 @@ if(sc.a<.05||sc.a>=.5)discard;diffuseColor.a=smoothstep(.03,.5,sc.a);
 #else
 if(sc.a<.5)discard;
 #endif
-`:QL?'if(sc.a<.22)discard;diffuseColor.a=smoothstep(.22,.6,sc.a);':'if(sc.a<.42)discard;'}vRim=1.-smoothstep(.22,.75,sc.a);diffuseColor.rgb*=sc.rgb*vTn*mix(vec3(.46,.66,.36),vec3(.6,.68,.3),fract(vYaw*7.31)*.8)*mix(.58,1.,smoothstep(.0,.55,vQ.y))*(.82+.18*smoothstep(.0,.35,abs(vQ.x-.5)));`)
+`:QL?'if(sc.a<.22)discard;diffuseColor.a=smoothstep(.22,.6,sc.a);':'if(sc.a<.42)discard;'}vRim=1.-smoothstep(.22,.75,sc.a);diffuseColor.rgb*=sc.rgb*vTn*mix(vec3(.41,.485,.36),vec3(.53,.55,.33),fract(vYaw*7.31)*.8)*mix(.58,1.,smoothstep(.0,.55,vQ.y))*(.82+.18*smoothstep(.0,.35,abs(vQ.x-.5)));`)
     .replace('#include <normal_fragment_begin>',`#include <normal_fragment_begin>
  {vec3 tn=texture2D(nMap,iuv).xyz*2.-1.;float cy=cos(vYaw),sy=sin(vYaw);vec3 nw=normalize(vec3(tn.x*cy+tn.z*sy,tn.y,-tn.x*sy+tn.z*cy)+vec3(0.,.25,0.));${QL>0?'{float cx=clamp((vQ.x-.5)*4./(1.25-vQ.y),-1.,1.);vec3 cn=normalize(vec3(vDd.y,0.,-vDd.x)*cx+vec3(vDd.x,0.,vDd.y)*sqrt(1.-cx*cx*.95)+vec3(0.,.35,0.));nw=normalize(mix(nw,cn,.45)+(vec3(vDd.y,0.,-vDd.x)*(ld.g-.5)+vec3(0.,ld.b-.5,0.))*1.4*lk);diffuseColor.rgb*=1.9*(.55+.6*smoothstep(-.35,.7,tn.y))*mix(.72,1.12,abs(cx));}':''}normal=normalize((viewMatrix*vec4(nw,0.)).xyz);
-  float sbr=sN2(vQ*vec2(17.,31.)+vYaw*9.)*.65+sN2(vQ*vec2(43.,71.)+vYaw*5.)*.35;float sup=smoothstep(.16,.62,tn.y*.75+nw.y*.25+(sbr-.5)*.7+(vQ.y-.4)*.12)*.85;diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.8,.87,.98),vSn*sup*.92);}`).replace('#include <lights_fragment_end>','#include <lights_fragment_end>\n'+(QL>0?'reflectedLight.indirectDiffuse*=mix(vec3(.72,.86,.62),vec3(1.),vSn);reflectedLight.indirectSpecular*=.5;\n#if NUM_DIR_LIGHTS>0\n{vec3 vv=normalize(vViewPosition);float tr=pow(max(dot(-vv,directionalLights[0].direction),0.),3.)*.8+.2;reflectedLight.indirectDiffuse+=diffuseColor.rgb*vec3(.9,1.05,.55)*directionalLights[0].color*tr*.3*(1.-vSn);float bl=pow(max(dot(-vv,directionalLights[0].direction),0.),2.);reflectedLight.indirectDiffuse+=diffuseColor.rgb*(vec3(.1,.12,.14)+vec3(1.,.95,.7)*directionalLights[0].color*bl*(.25+.9*vRim));}\n#endif':''))};
+  float sbr=sN2(vQ*vec2(17.,31.)+vYaw*9.)*.65+sN2(vQ*vec2(43.,71.)+vYaw*5.)*.35;float sup=smoothstep(.06,.44,tn.y*.75+nw.y*.25+(sbr-.5)*.7+(vQ.y-.4)*.12)*.85;vSup=vSn*sup;diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.8,.87,.98),vSn*sup*.92);}`).replace('#include <lights_fragment_end>','#include <lights_fragment_end>\n'+(QL>0?'reflectedLight.indirectDiffuse*=mix(vec3(.72,.86,.62),vec3(1.),vSn);reflectedLight.indirectSpecular*=.5;\n#if NUM_DIR_LIGHTS>0\n{vec3 vv=normalize(vViewPosition);float tr=pow(max(dot(-vv,directionalLights[0].direction),0.),3.)*.8+.2;reflectedLight.indirectDiffuse+=diffuseColor.rgb*vec3(.9,1.05,.55)*directionalLights[0].color*tr*.3*(1.-vSn);float bl=pow(max(dot(-vv,directionalLights[0].direction),0.),2.);reflectedLight.indirectDiffuse+=diffuseColor.rgb*(vec3(.1,.12,.14)+vec3(1.,.95,.7)*directionalLights[0].color*bl*(.25+.9*vRim)*(1.-.88*vSup));reflectedLight.indirectDiffuse+=vec3(.16,.19,.26)*vSup;}\n#endif':''))};
   mt.customProgramCacheKey=()=>'imp8';if(QL===1)mt.alphaToCoverage=true;
   const dm=new T.MeshDepthMaterial({depthPacking:T.RGBADepthPacking,map:TX.imp,alphaTest:.5,side:T.DoubleSide});
   dm.onBeforeCompile=sh=>{Object.assign(sh.uniforms,{uHv:{value:HV},uW:WU});
