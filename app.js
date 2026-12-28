@@ -770,22 +770,27 @@ function rdLattice(sx){const pts=[[.585,.70],[.595,.6],[.53,.53],[.40,.525],[.3,
 bkFacet([[.585,.04,.034,.915,.985,0,.02],[.5,.085,.065,.83,1.03,0,.035],[.4,.118,.088,.775,1.07,0,.045],[.28,.122,.088,.75,1.082,0,.05],[.15,.116,.078,.755,1.06,0,.05],[.02,.105,.068,.78,1.015,0,.04],[-.13,.08,.052,.8,.965,0,.03]],gloss,lean,true,{sub:5,cols:4,bulge:.07});
 put(mesh(new T.CylinderGeometry(.04,.042,.012,28),alu),0,1.092,.285,-.04);put(mesh(new T.CylinderGeometry(.03,.03,.014,24),graph),0,1.097,.285,-.04);
 bkLoft([LS(.5,.8,.97,.07,0,3),LS(.35,.72,.88,.12,0,3),LS(.1,.7,.82,.09,0,3),LS(-.05,.74,.8,.07)],plas,lean,{sub:3,N:24});
+const SHR={};
 for(const sx of[-1,1]){
  // main shroud: wide at the front, sweeping back into the knee recess; upper edge forms the crease
- if(QL>0)bkFacet([[.6,.01,.012,.86,.985,sx*.105,.008,sx*-.012],[.55,.018,.016,.72,1.0,sx*.178,.014,sx*-.038],[.48,.022,.018,.68,1.0,sx*.182,.018,sx*-.04],[.41,.02,.016,.74,.99,sx*.176,.016,sx*-.04],[.33,.014,.01,.83,.965,sx*.16,.012,sx*-.03],[.25,.008,.006,.9,.93,sx*.14,.006,sx*-.012]],gloss,lean,true,{sub:4,cols:3,bulge:.06});
- else bkFacet([[.6,.01,.012,.84,.985,sx*.105,.008,sx*-.012],[.54,.018,.016,.7,1.0,sx*.19,.014,sx*-.038],[.46,.026,.02,.63,1.0,sx*.19,.02,sx*-.04],[.38,.024,.018,.645,.99,sx*.19,.02,sx*-.042],[.3,.018,.012,.7,.95,sx*.17,.014,sx*-.03],[.235,.01,.008,.76,.9,sx*.145,.008,sx*-.012]],gloss,lean,true,{sub:4,cols:3,bulge:.05});
+ SHR[sx]=QL>0?bkFacet([[.6,.01,.012,.86,.985,sx*.105,.008,sx*-.012],[.55,.018,.016,.72,1.0,sx*.178,.014,sx*-.038],[.48,.022,.018,.68,1.0,sx*.182,.018,sx*-.04],[.41,.02,.016,.74,.99,sx*.176,.016,sx*-.04],[.33,.014,.01,.83,.965,sx*.16,.012,sx*-.03],[.25,.008,.006,.9,.93,sx*.14,.006,sx*-.012]],gloss,lean,true,{sub:4,cols:3,bulge:.06})
+ :bkFacet([[.6,.01,.012,.84,.985,sx*.105,.008,sx*-.012],[.54,.018,.016,.7,1.0,sx*.19,.014,sx*-.038],[.46,.026,.02,.63,1.0,sx*.19,.02,sx*-.04],[.38,.024,.018,.645,.99,sx*.19,.02,sx*-.042],[.3,.018,.012,.7,.95,sx*.17,.014,sx*-.03],[.235,.01,.008,.76,.9,sx*.145,.008,sx*-.012]],gloss,lean,true,{sub:4,cols:3,bulge:.05});
  // lower air-scoop layer and the angular vent plate beneath
  rdLattice(sx);
  // sharp crease line along the upper shroud edge + a short lower edge beam
  bx(V(sx*.105,.985,.595),V(sx*.17,.995,.4),.008,.007,graph);bx(V(sx*.17,.995,.4),V(sx*.152,.95,.3),.008,.007,graph);
  bx(V(sx*.2,.69,.54),V(sx*.208,.69,.37),.006,.006,graph);
  for(const[zz,yy]of[[.52,.99],[.36,.98],[.29,.92]])put(mesh(new T.CylinderGeometry(.007,.007,.006,6),satin),sx*(.17-.0),yy,zz,0,0,PI/2).position.x=sx*(zz>.4?.214:.184)}
-// decals: grey SUZUKI + outlined 8S on the tank shrouds, SUZUKI on the engine cover
+// decals: grey SUZUKI + outlined 8S, projected onto the outer faces of the tank shrouds so they never overhang the bodywork; SUZUKI on the engine cover
 const rdDecM=m=>new T.MeshStandardMaterial({map:m,transparent:true,roughness:.5,metalness:.35,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-3,polygonOffsetUnits:-3});
-const tankDec=[1,-1].map(sx=>rdDecM(tex(512,512,(x,w,h)=>{const K=1422,px=z=>w/2+(sx>0?-1:1)*(z-.43)*K,py=y=>h/2-(y-.82)*K;x.clearRect(0,0,w,h);x.textAlign='center';x.textBaseline='middle';
- x.save();x.translate(px(.385),py(.915));x.rotate(sx*.14);x.font='italic 800 46px "Arial Black",Arial,sans-serif';x.fillStyle='#7d828b';x.fillText('S U Z U K I',0,0);x.restore();
- x.save();x.translate(px(.5),py(.775));x.font='italic 700 250px Georgia,"Times New Roman",serif';x.lineJoin='round';x.strokeStyle='#5b6068';x.lineWidth=9;x.strokeText('8S',0,0);x.strokeStyle='#17181b';x.lineWidth=3;x.strokeText('8S',0,0);x.restore()})));
-[1,-1].forEach((sx,i)=>{const dg=new T.Group();dg.position.set(sx*.193,.82,0);dg.rotation.z=sx*.12;lean.add(dg);const pl=mesh(new T.PlaneGeometry(.36,.36),tankDec[i],dg);pl.position.set(sx*.004,0,.43);pl.rotation.y=sx*PI/2});
+const DEC_K=1422,DEC_Z=.43,DEC_Y=.82;
+const shroudDecal=sx=>{const g=SHR[sx].geometry.toNonIndexed(),P=g.attributes.position,Nn=g.attributes.normal,pos=[],nor=[],uv=[];
+ for(let i=0;i<P.count;i+=3){if((Nn.getX(i)+Nn.getX(i+1)+Nn.getX(i+2))*sx<1)continue;
+  for(let k=i;k<i+3;k++){pos.push(P.getX(k),P.getY(k),P.getZ(k));nor.push(Nn.getX(k),Nn.getY(k),Nn.getZ(k));uv.push(.5-sx*(P.getZ(k)-DEC_Z)*DEC_K/512,.5+(P.getY(k)-DEC_Y)*DEC_K/512)}}
+ const d=new T.BufferGeometry();d.setAttribute('position',new T.Float32BufferAttribute(pos,3));d.setAttribute('normal',new T.Float32BufferAttribute(nor,3));d.setAttribute('uv',new T.Float32BufferAttribute(uv,2));return d};
+for(const sx of[1,-1])mesh(shroudDecal(sx),rdDecM(tex(512,512,(x,w,h)=>{const px=z=>w/2-sx*(z-DEC_Z)*DEC_K,py=y=>h/2-(y-DEC_Y)*DEC_K;x.clearRect(0,0,w,h);x.textAlign='center';x.textBaseline='middle';
+ x.save();x.translate(px(.445),py(.945));x.rotate(sx*.07);x.font='italic 800 32px "Arial Black",Arial,sans-serif';x.fillStyle='#8b9099';x.fillText('S U Z U K I',0,0,210);x.restore();
+ x.font='italic 700 150px Georgia,"Times New Roman",serif';x.lineJoin='round';x.strokeStyle='#7d828b';x.lineWidth=7;x.strokeText('8S',px(.452),py(.857),180);x.strokeStyle='#17181b';x.lineWidth=2;x.strokeText('8S',px(.452),py(.857),180)})));
 {const t=tex(256,256,(x,w,h)=>{x.clearRect(0,0,w,h);x.fillStyle='#9a9ea6';x.font='900 36px "Arial Black",Arial,sans-serif';x.textAlign='center';x.textBaseline='middle';x.save();x.translate(128,128);x.rotate(-.18);x.fillText('SUZUKI',0,0);x.restore()});
  const pl=mesh(new T.CircleGeometry(.1,32),rdDecM(t));pl.position.set(-.2195,.45,-.03);pl.rotation.y=-PI/2}
 // radiator: finned core + end tanks + frame, coolant hoses; each side is covered by an angular shroud with filleted edges and slanted vent slots
@@ -1020,23 +1025,10 @@ const rdSlvB=rdTexC(_cv(512,1024,(x,w,h)=>{x.fillStyle='#808080';x.fillRect(0,0,
  for(let k=0;k<7;k++)rdCrease(x,w*.1,w*.9,yy(.8+rr_()*.14),3,3,.2);
  for(const u of[.27,.73,0,1]){x.strokeStyle='rgba(0,0,0,.5)';x.lineWidth=6;x.beginPath();x.moveTo(u*w,0);x.lineTo(u*w,h);x.stroke();x.strokeStyle='rgba(255,255,255,.5)';x.lineWidth=2;x.setLineDash([8,6]);x.stroke();x.setLineDash([])}
  x.fillStyle='rgba(255,255,255,.3)';x.fillRect(0,yy(.43)-3,w,5)}),false);
-// jeans: u around (outseam at u=0/1), v along the leg; knee/hip folds + stitching baked in map & bump
+// riding trousers: u around (outseam at u=0/1), v along the leg; solid black, the relief (folds, seams) is only in the bump map
 const JK=.51;
-const jeanLegT=rdTexC(_cv(512,1024,(x,w,h)=>{x.fillStyle='#202839';x.fillRect(0,0,w,h);
- // fine twill: 1 px warp threads (indigo / bleached) + diagonal weft
- for(let i=0;i<w;i++){x.fillStyle=`rgba(${rr_()<.5?120:15},${rr_()<.5?135:20},${rr_()<.5?170:38},${.03+rr_()*.07})`;x.fillRect(i,0,1,h)}
- x.lineWidth=1;for(let i=-h;i<w;i+=3){x.strokeStyle=`rgba(200,215,240,${.035+rr_()*.03})`;x.beginPath();x.moveTo(i,0);x.lineTo(i+h*.5,h);x.stroke()}
- for(let i=0;i<2600;i++){x.fillStyle=`rgba(190,205,235,${rr_()*.08})`;x.fillRect(rr_()*w,rr_()*h,1+rr_()*3,1)}
- const yy=t=>(1-t)*h;
- // wear: soft fade at the thigh front, knee and the seat
- for(const[t0,al]of[[.24,.14],[JK,.2],[.86,.12]]){const g=x.createRadialGradient(w*.5,yy(t0),4,w*.5,yy(t0),h*.11);g.addColorStop(0,`rgba(120,140,185,${al})`);g.addColorStop(1,'rgba(120,140,185,0)');x.fillStyle=g;x.fillRect(0,0,w,h)}
- // fold shading (soft, no hard lines)
- x.filter='blur(5px)';for(let k=0;k<26;k++){const u=rr_()*w,t=JK-.12+rr_()*.24,l=40+rr_()*70;x.strokeStyle=`rgba(8,12,24,${.12+rr_()*.1})`;x.lineWidth=5+rr_()*6;x.beginPath();x.moveTo(u-l,yy(t)+(rr_()-.5)*16);x.lineTo(u+l,yy(t)+(rr_()-.5)*16);x.stroke()}x.filter='none';
- // straight double topstitching along the outseam and inseam, hem
- const dbl=(u,d)=>{x.lineCap='butt';for(const o of[-d/2,d/2]){x.strokeStyle='rgba(214,160,86,.9)';x.lineWidth=1.7;x.setLineDash([6,1.4]);x.beginPath();x.moveTo((u+o)*w,0);x.lineTo((u+o)*w,h);x.stroke()}x.setLineDash([])};
- dbl(.034,.016);dbl(.966,.016);dbl(.5,.02);
- x.strokeStyle='rgba(214,160,86,.75)';x.lineWidth=1.5;x.setLineDash([6,1.4]);x.beginPath();x.moveTo(0,yy(.968));x.lineTo(w,yy(.968));x.stroke();x.setLineDash([]);
- x.fillStyle='rgba(8,10,16,.5)';x.fillRect(0,yy(.985),w,h*.015)}));
+const jeanLegT=rdTexC(_cv(256,512,(x,w,h)=>{x.fillStyle='#070708';x.fillRect(0,0,w,h);
+ for(let i=0;i<w;i++){x.fillStyle=`rgba(${rr_()<.5?'26,26,28':'0,0,0'},${.1+rr_()*.2})`;x.fillRect(i,0,1,h)}}));
 const jeanLegB=rdTexC(_cv(512,1024,(x,w,h)=>{x.fillStyle='#808080';x.fillRect(0,0,w,h);const yy=t=>(1-t)*h;
  for(let i=0;i<w;i++){x.fillStyle=`rgba(${rr_()<.5?255:0},${rr_()<.5?255:0},${rr_()<.5?255:0},.05)`;x.fillRect(i,0,1,h)}
  x.lineWidth=1;for(let i=-h;i<w;i+=3){x.strokeStyle='rgba(255,255,255,.06)';x.beginPath();x.moveTo(i,0);x.lineTo(i+h*.5,h);x.stroke()}
@@ -1062,8 +1054,8 @@ rdFold(suit,'fold1','float y=vFp.y,f=smoothstep(.0,.07,y)*(1.-smoothstep(.17,.27
 for(const m of[sleeveL,sleeveR])rdFold(m,'fold2','float v=vMapUv.y,f=exp(-pow((v-.5)/.07,2.))+.5*exp(-pow((v-.92)/.04,2.));float fh=f*.0019*sin(v*120.+sin(vMapUv.x*18.85)*2.6+sin(vMapUv.x*6.283)*1.5);');
 const redL=Ph(0xc8161c,{bumpMap:rdGr(4,4),bumpScale:.8,roughness:.5,clearcoat:.22,clearcoatRoughness:.55});
 const leather=Ph(0x0c0c0e,{metalness:.04,bumpMap:rdGr(3,3),bumpScale:.9,roughness:.5,clearcoat:.2,clearcoatRoughness:.5,sheen:.3,sheenRoughness:.5,sheenColor:new T.Color(0x4a4e55)}),glove=Ph(0x131315,{bumpMap:rdGr(5,5),bumpScale:1.2,roughness:.58,clearcoat:.12,sheen:.45,sheenRoughness:.55,sheenColor:new T.Color(0x5a5f66)});
-const jeans=Ph(0xffffff,{map:jeanLegT,bumpMap:jeanLegB,bumpScale:2.4,roughness:.9,metalness:0,sheen:.3,sheenRoughness:.75,sheenColor:new T.Color(0x6f86b0)});
-const bootM=Ph(0x0e0e10,{bumpMap:rdGr(2,2),bumpScale:.8,roughness:.5,clearcoat:.25,clearcoatRoughness:.5});
+const jeans=Ph(0xffffff,{map:jeanLegT,bumpMap:jeanLegB,bumpScale:2.4,roughness:.86,metalness:0,sheen:.1,sheenRoughness:.7,sheenColor:new T.Color(0x3a3b3f)});
+const bootM=Ph(0x0f0f11,{bumpMap:rdGr(2,2),bumpScale:.8,roughness:.42,clearcoat:.45,clearcoatRoughness:.35});
 const bootSl=Ph(0x2a2b2f,{roughness:.45,metalness:.1,bumpMap:rdGr(4,4),bumpScale:.6,clearcoat:.3});
 const soleT=rdTexC(_cv(128,128,(x,w,h)=>{x.fillStyle='#808080';x.fillRect(0,0,w,h);x.fillStyle='#d8d8d8';for(let j=0;j<8;j++)for(let i=0;i<4;i++){x.fillRect(i*32+(j%2)*16+3,j*16+3,12,10)}x.fillStyle='#303030';x.fillRect(0,0,w,3)}),false);soleT.wrapS=soleT.wrapT=T.RepeatWrapping;soleT.repeat.set(3,2);
 const soleM=Ph(0x0b0b0c,{metalness:0,roughness:.9,bumpMap:soleT,bumpScale:2.4});
@@ -1095,21 +1087,30 @@ function rdTorso(){const NR=52,NS=72,pos=[],uv=[],idx=[];
   // thigh+shin as one tube with a smooth knee; knee cap bulge via ellipse
   const k0=hp.clone().addScaledVector(kn.clone().sub(hp).normalize(),-.04),mid1=hp.clone().lerp(kn,.55).add(V(0,.012,0)),mid2=kn.clone().lerp(an,.45),endp=an.clone().addScaledVector(dn,.02);
   rdTube([k0,hp,mid1,kn,mid2,an,endp],t=>rdProf(lg,t),34,16,jeans,lean,{capA:.04,ref:V(sx,0,0),ea:1,eb:.94});
-  // boot: ankle shaft (inside the cuff) + foot with sole, toe slider, heel block
-  rdTube([an.clone().addScaledVector(dn,-.06),an.clone().addScaledVector(dn,.0),an.clone().addScaledVector(dn,.08)],t=>.056-.004*t,4,12,bootM,lean,{ref:V(sx,0,0)});
+  // riding boot, worn over the trousers: tall shaft in its own frame (origin = ankle, y towards the knee, z = shin side)
+  {const ay=dn.clone().negate(),ax=V(1,0,0).addScaledVector(ay,-ay.x).normalize(),bt=new T.Group();bt.position.copy(an);bt.quaternion.setFromRotationMatrix(new T.Matrix4().makeBasis(ax,ay,new T.Vector3().crossVectors(ax,ay)));lean.add(bt);
+   const SK=[[-.06,.05],[-.02,.057],[.03,.06],[.09,.067],[.16,.076],[.23,.079]],R=y=>rdProf(SK.map(([a,b])=>[(a+.06)/.29,b]),(y+.06)/.29),M=QL>0?28:16;
+   // shell wrapped on the shaft between two heights, over an angular sector (0 = shin), with a thickness and rounded borders
+   const shell=(y0,y1,a0,a1,th,mt,n=8,fn)=>{const pr=[];for(let k=0;k<=n;k++){const t=k/n,y=y0+(y1-y0)*t;pr.push(new T.Vector2(R(y)+(k===0||k===n?-.002:th*(fn?fn(t):1)),y))}return mesh(new T.LatheGeometry(pr,Math.max(6,Math.round(M*(a1-a0)/6.283)),a0,a1-a0),mt,bt)};
+   shell(-.06,.232,0,PI*2,0,bootM,14);
+   shell(.205,.24,0,PI*2,.006,bootM,6,t=>Math.sin(t*PI));                                                // padded collar
+   shell(.045,.2,-.95,.95,.009,bootSl,10,t=>.55+.45*Math.sin(t*PI));                                    // shin guard
+   shell(.075,.175,-.42,.42,.0145,bootM,8,t=>.4+.6*Math.sin(t*PI));                                     // raised spine of the guard
+   for(const y0 of[-.03,.035])shell(y0,y0+.055,PI-1,PI+1,.007,bootM,QL>0?18:8,t=>.35+.65*Math.abs(Math.sin(t*PI*4)));   // heel and calf bellows
+   shell(.115,.2,PI-.75,PI+.75,.007,bootSl,6,t=>.5+.5*Math.sin(t*PI));                                  // calf plate
+   for(const y of[.06,.12,.18]){shell(y-.009,y+.009,-PI/2-1.15,PI/2+1.15,.0125,bootM,4);                 // straps and micro-metric buckles
+    const bk=bkRB(.01,.024,.034,.004,satin,bt);bk.position.set(sx*(R(y)+.014),y,.004);const lv=bkRB(.007,.013,.026,.003,bootSl,bt);lv.position.set(sx*(R(y)+.02),y,.006)}
+   for(const q of[1,-1]){const c=mesh(new T.SphereGeometry(.03,20,12),bootSl,bt);c.scale.set(.42,1.05,1);c.position.set(q*.05,-.012,-.004);const b=mesh(new T.CylinderGeometry(.011,.011,.006,16),satin,bt);b.rotation.z=PI/2;b.position.set(q*.063,-.012,-.004)}}   // ankle cups and pivots
   {const X=sx*.178,FK=[[-.3,.452,.054,1.08],[-.255,.458,.058,1.04],[-.19,.46,.056,.98],[-.12,.448,.05,.98],[-.06,.43,.042,1.02],[-.015,.416,.032,1.06],[.012,.408,.018,1.1]];   // rounded boot foot: lofted heel, instep, toe box
   rdTube(FK.map(f=>V(X,f[1],f[0])),t=>{const k=t*(FK.length-1),i=Math.min(FK.length-2,Math.floor(k)),f=k-i;return FK[i][2]+(FK[i+1][2]-FK[i][2])*f},22,14,bootM,lean,{ref:V(1,0,0),ea:.84,eb:1,capA:.12,capB:.18});
-  // shin plate up the front of the shaft
-  rdTube([V(X,.47,-.12),V(X,.5,-.15),V(X,.54,-.17)],t=>.04-.01*t,6,10,bootM,lean,{ref:V(1,0,0),ea:.9,eb:.7})}
+  }
   const so=ext([[-.315,.4],[-.315,.382],[-.2,.378],[-.03,.378],[.012,.388],[.016,.4],[-.03,.4],[-.2,.396]],.1,soleM,.008);so.position.x=sx*.178;
   // toe slider (hard plastic cap), heel cup, ankle protector, velcro strap + buckle, welt stitch
   {const X=sx*.178,sli=put(bkRB(.07,.026,.042,.012,bootSl),X,.412,-.006,.1);sli.scale.set(1,1,1);
    put(bkRB(.088,.05,.034,.016,bootM),X,.436,-.298,-.12);put(bkRB(.092,.02,.04,.008,bootSl),X,.405,-.3);
-   put(bkRB(.014,.075,.085,.006,bootSl),X+sx*.047,.47,-.19,0,0,sx*.06);put(bkRB(.016,.07,.082,.006,bootSl),X-sx*.047,.47,-.19);
+   put(bkRB(.014,.03,.075,.007,bootSl),X+sx*.04,.42,-.03,-.12);if(sx>0)put(bkRB(.06,.008,.05,.004,soleM),X,.462,-.04,.42);
    const sp=put(bkRB(.094,.014,.05,.005,bootM),X,.5,-.125,.62);put(bkRB(.02,.016,.016,.004,satin),X+sx*.03,.508,-.125,.62);
-   for(const[zz,yy,rx]of[[-.07,.463,.55],[-.2,.532,.1]])put(bkRB(.092,.01,.038,.004,bootM),X,yy,zz,rx)}
-  // jeans cuff ring over the boot top
-  const cuff=new T.TorusGeometry(.066,.012,8,24);cuff.rotateX(PI/2);const cm=mesh(cuff,jeans);cm.position.copy(an).addScaledVector(dn,.015);cm.quaternion.setFromUnitVectors(UP,dn);cm.scale.set(1,1,.94)}}
+   for(const[zz,yy,rx]of[[-.07,.463,.55],[-.2,.532,.1]])put(bkRB(.092,.01,.038,.004,bootM),X,yy,zz,rx)}}}
 // upper body pivots at the hip: tucks with speed, hangs into turns
 const ub=new T.Group();ub.position.set(0,.93,-.27);lean.add(ub);
 {mesh(rdTorso(),suit,ub);
@@ -2863,7 +2864,7 @@ function* deco(){
   const mk=(k)=>tex(256,256,(x,w,h)=>{x.clearRect(0,0,w,h);if(k==='tl'||k==='tr'){x.lineJoin='round';x.fillStyle='#c8102e';x.beginPath();x.moveTo(128,10);x.lineTo(246,226);x.lineTo(10,226);x.closePath();x.fill();x.fillStyle='#fbfbf6';x.beginPath();x.moveTo(128,52);x.lineTo(212,204);x.lineTo(44,204);x.closePath();x.fill();
      x.save();if(k==='tl'){x.translate(256,0);x.scale(-1,1)}x.strokeStyle='#111';x.lineWidth=14;x.lineCap='round';x.beginPath();x.moveTo(110,192);x.lineTo(110,150);x.quadraticCurveTo(110,118,140,112);x.stroke();x.fillStyle='#111';x.beginPath();x.moveTo(166,108);x.lineTo(136,90);x.lineTo(136,132);x.closePath();x.fill();x.restore()}
     else if(k==='v80'){x.fillStyle='#c8102e';x.beginPath();x.arc(128,128,122,0,7);x.fill();x.fillStyle='#fbfbf6';x.beginPath();x.arc(128,128,92,0,7);x.fill();x.fillStyle='#111';x.font='bold 112px Arial, sans-serif';x.textAlign='center';x.textBaseline='middle';x.fillText('80',128,136)}
-    else{x.fillStyle='#fbfbf6';x.fillRect(4,52,248,152);x.strokeStyle='#c8102e';x.lineWidth=12;x.strokeRect(14,62,228,132);x.fillStyle='#111';x.font='bold 33px Arial, sans-serif';x.textAlign='center';x.textBaseline='middle';x.fillText('LES VIGNES',128,118);
+    else{x.fillStyle='#fbfbf6';x.fillRect(4,52,248,152);x.strokeStyle='#c8102e';x.lineWidth=12;x.strokeRect(14,62,228,132);x.fillStyle='#111';x.font='bold 33px Arial, sans-serif';x.textAlign='center';x.textBaseline='middle';x.fillText('FÉLINES',128,118);
      if(k==='agf'){x.strokeStyle='#c8102e';x.lineWidth=12;x.beginPath();x.moveTo(24,186);x.lineTo(232,70);x.stroke()}else{x.font='24px Arial, sans-serif';x.fillText('Ardèche',128,160)}}
     // usure : poussière et rayures légères
     x.globalCompositeOperation='source-atop';for(let q=0;q<120;q++){x.fillStyle=`rgba(70,60,50,${Math.random()*.08})`;x.fillRect(Math.random()*w,Math.random()*h,2+Math.random()*16,1+Math.random()*4)}x.globalCompositeOperation='source-over'});
@@ -3167,10 +3168,11 @@ const goF=f=>{const m=document.documentElement.scrollHeight-innerHeight;scrollTo
 const nav=$('#nav'),ms=$('#mapsvg');
 SECS.forEach(s=>{if(s.id==='intro')return;const b=document.createElement('button');b.textContent=s.n;b.style.left=(toProg(s.g??s.a)*100)+'%';b.onclick=()=>goF(s.a+.006);b.dataset.id=s.id;nav.appendChild(b)});
 {let mnx=1e9,mxx=-1e9;SP.forEach(p=>{mnx=Math.min(mnx,p.x);mxx=Math.max(mxx,p.x)});
- const zs=SP[0].z,ze=SP[N].z,mp=i=>[((SP[i].z-zs)/(ze-zs)*1000).toFixed(1),(4+(SP[i].x-mnx)/(mxx-mnx)*26).toFixed(1)];
+ // x = progression le long de la route : même échelle que les boutons, les points projets et le remplissage
+ const mp=i=>[(toProg(i/N)*1000).toFixed(1),(4+(SP[i].x-mnx)/(mxx-mnx)*26).toFixed(1)];
  let d='M'+mp(0).join(' ');for(let i=6;i<=N;i+=6)d+='L'+mp(i).join(' ');
  ms.setAttribute('viewBox','0 0 1000 34');
- ms.innerHTML=`<path d="${d}" fill="none" stroke="rgba(0,0,0,.35)" stroke-width="7" vector-effect="non-scaling-stroke"/><path d="${d}" fill="none" stroke="rgba(255,255,255,.75)" stroke-width="2.5" vector-effect="non-scaling-stroke"/><path id="mdone" d="${d}" fill="none" stroke="#ff3b1f" stroke-width="3" pathLength="100" stroke-dasharray="0 100" vector-effect="non-scaling-stroke"/>`+
+ ms.innerHTML=`<path d="${d}" fill="none" stroke="rgba(0,0,0,.35)" stroke-width="7" vector-effect="non-scaling-stroke"/><path d="${d}" fill="none" stroke="rgba(255,255,255,.75)" stroke-width="2.5" vector-effect="non-scaling-stroke"/><clipPath id="mclip"><rect id="mdone" x="-4" y="-10" width="0" height="60"/></clipPath><path d="${d}" clip-path="url(#mclip)" fill="none" stroke="#ff3b1f" stroke-width="3" vector-effect="non-scaling-stroke"/>`+
   PF.map(f=>`<circle cx="${mp(at(f))[0]}" cy="${mp(at(f))[1]}" r="2.2" fill="#f0a323"/>`).join('')}
 const mdone=$('#mdone');
 
@@ -3689,7 +3691,7 @@ function frame(now){requestAnimationFrame(frame);if(!BLD.rdy||document.documentE
  if(j>=0)act='projets';navB.forEach(b=>b.classList.toggle('on',b.dataset.id===act));window.__act=act;PNL=started&&(act||j>=0)&&!(cine>=0&&cine<3.6)?1:0;
  const kmh=Math.min(299,Math.round(spd*1.15));kmhE.textContent=kmh;garc.setAttribute('stroke-dasharray',(kmh/299*100).toFixed(1)+' 100');ndl.setAttribute('transform',`rotate(${-120+kmh/299*240} 95 85)`);
  gearE.textContent=kmh<2?'N':Math.min(6,1+Math.floor(kmh/48));if(t-dashL>.1){dashL=t;if(started&&cine<0)PST.run(p,Math.abs(vel)<400);PREV(uf);drawDash(kmh,gearE.textContent,Math.max(kmh<2?.08:((kmh%48)/48)*.8+.2,burn*(.6+.38*Math.abs(Math.sin(t*3.7)))),brk>.3)}odoE.textContent=((s-S0)/1000*4).toFixed(2).replace('.',',')+' km';
- MM(t,uf,hd);mdone.setAttribute('stroke-dasharray',(Math.max(0,(s-S0)/(S1-S0))*100).toFixed(2)+' 100');
+ MM(t,uf,hd);mdone.setAttribute('width',(4+toProg(s/L)*1000).toFixed(1));
  if(eng&&AC){const rpm=Math.max(kmh<2?.04:((kmh%48)/48)*.8+.2,burn*(.6+.38*Math.abs(Math.sin(t*3.7)))),rv=1150+rpm*9300,ct=AC.currentTime,thr=Math.max(burn,sm(-20,160,acc*(dirT<0?-1:1)));
   eng.st.rT=rv;eng.st.thr=thr;eng.g.gain.setTargetAtTime(sound?(.32+thr*.12+burn*.1)*(1-(GAR.pk||0)):0,ct,.12);
   eng.pop-=dt;if(sound&&!RM&&rpm>.45&&acc*(dirT<0?-1:1)<-60&&eng.pop<0){eng.pop=.08+Math.random()*.25;boom(0,.07+Math.random()*.08)}}
