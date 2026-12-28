@@ -2441,14 +2441,27 @@ const BLK={sd:0,h:0};function blinkUpd(dt,t){if(Math.abs(laneV)>1.5){BLK.sd=-Mat
 /* radar pédagogique : affiche ta vitesse avec un smiley */
 const PED={u:.165};function pedBuild(){const i=at(PED.u),g=new T.Group(),p=SP[i].clone().addScaledVector(SD[i],W+1.9);g.position.copy(p);g.position.y=SP[i].y-.2;S.add(g);g.lookAt(v2.copy(g.position).addScaledVector(TG[i],-1).addScaledVector(SD[i],-.25));PED.s=PED.u*L;
  const gry=new T.MeshStandardMaterial({color:0x8d9399,metalness:.6,roughness:.45}),wh=new T.MeshStandardMaterial({color:0xf3f3ef,roughness:.6});
- const box=(w,h,d,m,x,y,z)=>{const o=new T.Mesh(new T.BoxGeometry(w,h,d),m);o.position.set(x,y,z);o.castShadow=true;g.add(o);return o};box(.12,2.4,.12,gry,0,1.2,0);box(1.05,1.2,.14,wh,0,2.75,0);
+ const box=(w,h,d,m,x,y,z)=>{const o=new T.Mesh(new T.BoxGeometry(w,h,d),m);o.position.set(x,y,z);o.castShadow=true;g.add(o);return o};const blk=new T.MeshStandardMaterial({color:0x1b1e22,metalness:.3,roughness:.42,envMapIntensity:1.1}),galv=new T.MeshStandardMaterial({color:0xa9aeb2,metalness:.85,roughness:.38});
+ const ad=(geo,m,x,y,z,rx=0)=>{const o=new T.Mesh(geo,m);o.position.set(x,y,z);o.rotation.x=rx;o.castShadow=true;o.receiveShadow=true;g.add(o);return o};
+ // radar pédagogique réel : mât rond galvanisé, colliers, coffret batterie, boîtier anthracite arrondi, casquette, afficheur LED à points, panneau solaire incliné
+ ad(new T.CylinderGeometry(.045,.05,3.5,16),galv,0,1.6,-.12);ad(new T.CylinderGeometry(.11,.13,.08,16),galv,0,-.1,-.12);
+ for(const y of[2.35,3.12])ad(new T.CylinderGeometry(.058,.058,.07,16),galv,0,y,-.12),ad(new T.BoxGeometry(.06,.05,.1),galv,0,y,-.06);
+ ad(new RoundedBoxGeometry(.3,.42,.16,3,.02),new T.MeshStandardMaterial({color:0x6f7579,metalness:.4,roughness:.5}),0,1.35,-.04);ad(new T.BoxGeometry(.3,.03,.18),galv,0,1.58,-.04);
+ ad(new RoundedBoxGeometry(.82,1.12,.16,4,.05),blk,0,2.72,0);ad(new T.BoxGeometry(.84,.035,.2),blk,0,3.27,.06,-.25);
+ for(const sx of[-1,1])ad(new T.BoxGeometry(.03,.62,.12),blk,sx*.41,2.92,.06);
+ {const st=tex(256,192,(x,w,h)=>{x.fillStyle='#0d1a33';x.fillRect(0,0,w,h);for(let i=0;i<6;i++)for(let j=0;j<4;j++){const gr=x.createLinearGradient(0,j*48,0,j*48+46);gr.addColorStop(0,'#1d3561');gr.addColorStop(1,'#0e1d3d');x.fillStyle=gr;x.fillRect(i*42+3,j*48+2,39,45)}x.fillStyle='rgba(220,225,235,.55)';for(let i=0;i<=6;i++)x.fillRect(i*42+1,0,2,h);x.fillStyle='#c8ccd2';x.fillRect(0,0,w,3);x.fillRect(0,h-3,w,3)});
+  const sp=ad(new T.BoxGeometry(.78,.03,.56),[galv,galv,new T.MeshStandardMaterial({map:st,metalness:.4,roughness:.18,envMapIntensity:1.4}),galv,galv,galv],0,3.62,-.18,-.62);
+  ad(new T.CylinderGeometry(.02,.02,.42,8),galv,0,3.36,-.12);}
+ wh.color.setHex(0x111316);
  const c=document.createElement('canvas');c.width=256;c.height=256;PED.c=c;PED.x=c.getContext('2d');const tx=new T.CanvasTexture(c);tx.colorSpace=T.SRGBColorSpace;PED.tx=tx;
- const scr=new T.Mesh(new T.PlaneGeometry(.86,.86),new T.MeshBasicMaterial({map:tx,toneMapped:false}));scr.position.set(0,2.78,.075);g.add(scr);
- const t2=document.createElement('canvas');t2.width=256;t2.height=48;const x2=t2.getContext('2d');x2.fillStyle='#f3f3ef';x2.fillRect(0,0,256,48);x2.fillStyle='#1a1c20';x2.font='700 30px "Saira Condensed",sans-serif';x2.textAlign='center';x2.textBaseline='middle';x2.fillText('VOTRE VITESSE',128,25);
- const lb=new T.Mesh(new T.PlaneGeometry(.86,.16),new T.MeshStandardMaterial({map:Object.assign(new T.CanvasTexture(t2),{colorSpace:T.SRGBColorSpace}),roughness:.6}));lb.position.set(0,2.24,.075);g.add(lb);PED.k=-1;pedDraw(0)}
-function pedDraw(k){const x=PED.x;if(!x)return;x.fillStyle='#08090b';x.fillRect(0,0,256,256);if(k<=0){PED.tx.needsUpdate=true;return}const ok=k<=130,col=ok?'#3dff6a':'#ff3a2a';x.shadowColor=col;x.shadowBlur=14;x.fillStyle=col;x.strokeStyle=col;
+ const scr=new T.Mesh(new T.PlaneGeometry(.68,.68),new T.MeshBasicMaterial({map:tx,toneMapped:false}));scr.position.set(0,2.86,.082);ad(new T.PlaneGeometry(.72,.72),new T.MeshStandardMaterial({color:0x050607,roughness:.08,metalness:.2,envMapIntensity:1.5,transparent:true,opacity:.35}),0,2.86,.086);g.add(scr);
+ const t2=document.createElement('canvas');t2.width=256;t2.height=48;const x2=t2.getContext('2d');x2.fillStyle='#14161a';x2.fillRect(0,0,256,48);x2.fillStyle='#e9e6dc';x2.font='700 30px "Saira Condensed",sans-serif';x2.textAlign='center';x2.textBaseline='middle';x2.fillText('VOTRE VITESSE',128,25);
+ const lb=new T.Mesh(new T.PlaneGeometry(.86,.16),new T.MeshStandardMaterial({map:Object.assign(new T.CanvasTexture(t2),{colorSpace:T.SRGBColorSpace}),roughness:.6}));lb.position.set(0,2.32,.082);lb.scale.set(.8,.8,1);g.add(lb);PED.k=-1;pedDraw(0)}
+function pedDraw(k){const x=PED.x;if(!x)return;x.fillStyle='#08090b';x.fillRect(0,0,256,256);if(k<=0){x.fillStyle='#050607';x.fillRect(0,0,256,256);x.fillStyle='#15181b';for(let yy=0;yy<256;yy+=4)for(let xx=0;xx<256;xx+=4)x.fillRect(xx+1,yy+1,2,2);PED.tx.needsUpdate=true;return}const ok=k<=130,col=ok?'#3dff6a':'#ff3a2a';x.shadowColor=col;x.shadowBlur=14;x.fillStyle=col;x.strokeStyle=col;
  x.font='800 104px "Saira Condensed",monospace';x.textAlign='center';x.textBaseline='middle';x.fillText(String(k),128,82);x.lineWidth=10;x.lineCap='round';x.beginPath();x.arc(128,190,46,0,PI*2);x.stroke();x.beginPath();x.arc(110,178,6,0,PI*2);x.arc(146,178,6,0,PI*2);x.fill();x.beginPath();
- if(ok)x.arc(128,190,26,.2*PI,.8*PI);else x.arc(128,222,26,1.2*PI,1.8*PI);x.stroke();x.shadowBlur=0;PED.tx.needsUpdate=true}
+ if(ok)x.arc(128,190,26,.2*PI,.8*PI);else x.arc(128,222,26,1.2*PI,1.8*PI);x.stroke();x.shadowBlur=0;
+ {const d=x.getImageData(0,0,256,256).data,P=4;x.fillStyle='#050607';x.fillRect(0,0,256,256);for(let yy=0;yy<256;yy+=P)for(let xx=0;xx<256;xx+=P){const o=((yy+2)*256+xx+2)*4,r=d[o],gg=d[o+1],b=d[o+2];if(r+gg+b<60){x.fillStyle='#101214';x.fillRect(xx+1,yy+1,2,2);continue}x.fillStyle=`rgb(${r},${gg},${b})`;x.beginPath();x.arc(xx+2,yy+2,1.7,0,7);x.fill()}}
+ PED.tx.needsUpdate=true}
 // péage : auvent au-dessus de la route, cabines sur les bas-côtés, barrières qui se lèvent quand la moto approche (télépéage)
 const TOLL={u:.548,k:0,arms:[]};function tollBuild(){const i=at(TOLL.u),g=new T.Group();g.position.copy(SP[i]);g.rotation.y=Math.atan2(TG[i].x,TG[i].z);S.add(g);TOLL.s=TOLL.u*L;
  const cM=LM.dirt(new T.MeshStandardMaterial({color:0xd9d6cf,roughness:.7}),QL>0),dM=new T.MeshStandardMaterial({color:0x2a2c31,roughness:.38,metalness:.7,envMapIntensity:1.2}),gl=new T.MeshStandardMaterial({color:0x6f8fa0,roughness:.04,metalness:.6,transparent:true,opacity:.7,envMapIntensity:2}),yM=new T.MeshStandardMaterial({color:0xf2c230,roughness:.5}),ltM=new T.MeshStandardMaterial({color:0xffffff,emissive:0xfff4dc,emissiveIntensity:2.2});
