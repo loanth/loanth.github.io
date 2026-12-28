@@ -9,6 +9,7 @@ import {campusArch} from './campus-arch.js';
 import {standEx,standBuild} from './stand.js';
 import {TOLL_U,tollEx,tollBuild as tollMk,tollWid} from './toll.js';
 import {atelierBuild} from './atelier.js';
+import {lakeR,LKG,lakeBuild} from './lake.js';
 import {alpinePlan,alpineBuild} from './alpine.js';
 import {villagePlan,villageBuild,farmBuild} from './village.js';
 {
@@ -398,7 +399,7 @@ if(sc.a<.5)discard;
   const gw=200,gzS=380,TW=x1-x0+pad*2,TZ=z1-z0+pad*2,tx0=(x0+x1)/2-TW/2,tz0=(z0+z1)/2-TZ/2,sx=TW/gw,sz=TZ/gzS;
   const hAt=(X,Z)=>{const fx=(X-tx0)/sx,fz=(Z-tz0)/sz,ix=Math.min(gw-1,Math.max(0,Math.floor(fx))),iz=Math.min(gzS-1,Math.max(0,Math.floor(fz))),u=fx-ix,w=fz-iz,R=gw+1;
    const ha=ga.getY(iz*R+ix),hb=ga.getY((iz+1)*R+ix),hc=ga.getY((iz+1)*R+ix+1),hd=ga.getY(iz*R+ix+1);return u+w<=1?ha+(hd-ha)*u+(hb-ha)*w:hc+(hb-hc)*(1-u)+(hd-hc)*(1-w)};
-  hAtF=hAt;
+  hAtF=TX.hAt=hAt;
   for(let iz=0;iz<GHt;iz++)for(let ix=0;ix<GW;ix++){const k=(iz*GW+ix)*4;dat[k]=hAt(gx0+ix*cx,gz0+iz*cz)}
   const ht=new T.DataTexture(dat,GW,GHt,T.RGBAFormat,T.FloatType);ht.minFilter=ht.magFilter=T.NearestFilter;ht.needsUpdate=true;
   Object.assign(GF,{uHT:{value:ht},uO:{value:new T.Vector2(gx0,gz0)},uCs:{value:new T.Vector2(cx,cz)},uSz:{value:new T.Vector2(GW,GHt)}})}
@@ -1361,7 +1362,7 @@ vec3 limeCol(float lum,vec3 wp,vec3 wn,float hw,float bh,float ph){
  return r;}`;
 const GSH=[];
 /* ---------- décor : zones de la balade (pont, lac, village, météo) ---------- */
-const DU={bridge:.488,lake:.355,vil:.605,cow:.245,cham:.69,rain:[.4,.465],snow:[.64,.74],aut:[.285,.395],mist:[0,.21]};
+const DU={bridge:.488,lake:.345,vil:.605,cow:.245,cham:.69,rain:[.4,.465],snow:[.64,.74],aut:[.285,.395],mist:[0,.21]};
 // a gorge crosses the road under a suspension bridge; a waterfall drops into it upstream
 const GBi=at(DU.bridge),GBR=SP[GBi].clone(),GA_=TG[GBi].clone().setY(0).normalize(),GS_=new T.Vector3().crossVectors(GA_,UP).normalize(),GHW=27,GFALL=56;
 const gLoc=(x,z)=>{const dx=x-GBR.x,dz=z-GBR.z;return[dx*GA_.x+dz*GA_.z,dx*GS_.x+dz*GS_.z]};
@@ -1436,9 +1437,9 @@ function gorgeCliffs(){const g=new T.Group();S.add(g);let sd0=77;const rr=()=>(s
   GSH.forEach((q,k)=>{o.position.set(q[0],q[1],q[2]);o.rotation.set(0,q[4]*6.28,0);o.scale.set(q[3]*(1+q[4]*.4),q[3]*(.8+q[4]*.5),q[3]);o.updateMatrix();im.setMatrixAt(k,o.matrix);c.setRGB(.1+q[4]*.14,.19+q[4]*.14,.07+q[4]*.05);if(q[4]>.85)c.setRGB(.3,.26,.1);im.setColorAt(k,c)});im.castShadow=false;g.add(im)}
 }
 // lake on the right, just before the first project signs
-const LKi=at(DU.lake),LK={r:31};{const p=SP[LKi].clone().addScaledVector(SD[LKi],W+52);LK.x=p.x;LK.z=p.z;LK.y=SP[LKi].y-1.3}
-EX.push({x:LK.x,z:LK.z,r:LK.r+6,y:LK.y,flat:false,lake:true});
-const lakeY=(x,z,y)=>{const d=Math.hypot(x-LK.x,z-LK.z);if(d>LK.r+18)return y;const yb=lerp(LK.y-2.6+nz(x*3,z*3)*.02,Math.max(y,LK.y+.45),sm(LK.r-5,LK.r+3,d));return lerp(yb,y,sm(LK.r+7,LK.r+18,d))};
+const LKi=at(DU.lake),LK={r:40};{const p=SP[LKi].clone().addScaledVector(SD[LKi],W+61);LK.x=p.x;LK.z=p.z;LK.y=SP[LKi].y-1.3}
+EX.push({x:LK.x,z:LK.z,r:LK.r+8,y:LK.y,flat:false,lake:true});
+const lakeY=(x,z,y)=>{const dx=x-LK.x,dz=z-LK.z,d=Math.hypot(dx,dz);if(d>LK.r+22)return y;const R=lakeR(LK.r,dx,dz);return lerp(LK.y-2.6+nz(x*3,z*3)*.02,y,sm(R-6,R+16,d))};
 // Ardèche stone village on the right
 const VILG=villagePlan({T,SP,SD,W,i:at(DU.vil),near,gh0}),VIL=[...VILG.houses];EX.push(...VILG.ex);
 // fermes isolées dans la campagne : corps de ferme + grange + remise (même rendu que le village)
@@ -1452,7 +1453,7 @@ const ALP=alpinePlan({SP,SD,W,at,near,gh0,EX});EX.push(...ALP.ex);EX.push(...tol
 const zOf=u=>SP[at(u)].z,DZ={uSn:{value:new T.Vector4(zOf(DU.snow[0]),zOf(DU.snow[1]),SP[at(.69)].x,.9)},uAu:{value:new T.Vector4(zOf(DU.aut[0]),zOf(DU.aut[1]),0,0)},uRn:{value:new T.Vector4(zOf(DU.rain[0]),zOf(DU.rain[1]),0,0)}};
 function decoGrass(dat,GW,GHt,gx0,gz0,cx,cz){const [zA,zB]=[DZ.uSn.value.x,DZ.uSn.value.y];
  for(let iz=0;iz<GHt;iz++){const z=gz0+iz*cz;for(let ix=0;ix<GW;ix++){const x=gx0+ix*cx,k=(iz*GW+ix)*4+1;
-  if((z<zA-10&&z>zB+10)||inGorge(x,z,3)||Math.hypot(x-LK.x,z-LK.z)<LK.r+5)dat[k]=0}}}
+  if((z<zA-10&&z>zB+10)||inGorge(x,z,3)||Math.hypot(x-LK.x,z-LK.z)<LK.r+6)dat[k]=0}}}
 const M0=new T.Matrix4().makeBasis(SD0,UP,TG0.clone().negate()).setPosition(SP0);
 const archPts=(hw,wh,ah,n=14)=>{const p=[[-hw,-.55],[-hw,wh]];for(let i=1;i<n;i++){const a=PI-i/n*PI;p.push([Math.cos(a)*hw,wh+Math.sin(a)*ah])}p.push([hw,wh],[hw,-.55]);return p};
 // straight road continuation into the tunnel (same materials as the road)
@@ -2619,24 +2620,15 @@ function* deco(){
   yield;{const NM=MOB?40:90,mp=new Float32Array(NM*3),mg=new T.BufferGeometry();mg.setAttribute('position',new T.BufferAttribute(mp,3));const mo=new Float32Array(NM*4);for(let j=0;j<NM*4;j++)mo[j]=Math.random();
    const pts=new T.Points(mg,new T.PointsMaterial({map:puffT,color:0xf2f6f8,size:7.5,transparent:true,opacity:.3,depthWrite:false}));pts.frustumCulled=false;g.add(pts);DECO.mist={o:pts,mp,mo,n:NM,c:GBR.clone().addScaledVector(GS_,GFALL-8.4).setY(ry-33.5),A:GA_.clone(),S:GS_.clone()}}}
  /* --- lake: fresnel + ripple normals + shore foam, pontoon, reeds --- */
- yield;{const geo=new T.CircleGeometry(LK.r+3.5,72),lkN=dzNrm(512,512,(x,w,h)=>{x.fillStyle='#808080';x.fillRect(0,0,w,h);for(let i=0;i<900;i++){const px=Math.random()*w,py=Math.random()*h,v=Math.random()<.5?60+Math.random()*50|0:150+Math.random()*80|0,rw=2+Math.random()*9;x.fillStyle=`rgb(${v},${v},${v})`;for(const dx of[-w,0,w])for(const dy of[-h,0,h]){x.beginPath();x.ellipse(px+dx,py+dy,rw,rw*(.35+Math.random()*.5),Math.random()*3,0,7);x.fill()}}blurT(x,w,h,1.2)},3.2);let lake;
+ yield;{const geo=new T.CircleGeometry(LK.r+6,96),lkN=dzNrm(512,512,(x,w,h)=>{x.fillStyle='#808080';x.fillRect(0,0,w,h);for(let i=0;i<900;i++){const px=Math.random()*w,py=Math.random()*h,v=Math.random()<.5?60+Math.random()*50|0:150+Math.random()*80|0,rw=2+Math.random()*9;x.fillStyle=`rgb(${v},${v},${v})`;for(const dx of[-w,0,w])for(const dy of[-h,0,h]){x.beginPath();x.ellipse(px+dx,py+dy,rw,rw*(.35+Math.random()*.5),Math.random()*3,0,7);x.fill()}}blurT(x,w,h,1.2)},3.2);let lake;
   if(!MOB&&Reflector){lake=new Reflector(geo,{textureWidth:Math.round(innerWidth*.4),textureHeight:Math.round(innerHeight*.4),clipBias:.003,shader:{
-    uniforms:{color:{value:null},tDiffuse:{value:null},textureMatrix:{value:null},time:WU,deep:{value:new T.Color(0x0b2229)},nmap:{value:lkN},R:{value:LK.r},C:{value:new T.Vector2(LK.x,LK.z)}},
+    uniforms:{color:{value:null},tDiffuse:{value:null},textureMatrix:{value:null},time:WU,deep:{value:new T.Color(0x0c3440)},nmap:{value:lkN},R:{value:LK.r},C:{value:new T.Vector2(LK.x,LK.z)}},
     vertexShader:'uniform mat4 textureMatrix;varying vec4 vUv;varying vec3 vW;void main(){vUv=textureMatrix*vec4(position,1.);vW=(modelMatrix*vec4(position,1.)).xyz;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
-    fragmentShader:'uniform vec3 color,deep;uniform sampler2D tDiffuse,nmap;uniform float time,R;uniform vec2 C;varying vec4 vUv;varying vec3 vW;void main(){vec2 p=vW.xz;vec3 n1=texture2D(nmap,p*.09+vec2(time*.011,time*.006)).xyz*2.-1.,n2=texture2D(nmap,p*.31-vec2(time*.019,-time*.012)).xyz*2.-1.,n3=texture2D(nmap,p*1.1+vec2(time*.03,-time*.02)).xyz*2.-1.;vec2 g=n1.xy+n2.xy*.6+n3.xy*.25;vec4 uv=vUv;uv.xy+=g*.014*uv.w;vec3 r=texture2DProj(tDiffuse,uv).rgb;vec3 V=normalize(cameraPosition-vW);vec3 N=normalize(vec3(g.x*.3,1.,g.y*.3));float fr=.06+.94*pow(1.-max(dot(V,N),0.),4.);float d=length(p-C);float sh=smoothstep(R-9.,R+1.,d);vec3 body=mix(deep,vec3(.13,.28,.24),sh*.8);vec3 col=mix(body,r*vec3(.86,.93,.95),clamp(fr+.1,0.,1.));float nn=texture2D(nmap,p*.17+time*.004).r*.6+texture2D(nmap,p*.5-time*.006).g*.4;float band=smoothstep(R-.4,R+.7,d)*(1.-smoothstep(R+1.5,R+2.6,d));float foam=band*smoothstep(.62,.86,nn+band*.1);float sl=smoothstep(R-3.,R+1.2,d);col=mix(col,mix(vec3(.11,.12,.08),vec3(.2,.17,.11),smoothstep(R,R+2.2,d))*(.8+.4*nn),sl*.75);col=mix(col,vec3(.62,.64,.58),foam*.25);col+=vec3(.9,.95,1.)*pow(max(g.x+g.y,0.),6.)*.06;float a=1.-smoothstep(R+1.7,R+3.2,d);gl_FragColor=vec4(col,a);}'}});
+    fragmentShader:'uniform vec3 color,deep;uniform sampler2D tDiffuse,nmap;uniform float time,R;uniform vec2 C;varying vec4 vUv;varying vec3 vW;'+LKG+'void main(){vec2 p=vW.xz;vec3 n1=texture2D(nmap,p*.09+vec2(time*.011,time*.006)).xyz*2.-1.,n2=texture2D(nmap,p*.31-vec2(time*.019,-time*.012)).xyz*2.-1.,n3=texture2D(nmap,p*1.1+vec2(time*.03,-time*.02)).xyz*2.-1.;vec2 g=n1.xy+n2.xy*.6+n3.xy*.25;vec4 uv=vUv;uv.xy+=g*.014*uv.w;vec3 r=texture2DProj(tDiffuse,uv).rgb;vec3 V=normalize(cameraPosition-vW);vec3 N=normalize(vec3(g.x*.3,1.,g.y*.3));float fr=.06+.94*pow(1.-max(dot(V,N),0.),4.);float d=length(p-C)-lkR(p-C,R);float sh=smoothstep(-13.,0.,d);vec3 body=mix(deep,vec3(.09,.3,.29),sh*.85);vec3 col=mix(body,r*vec3(.86,.93,.95),clamp(fr+.1,0.,1.));float nn=texture2D(nmap,p*.17+time*.004).r*.6+texture2D(nmap,p*.5-time*.006).g*.4;float band=smoothstep(-1.1,-.1,d+nn*.5)*(1.-smoothstep(.1,.5,d));float foam=band*smoothstep(.5,.75,nn+band*.1);col=mix(col,vec3(.8,.84,.82),foam*.5);col+=vec3(.9,.95,1.)*pow(max(g.x+g.y,0.),6.)*.06;float a=mix(1.,.42,smoothstep(-4.5,-.1,d));a=max(a,foam*.8);gl_FragColor=vec4(col,a);}'}});
    lake.material.transparent=true;lake.material.depthWrite=false}
-  else{lkN.repeat.set(9,9);lake=new T.Mesh(geo,new T.MeshStandardMaterial({color:0x163640,roughness:.05,metalness:.7,normalMap:lkN,normalScale:new T.Vector2(.5,.5),transparent:true,opacity:.92}))}
+  else{lkN.repeat.set(9,9);lake=new T.Mesh(geo,new T.MeshStandardMaterial({color:0x1f5a66,roughness:.05,metalness:.7,normalMap:lkN,normalScale:new T.Vector2(.5,.5),transparent:true,opacity:.92}))}
   lake.rotation.x=-PI/2;lake.position.set(LK.x,LK.y,LK.z);lake.renderOrder=1;S.add(lake);DECO.lake=lake;if(lake.material.uniforms&&lake.material.uniforms.time)DECO.lakeU=lake.material.uniforms.time;DECO.lkN=MOB?lkN:null;
-  // wooden pontoon (planks, posts, mooring rope) and a rowing boat: two draw calls
-  const jt=new T.Group(),i=LKi,dir=V(LK.x-SP[i].x,0,LK.z-SP[i].z).normalize();jt.position.set(LK.x,LK.y+.35,LK.z).addScaledVector(dir,-(LK.r-4));jt.lookAt(LK.x,LK.y+.35,LK.z);S.add(jt);
-  yield;{const jb=new dzBag(),rr=dzRng(21);for(let k=0;k<26;k++){const t=.9+rr()*.2;jb.add(dzBox(.34,.07,2.15,2),dzM(-.55+(k%2)*.02,0,-3+k*.46,0,0,0,1,1,1),[.55*t,.43*t,.3*t]);jb.add(dzBox(.34,.07,2.15,2),dzM(.55,0,-3+k*.46,0,0,0,1,1,1),[.5*t,.4*t,.28*t])}
-   for(const xx of[-1.2,0,1.2])jb.add(dzBox(.14,.16,12.2,2),dzM(xx,-.17,3),[.3,.23,.17]);
-   for(const zz of[-2.7,.8,4.3,7.8,9.1])for(const xx of[-1.25,1.25])jb.add(new T.CylinderGeometry(.11,.13,2.6,8),dzM(xx,-.9,zz+(xx>0?.3:0)),[.36,.3,.24]);
-   jb.add(new T.TorusGeometry(.12,.02,5,10),dzM(1.25,.3,9.1,PI/2),[.8,.75,.6]);
-   const pl=jb.mesh(detM);pl.position.z=0;jt.add(pl)}
-  yield;{const bb=new dzBag(),hull=new T.SphereGeometry(1,20,10,0,PI*2,PI/2,PI/2).scale(.62,.42,1.7);bb.add(hull,dzM(0,.1,0),[.18,.36,.56]);bb.add(new T.TorusGeometry(1,.035,6,28).scale(.62,1.7,1).rotateX(PI/2),dzM(0,.1,0),[.82,.78,.7]);
-   bb.add(dzBox(1.1,.05,.26,1),dzM(0,-.06,.2),[.5,.38,.25]);bb.add(dzBox(1.1,.05,.26,1),dzM(0,-.06,-.6),[.5,.38,.25]);
-   const bo=bb.mesh(new T.MeshStandardMaterial({vertexColors:true,roughness:.5,side:T.DoubleSide}));bo.position.set(2.7,-.18,8);jt.add(bo);DECO.boat=bo}
+  yield;{const p=SP[LKi];DECO.lakeB=lakeBuild({T,S,ARCH,LM,QL,MOB,ANI,emis,mergeGeometries,LK,dir:V(p.x-LK.x,0,p.z-LK.z).normalize(),hAt:TX.hAt||hAtG})}yield;
   // cattails and reeds, clustered along the shore: one instanced mesh
   yield;{const rb=new dzBag(),rr=dzRng(8),NBL=QL>0?13:5;for(let b=0;b<NBL;b++){const a=(b/NBL-.5)*1.3+(rr()-.5)*.3,hh=(QL>0?.8+rr()*1.2:1.1+rr()*.9),bw=QL>0?.011+rr()*.012:.05+rr()*.025,dry=rr(),col=QL>0?[.2+dry*.28,.3+dry*.12,.1+dry*.06]:[.28+rr()*.12,.4+rr()*.1,.15];const sg=6,P=[],Nn=[],Ix=[];
     for(let q=0;q<=sg;q++){const t=q/sg,x=Math.sin(a)*t*.25+Math.sin(t*2.2)*.02*(b%2?1:-1)*t*3,y=t*hh,w=bw*(1-t*t*.92);P.push(x-w,y,0,x+w,y,0)}for(let q=0;q<sg;q++)Ix.push(q*2,q*2+1,q*2+2,q*2+1,q*2+3,q*2+2);
@@ -2644,7 +2636,7 @@ function* deco(){
    if(QL>0)for(let b=0;b<3;b++){const a=b*2.1,h_=1.35+b*.18,ox=Math.cos(a)*.07,oz=Math.sin(a)*.07;rb.add(new T.CylinderGeometry(.006,.009,h_+.25,4).translate(0,(h_+.25)/2,0),dzM(ox,0,oz,(b-1)*.05,0,(b-1)*.06),[.36,.4,.2]);rb.add(new T.CylinderGeometry(.026,.026,.22,7),dzM(ox+(b-1)*.06*h_*.5,h_,oz),[.24,.13,.07])}
    else for(let b=0;b<2;b++){const a=b*2.5;rb.add(new T.CylinderGeometry(.028,.028,1.5,5).translate(0,.75,0),dzM(0,0,0,0,0,0),[.3,.42,.18]);rb.add(dzEll(.045,.2,.045,6),dzM(Math.sin(a)*.02,1.5+.0,0),[.28,.15,.08])}
    const NRd=MOB?160:QL>0?520:340,rd=new T.InstancedMesh(mergeGeometries(rb.L),new T.MeshStandardMaterial({vertexColors:true,roughness:.85,side:T.DoubleSide}),NRd),m=new T.Matrix4(),q=new T.Quaternion(),e=new T.Euler();let k=0;
-   for(let c=0;c<NRd/6&&k<NRd;c++){const a=Math.random()*6.283,r=LK.r+.2+Math.random()*2.6;const cx=LK.x+Math.cos(a)*r,cz=LK.z+Math.sin(a)*r;for(let j=0;j<6&&k<NRd;j++){const x=cx+(Math.random()-.5)*2.2,z=cz+(Math.random()-.5)*2.2,y=Math.max(LK.y-.5,hAtG(x,z)-.15);e.set((Math.random()-.5)*.25,Math.random()*6,(Math.random()-.5)*.25);const sc=.7+Math.random()*.9;m.compose(V(x,y,z),q.setFromEuler(e),V(sc,sc,sc));rd.setMatrixAt(k++,m)}}
+   for(let c=0;c<NRd/2&&k<NRd;c++){const a=Math.random()*6.283;if(Math.cos(a)*(SP[LKi].x-LK.x)+Math.sin(a)*(SP[LKi].z-LK.z)>(Math.random()<.12?99:-.1*LK.r))continue;const r=lakeR(LK.r,Math.cos(a),Math.sin(a))-1.6+Math.random()*2.2;const cx=LK.x+Math.cos(a)*r,cz=LK.z+Math.sin(a)*r;for(let j=0;j<6&&k<NRd;j++){const x=cx+(Math.random()-.5)*2.2,z=cz+(Math.random()-.5)*2.2,y=LK.y-.35;e.set((Math.random()-.5)*.25,Math.random()*6,(Math.random()-.5)*.25);const sc=.7+Math.random()*.9;m.compose(V(x,y,z),q.setFromEuler(e),V(sc,sc,sc));rd.setMatrixAt(k++,m)}}
    rd.count=k;rd.receiveShadow=true;S.add(rd)}}
  /* --- Ardèche village: dry-stone houses, canal-tile roofs, shutters, chimneys, church, field walls, lamps (merged: 4 draw calls) --- */
  yield;{
@@ -2785,7 +2777,7 @@ function* deco(){
  yield;{const n=MOB?26:48;
   // photoscanned broadleaf impostors, leaves recoloured per tree into autumn tones
   const c=new T.Color(),pal=[0xc8501e,0xe08a1e,0xb02a18,0xd9a826,0x9a5a22],L=[],TN=[];let k=0;
-  for(let t=0;t<n*8&&k<n;t++){const u=lerp(DU.aut[0],DU.aut[1],Math.random()),i=at(u),sd=Math.random()<.5?-1:1,off=W+9+Math.random()*38,p=SP[i].clone().addScaledVector(SD[i],sd*off);const [nn,d]=near(p.x,p.z);if(d<W+7||nearEnd(p.x,p.z,PR+6))continue;
+  for(let t=0;t<n*8&&k<n;t++){const u=lerp(DU.aut[0],DU.aut[1],Math.random()),i=at(u),sd=Math.random()<.5?-1:1,off=W+9+Math.random()*38,p=SP[i].clone().addScaledVector(SD[i],sd*off);const [nn,d]=near(p.x,p.z);if(off<W+28&&PF.some((f,j)=>(j%2?-1:1)===sd&&(f-u)*L>-8&&(f-u)*L<70))continue;if(d<W+7||nearEnd(p.x,p.z,PR+6))continue;
    p.y=gh(p.x,p.z,SP[nn].y,d)-.1;const s=.9+Math.random()*.7;L.push(p.x,p.y,p.z,s*2.1);c.setHex(pal[k%pal.length]);TN.push(c.r,c.g,c.b,.85+Math.random()*.15);k++}
   if(k)S.add(broadImp(L,TN));
   // green broadleaf trees scattered in the meadows between the fir groves (same photoscanned impostor, summer foliage)
@@ -2937,7 +2929,7 @@ function decoUpd(dt,t,u,spd){if(!DECO.rain)return;const tt=RM?0:t;if(DECO.stand)
  // water
  if(DECO.rv)for(const [x,sp] of DECO.rv)x.offset.y=tt*sp;if(DECO.wf)DECO.wf.forEach((x,k)=>x.offset.y=tt*(1.4+k*.6));
  if(DECO.mist&&Math.abs(s-DU.bridge*L)<260){const D=DECO.mist,a_=D.mp,o=D.mo;for(let k=0;k<D.n;k++){const ph=o[k*4+3]*6.28,f=((o[k*4]+tt*(.05+o[k*4+1]*.06))%1);const r=(o[k*4+1]-.5)*9+Math.sin(tt*.6+ph)*1.2;a_[k*3]=D.c.x+D.S.x*(r*.2-f*2)+D.A.x*(o[k*4+2]-.5)*11;a_[k*3+1]=D.c.y+f*16;a_[k*3+2]=D.c.z+D.S.z*(r*.2-f*2)+D.A.z*(o[k*4+2]-.5)*11}D.o.geometry.attributes.position.needsUpdate=true;D.o.material.opacity=.3+.06*Math.sin(tt*.8)}
- if(DECO.boat){DECO.boat.rotation.z=Math.sin(tt*.9)*.04;DECO.boat.rotation.x=Math.sin(tt*.7+1)*.02}
+ if(DECO.lakeB&&DECO.lake.visible)DECO.lakeB.upd(tt);
  if(DECO.pyl)for(const p of DECO.pyl)p.visible=!(VIEW===1&&b2k>.3&&cam.position.distanceTo(p.position)<34);
  DECO.lake.visible=Math.abs(s-DU.lake*L)<(VIEW===1?600:380);if(DECO.lakeU)DECO.lakeU.value=tt;
  // animals (idle: grazing, tail swish, breathing)
