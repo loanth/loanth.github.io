@@ -2798,9 +2798,22 @@ function deco(){
    poles.forEach((P,j)=>{e.set(P.lean,P.yaw+PI/2,P.lean*.6,'YXZ');q.setFromEuler(e);m4.compose(P.p,q,one);PI_.setMatrixAt(j,m4);AI.setMatrixAt(j,m4);P.m=m4.clone();
     AT.forEach(([ax,ay],k)=>{o.set(ax,ay,0).applyMatrix4(P.m);m4.compose(o,q,one);II.setMatrixAt(j*3+k,m4)})});
    for(const I of[PI_,AI,II]){I.castShadow=QL>0;I.receiveShadow=true;S.add(I)}
+   // QL>0 : bois brut Poly Haven (rough_wood), poteau 14 pans avec tête chanfreinée, jambes de force, isolateurs en porcelaine à jupes, transformateurs, haubans
+   if(QL>0){const ld=new T.TextureLoader(),lw=(f,k,rp)=>ld.load('assets/ph/'+f,t=>{if(k==='map')t.colorSpace=T.SRGBColorSpace;t.wrapS=t.wrapT=T.RepeatWrapping;t.anisotropy=ANI;t.repeat.set(...rp);wm[k]=t;if(k==='normalMap')wm.normalScale.set(1.6,1.6);wm.needsUpdate=true});
+    wm.color.setRGB(.74,.66,.58);wm.map=null;pg.dispose();PI_.geometry=new T.CylinderGeometry(.105,.15,9.6,14,1).translate(0,4.8,0);
+    {const ws=new T.TextureLoader();lw('rough_wood_diff.webp','map',[1,11]);lw('rough_wood_nor_gl.webp','normalMap',[1,11])}
+    const bg2=new T.BoxGeometry(.07,.07,1.05).translate(0,0,.525),BI=new T.InstancedMesh(bg2,wm,n*2),cpG=new T.LatheGeometry([[0,.24],[.1,.2],[.18,.15],[.08,.13],[.16,.08],[.07,.06],[.14,.02],[.06,0]].map(([x,y])=>new T.Vector2(x*.6,y)),12),
+     cpI=new T.InstancedMesh(cpG,new T.MeshStandardMaterial({color:0x8e8a82,roughness:.18,metalness:0}),n*3),tps=poles.filter((P,j)=>j%6===3),
+     trG=new T.CylinderGeometry(.3,.3,.95,16).translate(0,0,0),trI=new T.InstancedMesh(trG,new T.MeshStandardMaterial({color:0x8a9094,metalness:.55,roughness:.5}),Math.max(1,tps.length)),q2=new T.Quaternion(),e2=new T.Euler();
+    II.visible=false;
+    poles.forEach((P,j)=>{for(const sx of[-1,1]){o.set(sx*.62,8.5,0).applyMatrix4(P.m);const t2=V(0,7.75,0).applyMatrix4(P.m);const d_=t2.clone().sub(o);q2.setFromUnitVectors(V(0,0,1),d_.clone().normalize());m4.compose(o,q2,V(1,1,d_.length()/1.05));BI.setMatrixAt(j*2+(sx>0),m4)}
+     AT.forEach(([ax,ay],k)=>{II.getMatrixAt(j*3+k,m4);cpI.setMatrixAt(j*3+k,m4)})});
+    tps.forEach((P,j)=>{o.set(0,7.1,.42).applyMatrix4(P.m);m4.compose(o,q.setFromEuler(e2.set(P.lean,P.yaw+PI/2,P.lean*.6,'YXZ')),one);trI.setMatrixAt(j,m4)});trI.count=tps.length;
+    for(const I of[BI,cpI,trI]){I.castShadow=true;I.receiveShadow=true;S.add(I)}}
    // câbles : chaînette de 12 segments entre deux poteaux, flèche ~1 m
    const lp=[],a=V(0,0,0),b=V(0,0,0);for(const C of chains)for(let j=0;j<C.length-1;j++)for(const [ax,ay] of AT){a.set(ax,ay+.2,0).applyMatrix4(C[j].m);b.set(ax,ay+.2,0).applyMatrix4(C[j+1].m);const sg=.9+a.distanceTo(b)*.008;
     for(let k=0;k<12;k++){const f0=k/12,f1=(k+1)/12;lp.push(lerp(a.x,b.x,f0),lerp(a.y,b.y,f0)-sg*4*f0*(1-f0),lerp(a.z,b.z,f0),lerp(a.x,b.x,f1),lerp(a.y,b.y,f1)-sg*4*f1*(1-f1),lerp(a.z,b.z,f1))}}
+   if(QL>0)for(const C of chains)for(const [E0,E1] of[[C[0],C[1]],[C[C.length-1],C[C.length-2]]]){a.set(0,8.45,0).applyMatrix4(E0.m);const dr=E0.p.clone().sub(E1.p).setY(0).normalize(),g2=E0.p.clone().addScaledVector(dr,4.2);g2.y=hAtG(g2.x,g2.z)+.05;lp.push(a.x,a.y,a.z,g2.x,g2.y,g2.z)}
    const lg=new T.BufferGeometry();lg.setAttribute('position',new T.Float32BufferAttribute(lp,3));const ln=new T.LineSegments(lg,new T.LineBasicMaterial({color:0x141516}));S.add(ln)}}
  /* --- signalisation routière : virages dangereux (A1a/A1b), limitations 80, entrée/sortie d'agglomération, poteaux galvanisés, dos gris --- */
  {const dm=L/N,n2=Math.max(2,Math.round(25/dm)),ex=u=>u<.045||u>.97||Math.abs(u-DU.bridge)<.02||Math.abs(u-PITU)<.016||SECS.some(s=>s.g!=null&&Math.abs(u-s.g)<.008)||PF.some(f=>Math.abs(u-f)<.005);
