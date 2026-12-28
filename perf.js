@@ -178,3 +178,62 @@ export function prefetcher(zones) {
     while (Q.length && run < 3) pump();
   };
 }
+
+/* Regroupe les petites pièces fixes d'un objet (boulons, tôles, montants) qui partagent la même matière : même image, bien moins d'appels de dessin.
+   Laissés tels quels : pièces avec enfants, matières au shader personnalisé (elles lisent la position locale), pièces de « keep ». */
+export function mergeStatic(T, merge, g, keep = []) {
+  const B = new Map();
+  for (const o of g.children) {
+    if (!o.isMesh || o.isInstancedMesh || o.isSkinnedMesh || o.children.length || !o.visible || keep.includes(o) || Array.isArray(o.material) || o.material.transparent || o.material._obc) continue;
+    const a = o.geometry.attributes; if (!a.position || !a.normal || !a.uv) continue;
+    const k = [o.material.uuid, o.castShadow, o.receiveShadow, o.renderOrder, o.layers.mask, !!(o.material.vertexColors && a.color)].join();
+    if (!B.has(k)) B.set(k, []); B.get(k).push(o);
+  }
+  let n = 0;
+  for (const L of B.values()) {
+    if (L.length < 2) continue;
+    const vc = L[0].material.vertexColors && L[0].geometry.attributes.color;
+    const gs = L.map(o => {
+      const s = o.geometry.index ? o.geometry.toNonIndexed() : o.geometry.clone();
+      for (const k of Object.keys(s.attributes)) if (!['position', 'normal', 'uv'].includes(k) && !(vc && k === 'color')) s.deleteAttribute(k);
+      s.morphAttributes = {}; s.clearGroups(); o.updateMatrix(); return s.applyMatrix4(o.matrix);
+    });
+    const m = merge(gs, false); if (!m) continue;
+    const o0 = L[0], o = new T.Mesh(m, o0.material);
+    o.castShadow = o0.castShadow; o.receiveShadow = o0.receiveShadow; o.renderOrder = o0.renderOrder; o.layers.mask = o0.layers.mask;
+    for (const q of L) g.remove(q); g.add(o); n += L.length - 1;
+  }
+  return n;
+}
+
+/* Une même image chargée plusieurs fois (murs en pierre, planches…) n'occupe qu'une seule place en mémoire vidéo. */
+export function shareImages(T) {
+  const P = T.TextureLoader.prototype, load = P.load, M = new Map();
+  P.load = function (u, ok, pr, er) {
+    return load.call(this, u, t => {
+      if (this.manager === T.DefaultLoadingManager && /assets\/ph\//.test(u)) { const s = M.get(u); if (s && s.data) t.source = s; else M.set(u, t.source); }
+      if (ok) ok(t);
+    }, pr, er);
+  };
+}
+
+/* Affiches des projets : petite image au loin, grande seulement quand on passe devant. draw(ctx, l, h, photo) peint l'affiche à n'importe quelle taille. */
+export function posters(T, R, { near, far, load }) {
+  const L = [], cv = (e, w) => { const c = document.createElement('canvas'); c.width = w; c.height = w / 2; e.draw(c.getContext('2d'), w, w / 2, e.im || null); return c; };
+  const put = (e, w) => { const c = cv(e, w), old = e.t.image; e.t.dispose(); e.t.image = c; e.t.needsUpdate = true; e.w = w; if (old) old.width = old.height = 1; };
+  return {
+    add(t, pos, src, draw) { const e = { t, pos, src, draw, w: 0, im: null, st: 0 }; L.push(e); put(e, far); },
+    /* au plus une affiche repeinte par appel */
+    run(p, idle = true) {
+      for (const e of L) if (!e.st && e.pos.distanceTo(p) < load) { e.st = 1; const im = new Image(); im.decoding = 'async'; im.src = e.src; im.decode().then(() => { e.im = im; e.st = 2; }).catch(() => { e.st = 4; }); }
+      for (const e of L) {
+        const d = e.pos.distanceTo(p), w = d < 95 ? near : d > 130 ? far : e.w;
+        if (e.st === 2 || w !== e.w && idle) { if (e.st === 2) e.st = 3; put(e, w); try { R.initTexture(e.t); } catch (x) {} return; }
+      }
+    }
+  };
+}
+
+/* rend la main au navigateur entre deux étapes de construction (sans le ralentissement des minuteries en arrière-plan) */
+const mc = new MessageChannel(), wait = []; mc.port1.onmessage = () => wait.shift()();
+export const breathe = () => new Promise(r => { wait.push(r); mc.port2.postMessage(0); });
