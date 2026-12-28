@@ -2979,10 +2979,10 @@ function deco(){
    const mk=(n,a)=>{const g=new T.InstancedBufferGeometry(),q=new T.PlaneGeometry(1,1).translate(0,.5,0);g.index=q.index;g.setAttribute('position',q.attributes.position);g.setAttribute('uv',q.attributes.uv);const r=new Float32Array(n*4);for(let k=0;k<n*4;k++)r[k]=Math.random();g.setAttribute('rs',new T.InstancedBufferAttribute(r,4));g.instanceCount=n;return g};
    const sv=`attribute vec4 rs;uniform float uT,uK;uniform vec3 uC,uV;varying vec2 vU;varying float vA;`;
    const st=new T.ShaderMaterial({uniforms:RU,transparent:true,depthWrite:false,vertexShader:sv+`void main(){vec3 B=vec3(44.,26.,44.);float fs=8.5+rs.w*2.;
-     vec3 p=rs.xyz*B;p.y-=uT*fs;p=uC+mod(p-uC+B*.5,B)-B*.5;vec3 vr=vec3(0.,-fs,0.)-uV;float sl=clamp(length(vr)*.055,.4,1.8);vec3 dir=normalize(vr);
-     vec3 vd=normalize(p-cameraPosition),sd=normalize(cross(dir,vd));float wd=.011+.006*rs.x;vec3 w=p+sd*(position.x)*wd*(1.+length(p-cameraPosition)*.06)-dir*position.y*sl;
+     vec3 p=rs.xyz*B;p.y-=uT*fs;p=uC+mod(p-uC+B*.5,B)-B*.5;vec3 vr=vec3(0.,-fs,0.)-uV;float sl=clamp(length(vr)*.06,.55,2.2);vec3 dir=normalize(vr);
+     vec3 vd=normalize(p-cameraPosition),sd=normalize(cross(dir,vd));float wd=.0055+.0035*rs.x;vec3 w=p+sd*(position.x)*wd*(1.+length(p-cameraPosition)*.035)-dir*position.y*sl;
      vU=uv;float dd=length(p-cameraPosition);vA=uK*(.55+.45*rs.y)*smoothstep(.6,2.5,dd)*(1.-smoothstep(16.,22.,dd));gl_Position=projectionMatrix*viewMatrix*vec4(w,1.);}`,
-    fragmentShader:`varying vec2 vU;varying float vA;void main(){float a=(1.-abs(vU.x*2.-1.))*smoothstep(0.,.25,vU.y)*smoothstep(1.,.6,vU.y);gl_FragColor=vec4(vec3(.86,.9,.95),a*vA*.85);}`});
+    fragmentShader:`varying vec2 vU;varying float vA;void main(){float a=(1.-abs(vU.x*2.-1.))*smoothstep(0.,.25,vU.y)*smoothstep(1.,.6,vU.y);a*=a;gl_FragColor=vec4(vec3(.8,.85,.9),a*vA*.48);}`});
    const S1=new T.Mesh(mk(QL===2?14000:7000),st);S1.frustumCulled=false;S1.visible=false;S1.renderOrder=3;S.add(S1);
    const sp2=new T.ShaderMaterial({uniforms:Object.assign({},RU,GF),transparent:true,depthWrite:false,vertexShader:sv+`uniform vec2 uO,uCs,uSz;uniform sampler2D uHT;
 vec2 hs(vec2 w){vec2 g=(w-uO)/uCs,i=floor(g),f=g-i,t=(i+.5)/uSz,d=1./uSz;vec2 a=texture2D(uHT,t).rg,b=texture2D(uHT,t+vec2(d.x,0.)).rg,c=texture2D(uHT,t+vec2(0.,d.y)).rg,e=texture2D(uHT,t+d).rg;return mix(mix(a,b,f.x),mix(c,e,f.x),f.y);}
