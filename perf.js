@@ -120,12 +120,14 @@ export function tinyCuller(T, S) {
 
 /* Envoie les textures à la carte graphique par tranches de quelques millisecondes : la page reste fluide. */
 export async function uploadTextures(R, S, slice = 9) {
+  let s1 = slice;
   const Q = new Set(), tx = v => { if (v && v.isTexture && !v.isRenderTargetTexture && v.image && !Q.has(v)) Q.add(v); };
-  S.traverse(o => { for (const m of o.material ? [].concat(o.material) : []) { for (const k in m) tx(m[k]); if (m.uniforms) for (const k in m.uniforms) tx(m.uniforms[k].value); } });
+  (Array.isArray(S) ? { traverse: f => S.forEach(f) } : S).traverse(o => { for (const m of o.material ? [].concat(o.material) : []) { for (const k in m) tx(m[k]); if (m.uniforms) for (const k in m.uniforms) tx(m.uniforms[k].value); } });
   let t = performance.now();
   for (const v of Q) {
     try { R.initTexture(v); } catch (e) {}
-    if (performance.now() - t > slice) { await new Promise(r => setTimeout(r)); t = performance.now(); }
+    // machine lente : tranches plus grosses, sinon l'attente entre deux images s'éternise
+    if (performance.now() - t > s1) { const w = performance.now(); await new Promise(r => setTimeout(r)); t = performance.now(); s1 = Math.max(slice, Math.min(60, (t - w) * .4)); }
   }
 }
 
@@ -177,4 +179,108 @@ export function prefetcher(zones) {
     }
     while (Q.length && run < 3) pump();
   };
+}
+
+/* Regroupe les petites pièces fixes d'un objet (boulons, tôles, montants) qui partagent la même matière : même image, bien moins d'appels de dessin.
+   Laissés tels quels : pièces avec enfants, matières au shader personnalisé (elles lisent la position locale), pièces de « keep ». */
+export function mergeStatic(T, merge, g, keep = []) {
+  const B = new Map();
+  for (const o of g.children) {
+    if (!o.isMesh || o.isInstancedMesh || o.isSkinnedMesh || o.children.length || !o.visible || keep.includes(o) || Array.isArray(o.material) || o.material.transparent || o.material._obc) continue;
+    const a = o.geometry.attributes; if (!a.position || !a.normal || !a.uv) continue;
+    const k = [o.material.uuid, o.castShadow, o.receiveShadow, o.renderOrder, o.layers.mask, !!(o.material.vertexColors && a.color)].join();
+    if (!B.has(k)) B.set(k, []); B.get(k).push(o);
+  }
+  let n = 0;
+  for (const L of B.values()) {
+    if (L.length < 2) continue;
+    const vc = L[0].material.vertexColors && L[0].geometry.attributes.color;
+    const gs = L.map(o => {
+      const s = o.geometry.index ? o.geometry.toNonIndexed() : o.geometry.clone();
+      for (const k of Object.keys(s.attributes)) if (!['position', 'normal', 'uv'].includes(k) && !(vc && k === 'color')) s.deleteAttribute(k);
+      s.morphAttributes = {}; s.clearGroups(); o.updateMatrix(); return s.applyMatrix4(o.matrix);
+    });
+    const m = merge(gs, false); if (!m) continue;
+    const o0 = L[0], o = new T.Mesh(m, o0.material);
+    o.castShadow = o0.castShadow; o.receiveShadow = o0.receiveShadow; o.renderOrder = o0.renderOrder; o.layers.mask = o0.layers.mask;
+    for (const q of L) g.remove(q); g.add(o); n += L.length - 1;
+  }
+  return n;
+}
+
+/* Une même image chargée plusieurs fois (murs en pierre, planches…) n'occupe qu'une seule place en mémoire vidéo. */
+export function shareImages(T) {
+  const P = T.TextureLoader.prototype, load = P.load, M = new Map();
+  P.load = function (u, ok, pr, er) {
+    return load.call(this, u, t => {
+      if (this.manager === T.DefaultLoadingManager && /assets\/ph\//.test(u)) { const s = M.get(u); if (s && s.data) t.source = s; else M.set(u, t.source); }
+      if (ok) ok(t);
+    }, pr, er);
+  };
+}
+
+/* Affiches des projets : petite image au loin, grande seulement quand on passe devant. draw(ctx, l, h, photo) peint l'affiche à n'importe quelle taille. */
+export function posters(T, R, { near, far, load }) {
+  const L = [], cv = (e, w) => { const c = document.createElement('canvas'); c.width = w; c.height = w / 2; e.draw(c.getContext('2d'), w, w / 2, e.im || null); return c; };
+  const put = (e, w) => { const c = cv(e, w), old = e.t.image; e.t.dispose(); e.t.image = c; e.t.needsUpdate = true; e.w = w; if (old) old.width = old.height = 1; };
+  return {
+    add(t, pos, src, draw) { const e = { t, pos, src, draw, w: 0, im: null, st: 0 }; L.push(e); put(e, far); },
+    /* au plus une affiche repeinte par appel */
+    run(p, idle = true) {
+      for (const e of L) if (!e.st && e.pos.distanceTo(p) < load) { e.st = 1; const im = new Image(); im.decoding = 'async'; im.src = e.src; im.decode().then(() => { e.im = im; e.st = 2; }).catch(() => { e.st = 4; }); }
+      for (const e of L) {
+        const d = e.pos.distanceTo(p), w = d < 95 ? near : d > 130 ? far : e.w;
+        if (e.st === 2 || w !== e.w && idle) { if (e.st === 2) e.st = 3; put(e, w); try { R.initTexture(e.t); } catch (x) {} return; }
+      }
+    }
+  };
+}
+
+/* rend la main au navigateur entre deux étapes de construction (sans le ralentissement des minuteries en arrière-plan) */
+const mc = new MessageChannel(), wait = []; mc.port1.onmessage = () => wait.shift()();
+export const breathe = () => new Promise(r => { wait.push(r); mc.port2.postMessage(0); });
+
+/* Démarrage par étapes : on prépare d'abord les matières visibles au début de la route, puis les autres en arrière-plan, les plus proches de la moto en premier.
+   Un objet dont la matière n'est pas prête est masqué (layers) ; ceux qui partagent une matière déjà prête restent visibles, même au loin. */
+export function stager(T, R, S, cam, rt, r0) {
+  const ok = new Set(), wait = new Map(), seen = new Set(), sp = new T.Sphere(), mats = o => [].concat(o.material);
+  const center = o => {
+    const g = o.geometry; if (!g) return null;
+    if (o.isInstancedMesh) { if (!o.boundingSphere) o.computeBoundingSphere(); sp.copy(o.boundingSphere); } else { if (!g.boundingSphere) g.computeBoundingSphere(); sp.copy(g.boundingSphere); }
+    return sp.radius >= 0 ? sp.applyMatrix4(o.matrixWorld) : null;
+  };
+  const shown = o => { for (; o; o = o.parent) if (!o.visible) return false; return true; };
+  const compile = l => {
+    const p = { traverse: f => l.forEach(f), traverseVisible() {} }, t = R.getRenderTarget(); let q;
+    R.setRenderTarget(rt()); try { q = R.compileAsync(p, cam, S); } catch (e) {} R.setRenderTarget(t);
+    return Promise.race([q, new Promise(r => setTimeout(r, 20000))]).catch(() => {});
+  };
+  const api = {
+    /* p0 : point de départ, null = tout préparer d'un coup */
+    async near(p0) {
+      S.updateMatrixWorld(); const L = [], late = [];
+      S.traverse(o => {
+        if (!o.material || !o.layers.mask || seen.has(o)) return; seen.add(o);
+        let n = true; if (p0) { if (!o.frustumCulled && !o.isInstancedMesh) n = shown(o); else { const c = center(o); n = !c || c.center.distanceTo(p0) - c.radius < r0; } }
+        if (n) { L.push(o); for (const m of mats(o)) ok.add(m); } else late.push(o);
+      });
+      for (const o of late) if (!mats(o).every(m => ok.has(m))) { wait.set(o, o.layers.mask); o.layers.mask = 0; }
+      await compile(L); return L;
+    },
+    async far(pos, upload) {
+      let n = 12;
+      while (wait.size) {
+        const t = performance.now();
+        const E = [...wait.keys()].map(o => { const c = center(o); return [c ? c.center.distanceTo(pos()) - c.radius : 0, o]; }).sort((a, b) => a[0] - b[0]);
+        const M = new Set(), L = []; for (const [, o] of E) { if (M.size < n) for (const m of mats(o)) M.add(m); if (mats(o).every(m => M.has(m) || ok.has(m))) L.push(o); }
+        await compile(L); await upload(L);
+        for (const m of M) ok.add(m); for (const o of L) { o.layers.mask = wait.get(o); wait.delete(o); }
+        await new Promise(r => setTimeout(r, 16));
+        // images lentes : de plus gros lots, sinon le fond de la route tarde
+        n = performance.now() - t > 300 ? Math.min(24, n * 2) : 12;
+      }
+    },
+    get left() { return wait.size; }
+  };
+  return api;
 }
