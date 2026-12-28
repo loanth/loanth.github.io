@@ -2828,7 +2828,7 @@ function deco(){
  {const dm=L/N,n2=Math.max(2,Math.round(25/dm)),turn=new Float32Array(N+1),ex=u=>u<.04||u>.975||Math.abs(u-DU.bridge)<.022||Math.abs(u-PITU)<.018||Math.abs(u-DU.vil)<.022||SECS.some(s=>s.g!=null&&Math.abs(u-s.g)<.008)||PF.some(f=>Math.abs(u-f)<.004);
   for(let i=0;i<=N;i++){const a=TG[Math.max(0,i-n2)],b=TG[Math.min(N,i+n2)];turn[i]=a.x*b.z-a.z*b.x}
   const runs=[];for(const sd of[-1,1]){let st=-1;for(let i=0;i<=N+1;i++){const on=i<=N&&-turn[i]*sd>.12&&!ex(i/N);if(on&&st<0)st=i;if(!on&&st>=0){if((i-st)*dm>30)runs.push([sd,Math.max(0,st-3),Math.min(N,i+2)]);st=-1}}}
-  const PRF=[[.06,.44],[0,.5],[0,.55],[.06,.6],[0,.65],[0,.7],[.06,.76]],pos=[],uv=[],idx=[],pb=[],LAT=W+1.95;let vk=0;
+  const PRF=QL>0?[[.075,.425],[.065,.432],...Array.from({length:17},(_,k)=>{const t=k/16;return[.03*(1+Math.cos(4*PI*t)),.44+t*.32]}),[.065,.768],[.075,.775]]:[[.06,.44],[0,.5],[0,.55],[.06,.6],[0,.65],[0,.7],[.06,.76]],pos=[],uv=[],idx=[],pb=[],LAT=W+1.95;let vk=0;
   for(const [sd,i0,i1] of runs){const len=(i1-i0)*dm,stp=1/dm,b0=vk;let rows=0;
    for(let fi=i0;fi<=i1+1e-6;fi+=stp){const i=Math.min(N-1,Math.floor(fi)),t=fi-i,m=(fi-i0)*dm,px=lerp(SP[i].x,SP[i+1].x,t),pz=lerp(SP[i].z,SP[i+1].z,t),py=lerp(SP[i].y,SP[i+1].y,t),dx=lerp(SD[i].x,SD[i+1].x,t),dz=lerp(SD[i].z,SD[i+1].z,t),
      e=Math.min(m,len-m),dn=sm(0,4.5,e),fl=(1-dn)*.9;
@@ -2838,9 +2838,12 @@ function deco(){
   if(idx.length){const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(pos,3));g.setAttribute('uv',new T.Float32BufferAttribute(uv,2));g.setIndex(idx);g.computeVertexNormals();
    // acier galvanisé : paillettes de zinc, coulures, poussière de route en bas
    const gt=tex(512,128,(x,w,h)=>{x.fillStyle='#a7abad';x.fillRect(0,0,w,h);for(let k=0;k<900;k++){const v=150+Math.random()*70|0;x.fillStyle=`rgba(${v},${v+2},${v+4},.35)`;x.fillRect(Math.random()*w,Math.random()*h,3+Math.random()*9,2+Math.random()*6)}
-    for(let k=0;k<60;k++){x.fillStyle=`rgba(90,80,64,${.05+Math.random()*.12})`;x.fillRect(Math.random()*w,h*.55,2+Math.random()*5,h*.45)}const gr=x.createLinearGradient(0,0,0,h);gr.addColorStop(0,'rgba(80,70,55,.45)');gr.addColorStop(.35,'rgba(80,70,55,0)');x.fillStyle=gr;x.fillRect(0,0,w,h)});gt.wrapS=gt.wrapT=T.RepeatWrapping;gt.anisotropy=ANI;
+    for(let k=0;k<60;k++){x.fillStyle=`rgba(90,80,64,${.05+Math.random()*.12})`;x.fillRect(Math.random()*w,h*.55,2+Math.random()*5,h*.45)}const gr=x.createLinearGradient(0,0,0,h);gr.addColorStop(0,'rgba(80,70,55,.45)');gr.addColorStop(.35,'rgba(80,70,55,0)');x.fillStyle=gr;x.fillRect(0,0,w,h);
+    if(QL>0){const bo=(bx,v,r)=>{const by=h*(1-v);x.fillStyle='rgba(40,42,44,.75)';x.beginPath();x.arc(bx,by+1,r+1,0,7);x.fill();x.fillStyle='#8e9396';x.beginPath();x.arc(bx,by,r,0,7);x.fill();x.fillStyle='rgba(255,255,255,.5)';x.beginPath();x.arc(bx-1,by-1,r*.45,0,7);x.fill()};
+     x.fillStyle='rgba(30,30,32,.55)';x.fillRect(w-26,0,2,h);x.fillStyle='rgba(255,255,255,.18)';x.fillRect(w-24,0,1,h);x.fillStyle='rgba(0,0,0,.08)';x.fillRect(w-26,0,26,h);
+     for(const v of[.092,.428])for(const bx of[w-18,w-8,8,18])bo(bx>w/2?bx:bx,v,2.6);bo(w/2,.26,3.6);bo(4,.26,3.6)}});gt.wrapS=gt.wrapT=T.RepeatWrapping;gt.anisotropy=ANI;
    const gm=new T.MeshStandardMaterial({map:gt,metalness:.7,roughness:.42,side:T.DoubleSide,envMapIntensity:1.2}),rm=new T.Mesh(g,gm);rm.castShadow=QL>0;rm.receiveShadow=true;S.add(rm);
-   const np=pb.length,pg=new T.BoxGeometry(.1,1.15,.15).translate(0,.17,0),pm=new T.InstancedMesh(pg,gm,np),sg_=new T.BoxGeometry(.2,.3,.12).translate(-.14,.6,0),sm_=new T.InstancedMesh(sg_,gm,np),cg=new T.BoxGeometry(.03,.09,.06).translate(-.33,.82,0),
+   const np=pb.length,pg=QL>0?(()=>{const c=new T.Shape([[-.05,-.075],[.05,-.075],[.05,-.063],[-.038,-.063],[-.038,.063],[.05,.063],[.05,.075],[-.05,.075]].map(([x,y])=>new T.Vector2(x,y)));return new T.ExtrudeGeometry(c,{depth:1.15,bevelEnabled:false}).rotateX(-PI/2).translate(0,-.405,0)})():new T.BoxGeometry(.1,1.15,.15).translate(0,.17,0),pm=new T.InstancedMesh(pg,gm,np),sg_=new T.BoxGeometry(.2,.3,.12).translate(-.14,.6,0),sm_=new T.InstancedMesh(sg_,gm,np),cg=new T.BoxGeometry(.03,.09,.06).translate(-.33,.82,0),
     cm=new T.InstancedMesh(cg,new T.MeshStandardMaterial({color:0xffffff,emissive:0xffffff,emissiveIntensity:0,roughness:.3}),np),m4=new T.Matrix4(),q=new T.Quaternion(),o=V(0,0,0),one=V(1,1,1);
    pb.forEach(([x,y,z,a],j)=>{q.setFromAxisAngle(UP,a+PI/2);o.set(x,y-.4,z);m4.compose(o,q,one);pm.setMatrixAt(j,m4);sm_.setMatrixAt(j,m4);cm.setMatrixAt(j,m4)});
    for(const I of[pm,sm_])I.castShadow=QL>0,I.receiveShadow=true;S.add(pm,sm_,cm);emis.push([cm.material,0,.6])}}
