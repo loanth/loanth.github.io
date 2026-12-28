@@ -23,6 +23,7 @@ export function campusArch(o){
  const roofUv=(name,mean,rep)=>{const m=new T.MeshStandardMaterial({map:flat(...mean,1),normalMap:flat(128,128,255),vertexColors:true,roughness:.86,envMapIntensity:.8});
   const w=(t,c)=>{t.wrapS=t.wrapT=T.RepeatWrapping;t.repeat.set(rep,rep);t.anisotropy=ANI;if(c)t.colorSpace=T.SRGBColorSpace;return t};late.push(()=>{ld.load(`assets/ph/${name}_diff.webp`,t=>{m.map=w(t,1)});if(QL>0)ld.load(`assets/ph/${name}_nor_gl.webp`,t=>{m.normalMap=w(t)})});return m};
  const tileM=roofUv('clay_roof_tiles_03',[150,74,48],.5),slateM=roofUv('grey_roof_01',[70,72,74],.4),canalM=roofUv('clay_roof_tiles_02',[150,84,54],1/4.6),oldM=photo('old_stone_wall',[120,112,100],2.8,{nk:1.3,gain:[2.05,1.92,1.7]});
+ const woodM=photo('weathered_plank_siding',[76,61,50],2.5,{nk:1.3,dirt:.55,gain:[6.2,8.2,8.6]});
  const concM=LM.archM(),paintM=LM.dirt(new T.MeshStandardMaterial({vertexColors:true,roughness:.4,metalness:.2,envMapIntensity:1.1}));
  // vitre : une vraie pièce derrière chaque fenêtre (murs, plafond, sol, meubles, rideaux ou stores), reflets du ciel, lumière la nuit
  const glassOf=()=>{const nt={value:0},m=new T.MeshStandardMaterial({color:0xffffff,roughness:.035,metalness:0,envMapIntensity:1.5});
@@ -58,7 +59,7 @@ export function campusArch(o){
  /* ---- pièces : repère d'une face (u à droite vu du dehors, v en haut, d vers l'extérieur) ---- */
  const face=(w,dp,k)=>{const M=new M4(),N=[[0,1],[1,0],[0,-1],[-1,0]][k],n=new V3(N[0],0,N[1]),r=new V3().crossVectors(new V3(0,1,0),n),d=k%2?w/2:dp/2;return M.makeBasis(r,new V3(0,1,0),n).setPosition(n.x*d,0,n.z*d)};
  const tm=new M4(),loc=(M,x,y,d,rz=0,rx=0)=>new M4().multiplyMatrices(M,LM.mx(x,y,d,rx,0,rz));
- const kit=(w,h,dp)=>{const B={};for(const k of['plast','stone','conc','dark','paint','tile','slate','canal','old'])B[k]=LM.mg();const GL=[];
+ const kit=(w,h,dp)=>{const B={};for(const k of['plast','stone','conc','dark','paint','tile','slate','canal','old','wood'])B[k]=LM.mg();const GL=[];
   const box=(b,M,sx,sy,sz,x,y,d,c,rz=0,rx=0)=>{const g=b.add(new T.BoxGeometry(sx,sy,sz),c,loc(M,x,y,d,rz,rx),.03);
    // qualité basse (ni ombres ni lissage) : les tranches fines prennent la lumière de la façade, sinon elles scintillent
    if(QL===0){const e=M.elements,n=g.attributes.normal;for(let i=0;i<n.count;i++)n.setXYZ(i,e[8],e[9],e[10])}};
@@ -73,7 +74,7 @@ export function campusArch(o){
   const frame=(M,x0,y0,x1,y1,d,c,t,nx,ny,tm2=t*.55,dz=.07)=>{const b=B.paint,X=(x0+x1)/2,Y=(y0+y1)/2;box(b,M,t,y1-y0,dz,x0+t/2,Y,d,c);box(b,M,t,y1-y0,dz,x1-t/2,Y,d,c);box(b,M,x1-x0,t,dz,X,y0+t/2,d,c);box(b,M,x1-x0,t,dz,X,y1-t/2,d,c);
    for(let k=1;k<nx;k++)box(b,M,k*2===nx?t*1.3:tm2,y1-y0,dz*.9,x0+(x1-x0)*k/nx,Y,d,c);for(let k=1;k<ny;k++)box(b,M,x1-x0,tm2,dz*.7,X,y0+(y1-y0)*k/ny,d,c)};
   return{B,GL,box,wall,glass,frame,
-   finish(g,mergeGeometries){const MT={plast:plastM,stone:stoneM,conc:concM,dark:darkM,paint:paintM,tile:tileM,slate:slateM,canal:canalM,old:oldM};for(const k in B)B[k].build(MT[k],g);const q=glassOf();if(GL.length){const o=new T.Mesh(mergeGeometries(GL),q.m);o.receiveShadow=true;g.add(o)}return{set emissiveIntensity(v){q.nt.value=v}}}}};
+   finish(g,mergeGeometries){const MT={plast:plastM,stone:stoneM,conc:concM,dark:darkM,paint:paintM,tile:tileM,slate:slateM,canal:canalM,old:oldM,wood:woodM};for(const k in B)B[k].build(MT[k],g);const q=glassOf();if(GL.length){const o=new T.Mesh(mergeGeometries(GL),q.m);o.receiveShadow=true;g.add(o)}return{set emissiveIntensity(v){q.nt.value=v}}}}};
 
  /* ---- Collège : enduit à pierres vues, chaînes d'angle, fenêtres à petits carreaux, volets à lames, tour à abat-sons ---- */
  const college=(K,w,h,dp)=>{const {B,box,wall,glass,frame}=K,W0=0xfff4e2,ST=0xf2e6d0,FR=0xe9e4d8,SH=0x66776f,D=.24,z=dp/2;
