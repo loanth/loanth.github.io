@@ -8,6 +8,7 @@ import {verge} from './verge.js';
 import {campusArch} from './campus-arch.js';
 import {standEx,standBuild} from './stand.js';
 import {TOLL_U,tollEx,tollBuild as tollMk,tollWid} from './toll.js';
+import {atelierBuild} from './atelier.js';
 import {alpinePlan,alpineBuild} from './alpine.js';
 import {villagePlan,villageBuild,farmBuild} from './village.js';
 {
@@ -2099,7 +2100,7 @@ function finale(){const g=new T.Group();S.add(g);FIN.g=g;const SDE=new T.Vector3
  const pm=new T.MeshStandardMaterial({map:pa,roughnessMap:pr,bumpMap:pr,bumpScale:1.4,roughness:1,metalness:0,envMapIntensity:.8});
  const disc=new T.Mesh(new T.CircleGeometry(PR,72).rotateX(-PI/2),pm);disc.position.set(PC.x,PC.y+.035,PC.z);disc.receiveShadow=true;g.add(disc);
  const curb=new T.Mesh(new T.TorusGeometry(PR,.12,8,96).rotateX(PI/2),new T.MeshStandardMaterial({color:0xcfcac0,roughness:.8}));curb.position.set(PC.x,PC.y+.06,PC.z);curb.scale.y=.6;curb.receiveShadow=true;g.add(curb);
- const ring=new T.Mesh(new T.RingGeometry(PR*.55,PR*.55+.18,96).rotateX(-PI/2),new T.MeshStandardMaterial({color:0xf0ece2,roughness:.6,polygonOffset:true,polygonOffsetFactor:-2}));ring.position.set(PC.x,PC.y+.045,PC.z);g.add(ring);
+ const ring=new T.Mesh(new T.RingGeometry(PR*.55,PR*.55+.18,72,1,Math.atan2(TE.z,-TE.x)-1.88,3.76).rotateX(-PI/2),new T.MeshStandardMaterial({color:0xf0ece2,roughness:.6,polygonOffset:true,polygonOffsetFactor:-2}));ring.position.set(PC.x,PC.y+.045,PC.z);g.add(ring);
  // checkered finish line painted across the road where the bike stops
  const ck=tex(512,64,(x,w,h)=>{for(let i=0;i<32;i++)for(let r=0;r<4;r++){x.fillStyle=(i+r)%2?'#141414':'#f2efe8';x.fillRect(i*16,r*16,16,16)}});
  const fl=new T.Mesh(new T.PlaneGeometry(2*W,1.4).rotateX(-PI/2),new T.MeshStandardMaterial({map:ck,roughness:.7,polygonOffset:true,polygonOffsetFactor:-3}));
@@ -2187,9 +2188,6 @@ function finale(){const g=new T.Group();S.add(g);FIN.g=g;const SDE=new T.Vector3
   box(3.9,1.05,.06,blackM,0,DH+1.05,-.12);
   const lpM=new T.MeshStandardMaterial({color:0x1a1a1a,emissive:0xffcf88,emissiveIntensity:0});emis.push([lpM,0,3.2]);
   for(const x of[-1,1]){const lx=x*(DW/2+.7);box(.06,.06,.32,blackM,lx,2.95,-.25);box(.22,.3,.22,lpM,lx,2.8,-.42,{sh:false});box(.28,.05,.28,blackM,lx,2.98,-.42);cyl(.02,.07,.08,blackM,lx,3.04,-.42)}
-  // bois de chauffage sous l'avant-toit (côté droit)
-  {const lg=new T.CylinderGeometry(.075,.075,.42,7).rotateZ(PI/2),lgM=new T.MeshStandardMaterial({color:0x6e4a2c,roughness:.95}),lgE=new T.MeshStandardMaterial({color:0xc49a6a,roughness:.9});
-   for(let r=0;r<6;r++)for(let k=0;k<26;k++){const zz=1.4+k*.16+(r%2)*.08,yy=.68+r*.14;add(lg,lgM,-(WX+.42),yy,zz,{rz:0,ry:PI/2+(rr()-.5)*.08})}box(.5,.08,4.4,beamM,-(WX+.42),.6,3.5)}
    // baie vitrée du fond : 4 vantaux, les 2 du milieu coulissent ; pignon vitré ; terrasse avec brasero
    {const glzM=new T.MeshStandardMaterial({color:0x0d171b,roughness:.04,metalness:.2,transparent:true,opacity:.14,depthWrite:false,side:T.DoubleSide,envMapIntensity:1.8}),zG=DZ-.04,PW=WX/2;
     box(2*WX+.24,.1,.34,blackM,0,.05,zG);box(2*WX+.24,.18,.3,blackM,0,WH-.09,zG);for(const x of[-WX,WX])box(.14,WH,.3,blackM,x,WH/2,zG);for(const x of[-PW,PW])box(.08,WH-.2,.1,blackM,x,WH/2,zG+.08);
@@ -2251,6 +2249,8 @@ function finale(){const g=new T.Group();S.add(g);FIN.g=g;const SDE=new T.Vector3
   {G.updateMatrixWorld(true);const inv=new T.Matrix4().copy(G.matrixWorld).invert(),by=new Map();for(const me of ST){if(Array.isArray(me.material))continue;const k=me.material;if(!by.has(k))by.set(k,[]);by.get(k).push(me)}
    for(const [m,L] of by){if(L.length<2)continue;const gs=[];let sh=false;for(const me of L){me.updateMatrixWorld(true);let q=me.geometry.index?me.geometry.toNonIndexed():me.geometry.clone();for(const a of Object.keys(q.attributes))if(a!=='position'&&a!=='normal'&&a!=='uv')q.deleteAttribute(a);q.applyMatrix4(new T.Matrix4().multiplyMatrices(inv,me.matrixWorld));gs.push(q);sh=sh||me.castShadow;me.parent.remove(me)}
     const mg=mergeGeometries(gs);if(!mg){continue}const o=new T.Mesh(mg,m);o.castShadow=sh;o.receiveShadow=true;G.add(o)}}
+  // ailes, abords, guirlandes (atelier.js)
+  atelierBuild({T,G,ARCH,LM,QL,MOB,emis,mergeGeometries,snowM,road:[0,1,2].map(k=>{const u=(L-31-k*11)/L;return[curve.getPointAt(u),curve.getTangentAt(u)]})});
   GAR.lp=G.localToWorld(new T.Vector3(0,3.25,5));GAR.light=ZL;
   GAR.cp=G.localToWorld(new T.Vector3(2.7,1.95,1.5));GAR.cl=G.localToWorld(new T.Vector3(-4.2,1.95,6.4));GAR.cp2=G.localToWorld(new T.Vector3(-1.5,1.75,3.2));GAR.cl2=G.localToWorld(new T.Vector3(.5,3.1,18));GAR.d=19.95;GAR.np=new T.Vector3();GAR.cx=new T.Vector3();GAR.ce1=G.localToWorld(new T.Vector3(-1.3,2.2,1.1));GAR.ce2=G.localToWorld(new T.Vector3(-1,1.9,-8.5));GAR.nq=new T.Quaternion();
    {const bz=(a,b,c,d,t,o)=>{const u=1-t;return o.set(u*u*u*a[0]+3*u*u*t*b[0]+3*u*t*t*c[0]+t*t*t*d[0],0,u*u*u*a[1]+3*u*u*t*b[1]+3*u*t*t*c[1]+t*t*t*d[1])};
