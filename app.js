@@ -610,11 +610,11 @@ const plas=Ph(0x131416,{metalness:.15,roughness:.58,bumpMap:bkNoise,bumpScale:.4
 // --- realism pass (QL>0): metallic-flake paint on tank/shrouds/tail, cast-alloy engine cases, satin graphite frame, machined alloy
 if(QL>0){const fl=tex(512,512,(x,w,h)=>{const im=x.createImageData(w,h),d=im.data;for(let i=0;i<w*h;i++){const a=Math.random()*6.283,r=Math.random()<.35?Math.random()*.9:0;d[i*4]=128+Math.cos(a)*r*127;d[i*4+1]=128+Math.sin(a)*r*127;d[i*4+2]=255;d[i*4+3]=255}x.putImageData(im,0,0)});
  fl.colorSpace=T.NoColorSpace;fl.wrapS=fl.wrapT=T.RepeatWrapping;fl.repeat.set(14,14);
- for(const m of[gloss,plas]){m.color.setHex(m===gloss?0x15171b:0x111215);m.metalness=.62;m.roughness=m===gloss?.36:.48;m.normalMap=fl;m.normalScale=new T.Vector2(.16,.16);m.bumpMap=null;m.clearcoat=1;m.clearcoatRoughness=m===gloss?.04:.12;m.envMapIntensity=1.35;m.needsUpdate=true}
+ for(const m of[gloss,plas]){m.color.setHex(m===gloss?0x1d1f24:0x16171b);m.metalness=.62;m.roughness=m===gloss?.36:.48;m.normalMap=fl;m.normalScale=new T.Vector2(.16,.16);m.bumpMap=null;m.clearcoat=1;m.clearcoatRoughness=m===gloss?.05:.16;m.envMapIntensity=m===gloss?2.3:1.9;m.needsUpdate=true}
  const cast=tex(256,256,(x,w,h)=>{x.fillStyle='#7a7a7a';x.fillRect(0,0,w,h);for(let i=0;i<9000;i++){const v=60+Math.random()*140|0;x.fillStyle=`rgba(${v},${v},${v},.35)`;x.beginPath();x.arc(Math.random()*w,Math.random()*h,.5+Math.random()*1.6,0,7);x.fill()}});cast.colorSpace=T.NoColorSpace;cast.wrapS=cast.wrapT=T.RepeatWrapping;cast.repeat.set(4,4);
- casing.color.setHex(0x34363b);casing.metalness=.78;casing.roughness=.5;casing.bumpMap=cast;casing.bumpScale=1.1;casing.clearcoat=.25;casing.clearcoatRoughness=.4;casing.needsUpdate=true;
- steel.color.setHex(0x23252a);steel.metalness=.75;steel.roughness=.36;steel.clearcoat=.6;steel.clearcoatRoughness=.2;steel.needsUpdate=true;
- wheelM.color.setHex(0x16171a);wheelM.clearcoat=.8;wheelM.clearcoatRoughness=.08;wheelM.roughness=.3;wheelM.needsUpdate=true;
+ casing.color.setHex(0x46484e);casing.metalness=.78;casing.envMapIntensity=1.7;casing.roughness=.5;casing.bumpMap=cast;casing.bumpScale=1.1;casing.clearcoat=.25;casing.clearcoatRoughness=.4;casing.needsUpdate=true;
+ steel.color.setHex(0x2b2d33);steel.envMapIntensity=1.6;steel.metalness=.75;steel.roughness=.36;steel.clearcoat=.6;steel.clearcoatRoughness=.2;steel.needsUpdate=true;
+ wheelM.color.setHex(0x1e1f23);wheelM.envMapIntensity=1.8;wheelM.clearcoat=.8;wheelM.clearcoatRoughness=.08;wheelM.roughness=.3;wheelM.needsUpdate=true;
  rubber.roughness=.78;rubber.sheen=.35;rubber.sheenColor=new T.Color(0x2a2a2c);rubber.needsUpdate=true}
 bkNoise.repeat.set(5,5);seatM.map.repeat.set(2,5);seatM.bumpMap.repeat.set(2,5);
 emis.push([lensM,3,12],[tailM,3,8]);gloss.side=T.DoubleSide;
@@ -673,6 +673,24 @@ function bkFacetG(st,cap=true,o={}){const sub=o.sub??1,CN=o.cols??1,bu=o.bulge??
    if(nm.z*oz<0)idx.push(b0,b0+k+1,b0+k);else idx.push(b0,b0+k,b0+k+1)}}
  const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(pos,3));g.setAttribute('uv',new T.Float32BufferAttribute(uv,2));g.setIndex(idx);g.computeVertexNormals();return g}
 const bkFacet=(st,mt,par=lean,cap,o)=>mesh(bkFacetG(st,cap,o),mt,par);
+// carrosserie tendue : surface portée par des rails 3D (lissée le long des rails, pli franc mais adouci à chaque rail, légère galbe entre deux) ;
+// lip = retour vers l'intérieur sur les deux bords, pour que la tôle ait une épaisseur ; sx = côté (les x des rails sont donnés pour le côté +)
+function bkRails(rails,mt,sx=1,{nu=QL>0?6:3,bulge=.05,lip=.018,par=lean}={}){
+ const m=rails[0].length,shift=(R,d)=>R.map(([x,y,z])=>[Math.max(0,x-d),y,z]),Q=lip?[shift(rails[0],lip),...rails,shift(rails[rails.length-1],lip)]:rails;
+ const at_=(R,i,u)=>[0,1,2].map(k=>bkCR(R[Math.max(0,i-1)][k],R[i][k],R[i+1][k],R[Math.min(m-1,i+2)][k],u));
+ const vs=QL>0?[0,.05,.28,.5,.72,.95]:[0,.08,.5,.92],pos=[],uv=[],idx=[],V3=T.Vector3,NU=(m-1)*nu,S1=Q.length-1;let W=0;
+ for(let a=0;a<=NU;a++){const i=Math.min(m-2,Math.floor(a/nu)),u=a/nu-i,P=Q.map(R=>at_(R,i,u)),u2=Math.min(1,u+.02),u1=u2-.04,T_=Q.map(R=>{const p=at_(R,i,Math.max(0,u1)),q=at_(R,i,u2);return[q[0]-p[0],q[1]-p[1],q[2]-p[2]]});W=0;
+  const add=(x,y,z,v)=>{pos.push(x*sx,y,z);uv.push(a/NU,v);W++};
+  for(let k=0;k<S1;k++){const A=P[k],B=P[k+1],d=new V3(B[0]-A[0],B[1]-A[1],B[2]-A[2]),L=d.length(),t=new V3(...T_[k]).add(new V3(...T_[k+1])),n=d.clone().cross(t).normalize();
+   let my=0;for(const p_ of P)my+=p_[1]/P.length;if(n.x*(A[0]+B[0])*.5+n.y*((A[1]+B[1])*.5-my)*.6<0)n.negate();const b=lip&&(k===0||k===S1-1)?0:bulge*L;
+   for(const v of vs){const g=b*4*v*(1-v);add(A[0]+d.x*v+n.x*g,A[1]+d.y*v+n.y*g,A[2]+d.z*v+n.z*g,(k+v)/S1)}}
+  const E=P[S1];add(E[0],E[1],E[2],1)}
+ for(let a=0;a<NU;a++)for(let j=0;j<W-1;j++){const p0=a*W+j,p1=p0+1,p2=p0+W,p3=p2+1;idx.push(p0,p1,p2,p1,p3,p2)}
+ const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(pos,3));g.setAttribute('uv',new T.Float32BufferAttribute(uv,2));g.setIndex(idx);g.computeVertexNormals();
+ // orientation : les normales doivent s'écarter du plan médian et de la hauteur moyenne
+ {const N_=g.attributes.normal,P_=g.attributes.position;let my=0,q=0;for(let i=0;i<P_.count;i++)my+=P_.getY(i)/P_.count;for(let i=0;i<P_.count;i++)q+=N_.getX(i)*P_.getX(i)+N_.getY(i)*(P_.getY(i)-my)*.6;if(q<0){for(let i=0;i<idx.length;i+=3){const t=idx[i+1];idx[i+1]=idx[i+2];idx[i+2]=t}g.setIndex(idx);g.computeVertexNormals()}}
+ return mesh(g,mt,par)}
+const bkPair=(rails,mt,o)=>{const R={};for(const sx of[-1,1])R[sx]=bkRails(rails,mt,sx,o);return R};
 // textures: drilled disc, chain links, radiator core, tyre
 const discT=tex(256,256,(x,w,h)=>{x.clearRect(0,0,w,h);x.fillStyle='#b9bcc2';x.beginPath();x.arc(128,128,127,0,PI*2);x.arc(128,128,82,0,PI*2,true);x.fill();
  for(let i=0;i<360;i++){x.fillStyle=`rgba(${i%2?60:255},${i%2?60:255},${i%2?60:255},.05)`;x.beginPath();x.arc(128,128,126-(i%45),0,PI*2);x.stroke()}
@@ -716,7 +734,7 @@ function wheel(par,pos,w,front){const g=new T.Group();g.position.copy(pos);par.a
  lathe([[WR-.09,-w*.92],[WR-.083,-w*.86],[WR-.092,-w*.7],[WR-.103,-w*.3],[WR-.105,0],[WR-.103,w*.3],[WR-.092,w*.7],[WR-.083,w*.86],[WR-.09,w*.92]],wheelM,g,64);
  for(const sx of[-1,1])put(mesh(new T.TorusGeometry(WR-.084,.0035,6,64),alu,g),sx*w*.86,0,0,0,PI/2);
  const sp=mesh(bkSpoke,wheelM,g);sp.position.x=front?-.004:0;
- put(mesh(new T.CylinderGeometry(.052,.058,w*1.5,28),wheelM),0,0,0,0,0,PI/2);
+ put(mesh(new T.CylinderGeometry(.052,.058,w*1.5,28),wheelM,g),0,0,0,0,0,PI/2);
  for(const sx of[-1,1]){put(mesh(new T.CylinderGeometry(.03,.03,w*1.9,20),satin,g),0,0,0,0,0,PI/2)}
  if(front){for(const sx of[-1,1]){put(mesh(new T.CylinderGeometry(.155,.155,.006,64),discM,g),sx*.078,0,0,0,0,PI/2);put(mesh(new T.CylinderGeometry(.066,.066,.012,24),satin,g),sx*.072,0,0,0,0,PI/2);
    // disc carrier ring + floating bobbins
@@ -730,9 +748,9 @@ function wheel(par,pos,w,front){const g=new T.Group();g.position.copy(pos);par.a
 // front end
 const wheelF=wheel(frontS,V(0,0,0),.058,true);
 // front fender: swept arch over the tyre, sharp beak, stays to the fork lowers
-{const st=[];for(let i=0;i<=9;i++){const f=i/9,th=.5+f*1.2,R=WR+.03-.004*Math.sin(f*PI),tw=.026+.05*Math.sin(f*PI*.9+.2);st.push([0,R*Math.sin(th),R*Math.cos(th),PI/2+th,.052+.02*Math.sin(f*PI*.8+.3),.012,.008,3.2])}
+{const st=[];for(let i=0;i<=9;i++){const f=i/9,th=.78+f*1.5,R=WR+.02-.004*Math.sin(f*PI),tw=.026+.05*Math.sin(f*PI*.9+.2);st.push([0,R*Math.sin(th),R*Math.cos(th),PI/2+th,.052+.02*Math.sin(f*PI*.8+.3),.012,.008,3.2])}
  bkLoft(st,plas,frontS,{sub:3,N:26});
- for(const sx of[-1,1]){bkRB(.014,.05,.12,.006,plas,frontS).position.set(sx*.07,.2*0+.2,-.0);bkRB(.02,.06,.06,.008,plas,frontS).position.set(sx*.085,.105,.075);}}
+ for(const sx of[-1,1])bx(V(sx*.092,.17,-.085),V(sx*.078,.315,.03),.012,.045,plas,frontS)}
 // fork: fixed polished stanchions (gold) + black sliders moving with the wheel, radial calipers, axle
 for(const sx of[-1,1]){const lo=V(sx*.098,0,0).addScaledVector(FD,.02),hi=V(sx*.098,0,0).addScaledVector(FD,.31);
  limb(lo,hi,.031,graph,frontS);
@@ -747,17 +765,17 @@ for(const sx of[-1,1]){const top=V(sx*.098,0,0).add(FT).addScaledVector(FD,.03),
  tube(FT.clone().addScaledVector(FD,-.24),FT.clone().addScaledVector(FD,.03),.035,graph)}
 // headlight: compact cowl with stacked LED units, DRL, flyscreen, indicators
 // angular cowl: tall faceted mask, narrower at the bottom, with small side flaps under the indicators
-bkLoft([LS(.5,.84,1.03,.08,0,2.8),LS(.6,.8,1.04,.108,0,2.6),LS(.68,.775,.99,.098,0,2.5),LS(.735,.78,.93,.07,0,2.4),LS(.755,.795,.89,.04,0,2.2)],plas,lean,{sub:3,N:28});
-for(const sx of[-1,1])bkFacet([[.58,.01,.014,.79,.93,sx*.118,.008],[.66,.012,.016,.765,.88,sx*.128,.01],[.715,.008,.008,.78,.84,sx*.1,.006]],plas);
-// edge highlight along the top of the cowl and a lower chin lip
-bx(V(-.098,1.036,.6),V(-.07,.995,.715),.01,.006,graph);bx(V(.098,1.036,.6),V(.07,.995,.715),.01,.006,graph);
+const maskM=plas.clone();maskM.side=T.DoubleSide;
+bkPair([[[0,1.02,.65],[0,.972,.712],[0,.9,.742],[0,.83,.75],[0,.772,.724]],[[.046,1.016,.646],[.062,.967,.704],[.064,.9,.733],[.054,.83,.741],[.026,.775,.72]],
+ [[.082,1.004,.592],[.114,.95,.632],[.116,.888,.655],[.09,.822,.672],[.044,.766,.68]],[[.07,.985,.49],[.1,.94,.51],[.1,.88,.525],[.076,.82,.55],[.036,.76,.59]]],maskM,{lip:0,bulge:.03});
+bkLoft([LS(.47,.83,.99,.06,0,3),LS(.6,.8,.99,.085,0,3),LS(.68,.8,.95,.07,0,3)],graph,lean,{sub:2,N:16});
 put(bkRB(.1,.068,.034,.014,graph),0,.945,.716,-.2);put(bkRB(.082,.05,.016,.01,lensM),0,.945,.733,-.2);
 put(bkRB(.1,.062,.034,.014,graph),0,.857,.748,-.03);put(bkRB(.08,.046,.016,.01,lensM),0,.857,.763,-.03);
-for(const sx of[-1,1]){put(bkRB(.008,.1,.01,.003,lensM),sx*.068,.9,.738,-.12,0,sx*-.14);
- put(bkRB(.014,.04,.012,.005,lensM),sx*.052,.8,.752,.3,0,sx*.4);
+for(const sx of[-1,1]){put(bkRB(.007,.1,.01,.003,lensM),sx*.071,.905,.728,-.1,0,sx*-.06);
+ put(bkRB(.007,.036,.01,.003,lensM),sx*.055,.822,.74,.1,0,sx*-.42);
  tube(V(sx*.1,.925,.6),V(sx*.13,.915,.65),.006,graph);
  bkRB(.032,.028,.05,.012,sx<0?ambN:ambP,lean).position.set(sx*.14,.912,.665);}
-bkFacet([[.5,.064,.07,1.045,1.056,0,.004],[.57,.074,.084,1.05,1.08,0,.008],[.625,.058,.066,1.068,1.082,0,.005]],visor);
+{const vm=visor.clone();vm.side=T.DoubleSide;bkPair([[[0,1.098,.5],[0,1.075,.575],[0,1.024,.652]],[[.05,1.092,.5],[.052,1.069,.572],[.045,1.02,.648]],[[.086,1.05,.49],[.09,1.035,.545],[.08,1.006,.594]]],vm,{lip:0,bulge:.04})}
 // TFT dash
 const dashC=document.createElement('canvas');dashC.width=256;dashC.height=148;const dashX=dashC.getContext('2d'),dashT=new T.CanvasTexture(dashC);dashT.colorSpace=T.SRGBColorSpace;dashT.anisotropy=ANI;
 dashM.map=dashT;dashM.emissiveMap=dashT;dashM.color.setHex(0xffffff);dashM.emissive.setHex(0xffffff);
@@ -783,29 +801,24 @@ for(const sx of[-1,1]){tube(V(sx*.27,1.037,.415),V(sx*.37,1.04,.4),.017,rubber);
  const gl2=put(new T.Mesh(gg,mirM),0,0,-.0215,0,PI);mr.add(gl2);
  curveT([V(sx*.22,1.04,.44),V(sx*.17,.95,.53),V(sx*.13,.7,.56)],.0045,graph,lean,16)}
 curveT([V(.17,.72,.56),V(.12,.5,.62)],.0045,graph,lean,6);
-// radiator side shroud: tapered plate with rounded corners, bevelled edge and slanted vent slots (see the core behind)
-function rdLattice(sx){const pts=[[.585,.70],[.595,.6],[.53,.53],[.40,.525],[.3,.6],[.32,.70]],n=pts.length,P=pts.map(([a,b])=>new T.Vector2(a,b)),sh=new T.Shape(),cr=.03;
- for(let i=0;i<n;i++){const a=P[(i+n-1)%n],b=P[i],c=P[(i+1)%n],k1=Math.min(cr,a.distanceTo(b)*.45)/a.distanceTo(b),k2=Math.min(cr,c.distanceTo(b)*.45)/c.distanceTo(b),s0=b.clone().lerp(a,k1),e=b.clone().lerp(c,k2);i?sh.lineTo(s0.x,s0.y):sh.moveTo(s0.x,s0.y);sh.quadraticCurveTo(b.x,b.y,e.x,e.y)}
- for(let i=0;i<5;i++){const zc=.35+i*.048,yc=.615-.006*Math.abs(i-2),w=.011,h=.042,sk=.03,hp=new T.Path();hp.moveTo(zc-w-sk,yc-h);hp.lineTo(zc+w-sk,yc-h);hp.lineTo(zc+w+sk,yc+h);hp.lineTo(zc-w+sk,yc+h);hp.closePath();sh.holes.push(hp)}
- const g=new T.ExtrudeGeometry(sh,{depth:.012,bevelEnabled:true,bevelThickness:.007,bevelSize:.007,bevelSegments:3,curveSegments:8});g.translate(0,0,-.006);g.rotateY(-PI/2);
- const o=mesh(g,gloss);o.position.set(sx*.2,0,0);o.rotation.z=sx*.05;
- return o}
-// sculpted tank (lofted, smooth), shrouds wrapping the radiator, knee recesses
-// tank: faceted top with a central ridge, narrowed between the knees; shrouds = layered sharp panels with a crease line
-bkFacet([[.585,.04,.034,.915,.985,0,.02],[.5,.085,.065,.83,1.03,0,.035],[.4,.118,.088,.775,1.07,0,.045],[.28,.122,.088,.75,1.082,0,.05],[.15,.116,.078,.755,1.06,0,.05],[.02,.105,.068,.78,1.015,0,.04],[-.13,.08,.052,.8,.965,0,.03]],gloss,lean,true,{sub:5,cols:4,bulge:.07});
-put(mesh(new T.CylinderGeometry(.04,.042,.012,28),alu),0,1.092,.285,-.04);put(mesh(new T.CylinderGeometry(.03,.03,.014,24),graph),0,1.097,.285,-.04);
-bkLoft([LS(.5,.8,.97,.07,0,3),LS(.35,.72,.88,.12,0,3),LS(.1,.7,.82,.09,0,3),LS(-.05,.74,.8,.07)],plas,lean,{sub:3,N:24});
-const SHR={};
-for(const sx of[-1,1]){
- // main shroud: wide at the front, sweeping back into the knee recess; upper edge forms the crease
- SHR[sx]=QL>0?bkFacet([[.6,.01,.012,.86,.985,sx*.105,.008,sx*-.012],[.55,.018,.016,.72,1.0,sx*.178,.014,sx*-.038],[.48,.022,.018,.68,1.0,sx*.182,.018,sx*-.04],[.41,.02,.016,.74,.99,sx*.176,.016,sx*-.04],[.33,.014,.01,.83,.965,sx*.16,.012,sx*-.03],[.25,.008,.006,.9,.93,sx*.14,.006,sx*-.012]],gloss,lean,true,{sub:4,cols:3,bulge:.06})
- :bkFacet([[.6,.01,.012,.84,.985,sx*.105,.008,sx*-.012],[.54,.018,.016,.7,1.0,sx*.19,.014,sx*-.038],[.46,.026,.02,.63,1.0,sx*.19,.02,sx*-.04],[.38,.024,.018,.645,.99,sx*.19,.02,sx*-.042],[.3,.018,.012,.7,.95,sx*.17,.014,sx*-.03],[.235,.01,.008,.76,.9,sx*.145,.008,sx*-.012]],gloss,lean,true,{sub:4,cols:3,bulge:.05});
- // lower air-scoop layer and the angular vent plate beneath
- rdLattice(sx);
- // sharp crease line along the upper shroud edge + a short lower edge beam
- bx(V(sx*.105,.985,.595),V(sx*.17,.995,.4),.008,.007,graph);bx(V(sx*.17,.995,.4),V(sx*.152,.95,.3),.008,.007,graph);
- bx(V(sx*.2,.69,.54),V(sx*.208,.69,.37),.006,.006,graph);
- for(const[zz,yy]of[[.52,.99],[.36,.98],[.29,.92]])put(mesh(new T.CylinderGeometry(.007,.007,.006,6),satin),sx*(.17-.0),yy,zz,0,0,PI/2).position.x=sx*(zz>.4?.214:.184)}
+// réservoir : arête centrale plate, épaules marquées, flancs creusés pour les genoux
+gloss.side=T.DoubleSide;
+bkPair([[[0,.868,-.125],[0,.96,0],[0,1.045,.12],[0,1.084,.25],[0,1.074,.38],[0,1.02,.5],[0,.962,.575]],
+ [[.03,.866,-.125],[.05,.954,0],[.068,1.034,.12],[.078,1.07,.25],[.078,1.058,.38],[.066,1.006,.5],[.046,.95,.575]],
+ [[.056,.838,-.128],[.09,.905,0],[.112,.962,.12],[.134,.992,.25],[.142,.985,.38],[.124,.952,.5],[.092,.915,.575]],
+ [[.06,.8,-.13],[.088,.83,0],[.096,.84,.12],[.112,.85,.25],[.12,.85,.38],[.11,.85,.5],[.08,.85,.575]],
+ [[.04,.775,-.13],[.07,.78,0],[.08,.78,.12],[.085,.78,.25],[.085,.78,.38],[.08,.79,.5],[.06,.8,.575]]],gloss,{lip:0,bulge:.045});
+put(mesh(new T.CylinderGeometry(.04,.042,.012,28),alu),0,1.09,.285,-.04);put(mesh(new T.CylinderGeometry(.03,.03,.014,24),graph),0,1.095,.285,-.04);
+for(let i=0;i<5;i++){const a=i/5*PI*2+.3;put(mesh(new T.CylinderGeometry(.0032,.0032,.014,6),satin),Math.cos(a)*.0355,1.0925,.285+Math.sin(a)*.0355,-.04)}
+bkLoft([LS(.5,.8,.93,.07,0,3),LS(.35,.74,.86,.1,0,3),LS(.1,.72,.82,.085,0,3),LS(-.05,.74,.8,.07)],plas,lean,{sub:3,N:24});
+// écopes : fer de lance vers l'avant, deux plis qui convergent à la pointe ; en dessous, joue de radiateur étroite à ouïe
+const SHR=bkPair([[[.112,.955,.055],[.136,.978,.2],[.156,.978,.36],[.154,.952,.51],[.132,.9,.655]],
+ [[.116,.92,.045],[.146,.925,.19],[.196,.922,.35],[.196,.902,.5],[.138,.888,.66]],
+ [[.115,.872,.035],[.144,.846,.17],[.193,.806,.33],[.19,.815,.495],[.136,.874,.658]],
+ [[.108,.842,.03],[.13,.79,.15],[.166,.722,.315],[.168,.752,.485],[.128,.864,.65]]],gloss,{bulge:.035});
+bkPair([[[.15,.79,.6],[.166,.735,.565],[.168,.64,.555],[.142,.52,.49]],[[.156,.78,.575],[.19,.72,.505],[.192,.63,.49],[.152,.515,.455]],[[.15,.76,.53],[.176,.715,.41],[.176,.62,.405],[.142,.525,.41]]],plas,{bulge:.05});
+for(const sx of[-1,1]){for(let i=0;i<3;i++)put(bkRB(.006,.05,.012,.0025,rubber),sx*.19,.7-i*.045,.45-i*.004,-.75,0,sx*.03);
+ for(const[x,y,z]of[[.172,.95,.4],[.13,.945,.13],[.183,.78,.39]])put(mesh(new T.CylinderGeometry(.007,.007,.008,6),satin),sx*x,y,z,0,0,PI/2)}
 // decals: grey SUZUKI + outlined 8S, projected onto the outer faces of the tank shrouds so they never overhang the bodywork; SUZUKI on the engine cover
 const rdDecM=m=>new T.MeshStandardMaterial({map:m,transparent:true,roughness:.5,metalness:.35,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-3,polygonOffsetUnits:-3});
 const DEC_K=1422,DEC_Z=.43,DEC_Y=.82;
@@ -814,8 +827,8 @@ const shroudDecal=sx=>{const g=SHR[sx].geometry.toNonIndexed(),P=g.attributes.po
   for(let k=i;k<i+3;k++){pos.push(P.getX(k),P.getY(k),P.getZ(k));nor.push(Nn.getX(k),Nn.getY(k),Nn.getZ(k));uv.push(.5-sx*(P.getZ(k)-DEC_Z)*DEC_K/512,.5+(P.getY(k)-DEC_Y)*DEC_K/512)}}
  const d=new T.BufferGeometry();d.setAttribute('position',new T.Float32BufferAttribute(pos,3));d.setAttribute('normal',new T.Float32BufferAttribute(nor,3));d.setAttribute('uv',new T.Float32BufferAttribute(uv,2));return d};
 for(const sx of[1,-1])mesh(shroudDecal(sx),rdDecM(tex(512,512,(x,w,h)=>{const px=z=>w/2-sx*(z-DEC_Z)*DEC_K,py=y=>h/2-(y-DEC_Y)*DEC_K;x.clearRect(0,0,w,h);x.textAlign='center';x.textBaseline='middle';
- x.save();x.translate(px(.445),py(.945));x.rotate(sx*.07);x.font='italic 800 32px "Arial Black",Arial,sans-serif';x.fillStyle='#8b9099';x.fillText('S U Z U K I',0,0,210);x.restore();
- x.font='italic 700 150px Georgia,"Times New Roman",serif';x.lineJoin='round';x.strokeStyle='#7d828b';x.lineWidth=7;x.strokeText('8S',px(.452),py(.857),180);x.strokeStyle='#17181b';x.lineWidth=2;x.strokeText('8S',px(.452),py(.857),180)})));
+ x.save();x.translate(px(.445),py(.945));x.rotate(sx*.07);x.font='italic 800 32px "Arial Black",Arial,sans-serif';x.fillStyle='#c3c7ce';x.fillText('S U Z U K I',0,0,210);x.restore();
+ x.font='italic 700 150px Georgia,"Times New Roman",serif';x.lineJoin='round';x.strokeStyle='#b4b8c0';x.lineWidth=7;x.strokeText('8S',px(.452),py(.857),180);x.strokeStyle='#17181b';x.lineWidth=2;x.strokeText('8S',px(.452),py(.857),180)})));
 {const t=tex(256,256,(x,w,h)=>{x.clearRect(0,0,w,h);x.fillStyle='#9a9ea6';x.font='900 36px "Arial Black",Arial,sans-serif';x.textAlign='center';x.textBaseline='middle';x.save();x.translate(128,128);x.rotate(-.18);x.fillText('SUZUKI',0,0);x.restore()});
  const pl=mesh(new T.CircleGeometry(.1,32),rdDecM(t));pl.position.set(-.2195,.45,-.03);pl.rotation.y=-PI/2}
 // radiator: finned core + end tanks + frame, coolant hoses; each side is covered by an angular shroud with filleted edges and slanted vent slots
@@ -827,16 +840,20 @@ for(const sx of[1,-1])mesh(shroudDecal(sx),rdDecM(tex(512,512,(x,w,h)=>{const px
   curveT([V(sx*.15,.52,.465),V(sx*.17,.47,.4),V(sx*.12,.42,.3)],.012,rubber,lean,16);
   for(const yy of[.77,.9])put(mesh(new T.CylinderGeometry(.0145,.0145,.014,10),satin),sx*(yy<.8?.158:.126),yy<.8?.8:yy,yy<.8?.41:.28,0,0,PI/2).scale.set(1,1,1)}}
 // seat, pillion, tail, side covers, tail light
-bkLoft([LS(.08,.745,.812,.075,0,2.8),LS(-.04,.73,.822,.108,0,2.7),LS(-.2,.73,.83,.14,0,2.6),LS(-.36,.74,.84,.148,0,2.6),LS(-.5,.77,.85,.132,0,2.6)],seatM,lean,{sub:3,N:24,uS:1,vS:1});
-bkLoft(QL>0?[LS(-.46,.8,.905,.13,0,2.6),LS(-.62,.83,.94,.116,0,2.6),LS(-.76,.87,.975,.092,0,2.6),LS(-.83,.9,.985,.07,0,2.6)]:[LS(-.46,.79,.9,.13,0,2.6),LS(-.62,.8,.92,.118,0,2.6),LS(-.76,.82,.945,.095,0,2.6),LS(-.83,.84,.945,.072,0,2.6)],seatM,lean,{sub:3,N:26});
-bkLoft(QL>0?[LS(-.4,.77,.86,.115,0,2.7),LS(-.55,.8,.9,.106,0,2.7),LS(-.7,.84,.95,.09,0,2.7),LS(-.85,.9,1.0,.062,0,2.6),LS(-.945,.96,1.02,.032,0,2.4)]:[LS(-.4,.77,.86,.115,0,2.7),LS(-.55,.78,.885,.108,0,2.7),LS(-.7,.8,.92,.092,0,2.7),LS(-.85,.85,.965,.066,0,2.6),LS(-.945,.9,.98,.036,0,2.4)],plas,lean,{sub:3,N:26});
-put(bkRB(.11,.02,.022,.008,tailM),0,QL>0?1.008:.972,-.94,.5);bkRB(.14,.012,.05,.005,graph).position.set(0,QL>0?.975:.94,-.9);
-for(const sx of[-1,1]){bkLoft([LS(-.06,.7,.8,.014,sx*.122,2.4),LS(-.22,.67,.83,.02,sx*.138,2.5),LS(-.42,.69,.85,.018,sx*.13,2.5),LS(-.5,.76,.85,.01,sx*.118,2.4)],gloss,lean,{sub:3,N:20})}
+bkLoft([LS(-.07,.79,.868,.06,0,2.6),LS(-.14,.775,.852,.105,0,2.7),LS(-.24,.765,.845,.146,0,2.8),LS(-.35,.775,.856,.146,0,2.8),LS(-.42,.8,.888,.122,0,2.7),LS(-.45,.83,.9,.1,0,2.6)],seatM,lean,{sub:4,N:28,uS:1,vS:1});
+bkLoft([LS(-.43,.85,.912,.09,0,2.6),LS(-.5,.858,.934,.118,0,2.7),LS(-.62,.885,.962,.104,0,2.7),LS(-.72,.915,.985,.08,0,2.6),LS(-.77,.94,.985,.055,0,2.4)],seatM,lean,{sub:4,N:26});
+// coque arrière : lame relevée de chaque côté, dosseret central, feu à LED encastré
+bkPair([[[.128,.8,-.2],[.13,.842,-.4],[.108,.912,-.62],[.066,.985,-.82],[.03,1.01,-.93]],[[.142,.778,-.19],[.15,.812,-.4],[.124,.88,-.62],[.074,.962,-.83],[.032,.998,-.945]],[[.118,.728,-.2],[.118,.768,-.4],[.092,.848,-.61],[.054,.94,-.82],[.026,.985,-.93]]],gloss,{bulge:.04,lip:.05});
+bkLoft([LS(-.7,.9,.968,.066,0,2.8),LS(-.8,.94,1.0,.058,0,2.8),LS(-.9,.98,1.015,.036,0,2.6),LS(-.94,.992,1.01,.022,0,2.4)],plas,lean,{sub:3,N:22});
+bkLoft([LS(-.3,.74,.79,.09,0,3),LS(-.55,.815,.87,.075,0,3),LS(-.8,.925,.955,.045,0,3)],graph,lean,{sub:2,N:16});
+put(bkRB(.062,.012,.016,.005,tailM),0,.992,-.948,.35);for(const sx of[-1,1])put(bkRB(.012,.01,.05,.004,tailM),sx*.036,.988,-.928,-.25,sx*-.12);
+// flancs sous la selle : triangle tendu entre le réservoir et le cadre
+bkPair([[[.108,.83,-.01],[.124,.816,-.12],[.13,.795,-.27]],[[.122,.775,.01],[.144,.752,-.12],[.142,.748,-.29]],[[.108,.705,-.03],[.126,.668,-.13],[.116,.7,-.27]]],plas,{bulge:.05});
 // frame (steel trellis, satin black), subframe, pivot plates, footpegs
 for(const sx of[-1,1]){curveT([V(sx*.05,.97,.47),V(sx*.12,.9,.3),V(sx*.14,.78,.05),V(sx*.14,.6,-.12)],.023,steel,lean,24);
  curveT([V(sx*.05,.86,.5),V(sx*.11,.66,.42),V(sx*.13,.5,.3)],.019,steel,lean,14);
  bkRext([[-.06,.7],[-.24,.66],[-.28,.44],[-.22,.34],[-.08,.4],[-.02,.58]],.02,graph,.008,.04).position.x=sx*.145;
- curveT([V(sx*.13,.74,-.12),V(sx*.1,.8,-.4),V(sx*.08,.86,-.72)],.014,steel,lean,14);tube(V(sx*.14,.5,-.24),V(sx*.08,.83,-.62),.012,steel);
+ curveT([V(sx*.135,.72,-.1),V(sx*.115,.755,-.36),V(sx*.075,.86,-.64)],.014,steel,lean,14);tube(V(sx*.14,.5,-.24),V(sx*.085,.825,-.56),.012,steel);tube(V(sx*.128,.61,-.37),V(sx*.122,.745,-.3),.01,steel);
  bkRext([[-.12,.5],[-.24,.485],[-.3,.4],[-.24,.345],[-.14,.37],[-.08,.43]],.012,alu,.004,.03).position.x=sx*.17;
  tube(V(sx*.17,.41,-.2),V(sx*.235,.41,-.2),.012,alu);put(mesh(new T.CylinderGeometry(.013,.013,.03,12),rubber),sx*.245,.41,-.2,0,0,PI/2);
  bkRext([[-.4,.62],[-.5,.58],[-.52,.48],[-.44,.46]],.01,graph,.003,.02).position.x=sx*.14;tube(V(sx*.14,.5,-.5),V(sx*.2,.5,-.5),.01,alu)}
@@ -850,7 +867,7 @@ put(mesh(new T.CylinderGeometry(.022,.022,.32,16),satin),PV.x,PV.y,PV.z,0,0,PI/2
  for(const sx of[-1,1]){put(mesh(new T.CylinderGeometry(.04,.04,.1,18),graph),sx*.06,.3,.2);}
  const cy=new T.Group();cy.position.set(0,.62,.2);cy.rotation.x=.45;lean.add(cy);
  bkRB(.34,.2,.2,.04,casing,cy).position.y=-.04;
- for(let i=0;i<7;i++)bkRB(.355,.008,.215,.003,satin,cy,1).position.y=-.06+i*.026;
+ for(let i=0;i<4;i++)bkRB(.35,.007,.212,.003,casing,cy,1).position.y=-.03+i*.03;
  bkRB(.35,.08,.225,.03,satin,cy).position.y=.12;
  bkRB(.335,.07,.2,.03,gloss,cy).position.y=.19;
  for(const sx of[-1,1])put(mesh(new T.CylinderGeometry(.016,.016,.05,12),alu,cy),sx*.1,.225,.0);
@@ -881,12 +898,15 @@ let wheelR;{const RA=V(0,WR,RZ).sub(PV);wheelR=wheel(rearS,RA,.09,false);
  for(const sx of[-1,1]){bkLoft([A(.03,0,.03,.07,.07,sx*.13),A(-.12,-.035,.033,.065,.06,sx*.13),A(-.3,-.09,.028,.052,.05,sx*.13),A(RA.z+.0,RA.y,.022,.042,.042,sx*.13)],Ph(0x121315,{metalness:.5,roughness:.5}),rearS,{sub:3,N:20});
   bkRB(.012,.06,.05,.006,alu,rearS).position.set(sx*.158,RA.y,RA.z+.008);put(mesh(new T.CylinderGeometry(.02,.02,.012,14),alu,rearS),sx*.165,RA.y,RA.z+.0,0,0,PI/2)}
  bkRB(.28,.045,.06,.016,Ph(0x121315,{metalness:.5,roughness:.5}),rearS).position.set(0,-.075,-.25);
- put(mesh(new T.CylinderGeometry(WR+.03,WR+.03,.12,36,1,true,1.3,1.0),plas,rearS),.0,RA.y,RA.z,0,0,PI/2);
- const hp=new T.CatmullRomCurve3([V(.12,RA.y+.0,RA.z-.03),V(.095,RA.y+.17,RA.z-.1),V(.06,RA.y+.34,RA.z-.2)]);mesh(new T.TubeGeometry(hp,16,.012,8),steel,rearS);
- const pl=put(bkRB(.19,.125,.01,.006,graph,rearS),.03,RA.y+.37,RA.z-.235,-.35);bkRB(.04,.012,.02,.005,lensM,pl).position.set(0,.07,.01);
- bkRB(.17,.108,.004,.002,graph,pl).position.set(0,0,-.004);const pp=new T.Mesh(new T.PlaneGeometry(.155,.09),plateM);pp.position.set(0,0,-.0075);pp.rotation.y=PI;pl.add(pp);
+ // lèche-roue plaqué sur le pneu, solidaire du bras oscillant
+ {const st=[];for(let i=0;i<=8;i++){const f=i/8,th=.95+f*1.15,R=WR+.022;st.push([0,RA.y+R*Math.sin(th),RA.z+R*Math.cos(th),PI/2+th,.066+.012*Math.sin(f*PI),.01,.007,3.4])}bkLoft(st,plas,rearS,{sub:2,N:22});
+  for(const sx of[-1,1])bx(V(sx*.082,RA.y+.27,RA.z+.19),V(sx*.118,-.05,-.18),.012,.03,plas,rearS)}
+ // support de plaque pendu à la coque arrière : bras, plaque, éclaireur, catadioptre, clignotants
+ const hG=new T.Group();lean.add(hG);bkLoft([[0,.955,-.83,-.9,.03,.012,.012,3],[0,.89,-.905,-.75,.026,.011,.011,3],[0,.8,-.965,-.4,.03,.01,.01,3],[0,.74,-.985,-.2,.04,.008,.008,3]],plas,hG,{sub:3,N:18});
+ const pl=put(bkRB(.19,.125,.01,.006,graph,hG),0,.7,-1.0,.3);bkRB(.04,.012,.02,.005,lensM,pl).position.set(0,.07,-.006);
+ const pp=new T.Mesh(new T.PlaneGeometry(.155,.09),plateM);pp.position.set(0,0,-.0075);pp.rotation.y=PI;pl.add(pp);
  bkRB(.03,.016,.01,.004,tailM,pl).position.set(0,-.06,-.01);
- for(const sx of[-1,1]){tube(V(.03,RA.y+.33,RA.z-.2),V(sx*.115+.03,RA.y+.34,RA.z-.17),.006,steel,rearS);bkRB(.05,.02,.03,.01,sx<0?ambN:ambP,rearS).position.set(sx*.14+.03,RA.y+.34,RA.z-.17)}}
+ for(const sx of[-1,1]){tube(V(sx*.02,.84,-.945),V(sx*.1,.845,-.955),.006,graph,hG);bkRB(.052,.02,.026,.009,sx<0?ambN:ambP,hG).position.set(sx*.122,.845,-.957)}}
 const chainRuns=[];{const fs=V(.12,.43,-.06),rs=V(.12,WR,RZ);for(const s of[1,-1]){const c=bx(V(fs.x,fs.y+s*.048,fs.z),V(rs.x,rs.y+s*.097,rs.z),.012,.014,chainM);chainRuns.push(c)}
  put(mesh(new T.CylinderGeometry(.05,.05,.014,24),satin),fs.x,fs.y,fs.z,0,0,PI/2);chainT.repeat.set(7,1);
  bkRB(.008,.05,.44,.003,graph,lean,1).position.set(.135,.47,-.38)}
@@ -895,7 +915,7 @@ if(QL>0){
  // turned-steel finish: concentric lathe rings (roughness) + slight heat tint toward the inner track
  const trnR=tex(512,512,(x,w,h)=>{x.fillStyle='#5a5a5a';x.fillRect(0,0,w,h);for(let r=4;r<256;r+=1.3){const v=70+Math.random()*80|0;x.strokeStyle=`rgb(${v},${v},${v})`;x.lineWidth=.8;x.beginPath();x.arc(256,256,r,0,7);x.stroke()}});trnR.colorSpace=T.NoColorSpace;
  const trnC=tex(512,512,(x,w,h)=>{const gr=x.createRadialGradient(256,256,120,256,256,256);gr.addColorStop(0,'#8f8a84');gr.addColorStop(.35,'#9a9da3');gr.addColorStop(.75,'#a9acb2');gr.addColorStop(1,'#8e9197');x.fillStyle=gr;x.fillRect(0,0,w,h);for(let r=150;r<256;r+=2.2){x.strokeStyle=`rgba(${Math.random()<.5?40:255},${Math.random()<.5?40:255},${Math.random()<.5?50:255},.05)`;x.lineWidth=1;x.beginPath();x.arc(256,256,r,0,7);x.stroke()}});
- const discS=Ph(0xffffff,{map:trnC,roughnessMap:trnR,metalness:1,roughness:.5,clearcoat:.15,envMapIntensity:1.3});
+ const discS=Ph(0xffffff,{map:trnC,roughnessMap:trnR,metalness:.72,roughness:.5,clearcoat:.15,envMapIntensity:.8});
  const carM=Ph(0x8d9096,{metalness:1,roughness:.32,clearcoat:.5,clearcoatRoughness:.15});
  const wavyG=(R,Ri,nw,amp,rings,th)=>{const sh=new T.Shape(),N=nw*10;for(let i=0;i<=N;i++){const a=i/N*PI*2,r=R-amp*.5+amp*.5*Math.cos(a*nw);i?sh.lineTo(Math.cos(a)*r,Math.sin(a)*r):sh.moveTo(Math.cos(a)*r,Math.sin(a)*r)}
   const hl=new T.Path();hl.absarc(0,0,Ri,0,PI*2,true);sh.holes.push(hl);
@@ -1173,7 +1193,7 @@ const rdPatch=(A,th0,th1,off,NA=40,NV=10,a0=0)=>{const pos=[],idx=[];for(let i=0
  // brow ridge: a proud band over the eye port, sharp stepped edge
  mesh(rdPatch(vA+.12,a=>vT(a)-.2,a=>vT(a)-.012,.007,40,3),helmet,hg);
  // angular cheek plates + chin bar crease + chin vent
- const cv=put(bkRB(.07,.032,.024,.008,graph,hg),0,-.122,.208,-.5);for(let i=0;i<4;i++)put(bkRB(.058,.003,.012,.001,helmet,hg),0,-.112-i*.0068,.222-i*.003,-.5);
+ 
  // rear wing: broad swept spoiler, glossy smoke, on a short central pylon
  {const wm=helmCr;
   // discreet rear spoiler: a raised glossy duck-tail band across the back of the crown
