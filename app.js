@@ -6,6 +6,7 @@ import {Reflector} from 'three/addons/objects/Reflector.js';
 import {prefetcher,skyEnv,splitStatic,vnF,grassCuller,tinyCuller,uploadTextures,mergeStatic,shareImages,posters,breathe,stager} from './perf.js';
 import {verge} from './verge.js';
 import {campusArch} from './campus-arch.js';
+import {villagePlan,villageBuild,farmBuild} from './village.js';
 {
 const $=s=>document.querySelector(s);
 const T=THREE;shareImages(T);
@@ -1435,18 +1436,13 @@ const LKi=at(DU.lake),LK={r:31};{const p=SP[LKi].clone().addScaledVector(SD[LKi]
 EX.push({x:LK.x,z:LK.z,r:LK.r+6,y:LK.y,flat:false,lake:true});
 const lakeY=(x,z,y)=>{const d=Math.hypot(x-LK.x,z-LK.z);if(d>LK.r+18)return y;const yb=lerp(LK.y-2.6+nz(x*3,z*3)*.02,Math.max(y,LK.y+.45),sm(LK.r-5,LK.r+3,d));return lerp(yb,y,sm(LK.r+7,LK.r+18,d))};
 // Ardèche stone village on the right
-const VIL=[];{const i=at(DU.vil),c=SP[i].clone().addScaledVector(SD[i],W+48);let s2=91;const r2=()=>(s2=(s2*16807)%2147483647)/2147483647;
- const spots=[[0,0,'church'],[-14,-6],[13,-8],[-6,14],[11,12],[-22,10],[24,4],[2,-20],[-18,-20],[20,-20],[-28,-4]];
- for(const [a,b,k] of spots){const p=c.clone().addScaledVector(TG[i],a).addScaledVector(SD[i],b);const [n,d]=near(p.x,p.z);if(d<W+14)continue;
-  const ch=k==='church',w=ch?8:6.5+r2()*3.5,dp=ch?15:6+r2()*2.5,h=ch?8.5:4.6+r2()*2.6;
-  VIL.push({x:p.x,z:p.z,w,dp,h,ch,ry:Math.atan2(TG[i].x,TG[i].z)+(ch?0:(r2()-.5)*.5),y:gh0(p.x,p.z,SP[n].y,d),k:VIL.length});
-  EX.push({x:p.x,z:p.z,r:Math.hypot(w,dp)/2+2.5,y:gh0(p.x,p.z,SP[n].y,d),flat:true})}}
+const VILG=villagePlan({T,SP,SD,W,i:at(DU.vil),near,gh0}),VIL=[...VILG.houses];EX.push(...VILG.ex);
 // fermes isolées dans la campagne : corps de ferme + grange + remise (même rendu que le village)
 {let s3=517;const r3=()=>(s3=(s3*16807)%2147483647)/2147483647;
  for(const [u,sd,off] of[[.112,-1,34],[.188,1,40],[.315,-1,36],[.452,1,38],[.565,-1,42],[.8,-1,36],[.915,1,40]]){const i=at(u),c=SP[i].clone().addScaledVector(SD[i],sd*(W+off)),yaw=Math.atan2(TG[i].x,TG[i].z)+(r3()-.5)*.6;
   if(EX.some(e=>Math.hypot(e.x-c.x,e.z-c.z)<e.r+16)||inGorge(c.x,c.z,30)||Math.hypot(c.x-LK.x,c.z-LK.z)<LK.r+20)continue;
   for(const [a,b,w,dp,h] of[[0,0,9+r3()*3,7+r3()*1.5,5.8+r3()*1.4],[13+r3()*2,-3,12+r3()*3,9,5],[-4,-10,6,5,3.6]]){const ca=Math.cos(yaw),sa=Math.sin(yaw),x=c.x+sa*a+ca*b*sd,z=c.z+ca*a-sa*b*sd,[n,d]=near(x,z);if(d<W+16)continue;const y=gh0(x,z,SP[n].y,d);
-   VIL.push({x,z,w,dp,h,ch:false,ry:yaw,y,k:VIL.length});EX.push({x,z,r:Math.hypot(w,dp)/2+2.5,y,flat:true})}}}
+   VIL.push({x,z,w,dp,h,ch:false,farm:u,ry:yaw+(sd>0?PI/2:-PI/2),y,k:VIL.length});EX.push({x,z,r:Math.hypot(w,dp)/2+2.5,y,flat:true})}}}
 // alpine chalets in the snow zone (QL>0): spots reserved early so trees and rocks keep clear of them
 const CHL=[];if(QL>0)for(const [u,sd,off] of[[.652,1,26],[.668,-1,30],[.7,1,34],[.722,-1,24],[.733,1,44]]){const i=at(u),p=SP[i].clone().addScaledVector(SD[i],sd*(W+off)),[n,d]=near(p.x,p.z);if(d<W+16||EX.some(e=>Math.hypot(e.x-p.x,e.z-p.z)<e.r+9))continue;
  const dir=SD[i].clone().multiplyScalar(-sd);CHL.push({x:p.x,z:p.z,y:gh0(p.x,p.z,SP[n].y,d),ry:Math.atan2(dir.x,dir.z)+(CHL.length%2?.12:-.1),w:8+CHL.length%2*1.6,dp:7+(CHL.length%3)*.6});EX.push({x:p.x,z:p.z,r:9,y:gh0(p.x,p.z,SP[n].y,d),flat:true})}
@@ -2662,9 +2658,9 @@ function* deco(){
    for(let c=0;c<NRd/6&&k<NRd;c++){const a=Math.random()*6.283,r=LK.r+.2+Math.random()*2.6;const cx=LK.x+Math.cos(a)*r,cz=LK.z+Math.sin(a)*r;for(let j=0;j<6&&k<NRd;j++){const x=cx+(Math.random()-.5)*2.2,z=cz+(Math.random()-.5)*2.2,y=Math.max(LK.y-.5,hAtG(x,z)-.15);e.set((Math.random()-.5)*.25,Math.random()*6,(Math.random()-.5)*.25);const sc=.7+Math.random()*.9;m.compose(V(x,y,z),q.setFromEuler(e),V(sc,sc,sc));rd.setMatrixAt(k++,m)}}
    rd.count=k;rd.receiveShadow=true;S.add(rd)}}
  /* --- Ardèche village: dry-stone houses, canal-tile roofs, shutters, chimneys, church, field walls, lamps (merged: 4 draw calls) --- */
- yield;{const rf=dzRoof(),roofM=new T.MeshStandardMaterial({map:rf.map,normalMap:rf.nrm,normalScale:new T.Vector2(1.3,1.3),roughness:.82});
+ yield;{
   const glowM=new T.MeshStandardMaterial({color:0x14181c,roughness:.2,metalness:.55,emissive:0xffb066,emissiveIntensity:0});emis.push([glowM,0,1.7]);
-  const walls=new dzBag(),roofs=new dzBag(),det=new dzBag(),glow=new dzBag(),rr=dzRng(77);
+  const walls=new dzBag(),det=new dzBag(),glow=new dzBag(),rr=dzRng(77);
   const SHC=[[.3,.5,.56],[.42,.56,.34],[.5,.34,.22],[.56,.66,.72],[.66,.32,.22]],LT=[1.12,1.09,1.02];
   const tri=(wd,hh,d)=>{const s=new T.Shape();s.moveTo(-wd/2,0);s.lineTo(wd/2,0);s.lineTo(0,hh);s.closePath();const g=new T.ExtrudeGeometry(s,{depth:d,bevelEnabled:false});g.translate(0,0,-d/2);const u=g.attributes.uv;for(let i=0;i<u.count;i++)u.setXY(i,u.getX(i)/3.4,u.getY(i)/3.4);return g};
   const arch=(ww,wh,d,sc)=>{const s=new T.Shape();s.moveTo(-ww/2,-wh/2);s.lineTo(ww/2,-wh/2);s.lineTo(ww/2,wh/2-ww/2);s.absarc(0,wh/2-ww/2,ww/2,0,PI,false);s.closePath();const g=d?new T.ExtrudeGeometry(s,{depth:d,bevelEnabled:false}):new T.ShapeGeometry(s,10);if(d){const u=g.attributes.uv;for(let i=0;i<u.count;i++)u.setXY(i,u.getX(i)/3.4,u.getY(i)/3.4)}return g};
@@ -2679,46 +2675,11 @@ function* deco(){
     // jardinière fleurie sous les fenêtres à volets (géraniums, lavande, pétunias)
     if(QL>0&&shut&&!door&&rr()<.75){det.add(dzBox(ww+.2,.2,.26,1),wm(0,-wh/2-.42,.24),[.42,.24,.14]);const FC=[[.85,.08,.1],[.95,.3,.45],[.6,.35,.85],[.98,.9,.92],[.9,.15,.25]],fc=FC[(rr()*FC.length)|0];
      for(let f=0;f<10;f++){const fx=(f/9-.5)*(ww+.1),lf=f%3===0;det.add(new T.IcosahedronGeometry(lf?.15:.13,0),wm(fx,-wh/2-.22+rr()*.1,.27+(rr()-.5)*.12),lf?[.12,.32,.08]:fc)}for(let f=0;f<4;f++)det.add(new T.IcosahedronGeometry(.1,0),wm((rr()-.5)*ww,-wh/2-.62-rr()*.25,.38),f%2?[.12,.32,.08]:fc)}}};
-  const body=(HMb,w,dp,h,gy,o)=>{const tn=[1+(rr()-.5)*.1,1+(rr()-.5)*.07,1+(rr()-.5)*.13],gr=(x,y,z)=>{const k=lerp(.62,1,sm(gy,gy+2.4,y))*(.94+.06*sm(gy+h*.5,gy+h,y));return[tn[0]*k,tn[1]*k,tn[2]*k]};
-   const rh=dp/2*.38,t=.38,ang=Math.atan(t),lx=w+.9,hr=dp/2+.45,sl=hr*Math.sqrt(1+t*t)+.08,M=(x,y,z,rx,ry,rz)=>HMb.clone().multiply(dzM(x,y,z,rx,ry,rz));
-   walls.add(dzBox(w,h+.7,dp,3.4,4),M(0,(h-.7)/2,0),gr);walls.add(dzBox(w+.12,.5,dp+.12,3.4),M(0,.05,0),(x,y,z)=>{const q=gr(x,y,z);return[q[0]*.85,q[1]*.85,q[2]*.85]});
-   for(let y=.3,j=0;y<h-.2;y+=.55,j++)for(const sx of[-1,1])for(const sz of[-1,1]){const a=j%2===0;walls.add(a?dzBox(.62,.26,.36,3):dzBox(.36,.26,.62,3),M(sx*(w/2-(a?.3:.17)+.03),y,sz*(dp/2-(a?.17:.3)+.03)),(x,yy,z)=>{const q=gr(x,yy,z);return[q[0]*LT[0],q[1]*LT[1],q[2]*LT[2]]})}
-   for(const sx of[-1,1])walls.add(tri(dp,rh,.34),M(sx*(w/2-.17),h,0,0,PI/2,0),gr);
-   const tcol=(x,y,z)=>{const q=Math.sin(Math.floor(x/.53)*12.99+Math.floor(z/.27)*78.23+Math.floor(y/.27)*37.7)*43758.5,f=q-Math.floor(q),v=.8+f*.32;return[v*(1+(f-.5)*.08),v,v*(1-(f-.5)*.1)]};
-   for(const sd of[-1,1]){if(QL>0){const tg=tileRoofG(lx,sl,{sx:QL>1?6:4,sr:QL>1?3:2});if(sd<0)tg.rotateY(PI);roofs.add(tg,M(0,h+(rh-.45*t)/2+.02+.075,sd*hr/2,sd*ang,0,0).multiply(dzM(0,0,0,0,0,0)),tcol);
-     roofs.add(dzBox(lx,.1,sl,1.6),M(0,h+(rh-.45*t)/2+.02-.02,sd*hr/2,sd*ang,0,0),[.5,.42,.4])}else
-    roofs.add(dzBox(lx,.15,sl,1.6),M(0,h+(rh-.45*t)/2+.02,sd*hr/2,sd*ang,0,0),()=>{const v=.88+rr()*.0+.1;return[v,v,v]});walls.add(dzBox(w+.5,.2,.28,3.4),M(0,h-.12,sd*(dp/2+.08)),LT)}
-   // génoise (two courses of tile ends under the eaves), zinc gutter and downpipes at the corners
-   if(QL>0)for(const sd of[-1,1]){for(let k=0;k<2;k++)for(let x=-w/2-.1-k*.1;x<w/2+.1+k*.1;x+=.27){const tg=new T.CylinderGeometry(.11,.11,.24+k*.12,8,1,true,PI/2,PI);tg.rotateX(PI/2);roofs.add(tg,M(x+.135,h+.06+k*.17,sd*(dp/2+.1+k*.07)),tcol(x*5,k,sd))}
-    det.add(new T.CylinderGeometry(.07,.07,lx,10,1,true,0,PI).rotateZ(PI/2).rotateX(PI/2),M(0,h+.26,sd*(hr+.02)),[.62,.64,.66]);
-    det.add(new T.CylinderGeometry(.045,.045,h+.2,8),M(sd*(w/2+.32),(h+.2)/2,sd*(dp/2+.18)),[.6,.62,.64])}
-   if(QL>0){for(let x=-lx/2;x<lx/2-.01;x+=.42){const rg=new T.CylinderGeometry(.16,.19,.46,10,1,true,-PI/2,PI);rg.rotateZ(PI/2);roofs.add(rg,M(x+.21,h+rh+.1,0),tcol(x*7,0,1))}}
-   else roofs.add(dzBox(lx+.08,.2,.2,1.6),M(0,h+rh+.07,0,PI/4,0,0),[.95,.9,.88]);
-   return{rh,M}};
   const lampPts=[],lampAt=(x,z)=>lampPts.push([x,z]);const VTR=[],VTN=[];
-  for(const hs of VIL){yield;const gy=hs.y-.25,HM=new T.Matrix4().compose(V(hs.x,gy,hs.z),new T.Quaternion().setFromAxisAngle(UP,hs.ry),V(1,1,1)),sc=SHC[hs.k%SHC.length];
-   if(hs.ch){const HN=HM.clone().multiply(dzM(0,0,0,0,-PI/2,0)),{rh,M}=body(HN,hs.dp,hs.w,hs.h,gy);
-    for(const sd of[-1,1])for(const xx of[-4.6,0,4.6])opening(HN,xx,hs.h*.5,sd*hs.w/2,sd>0?0:PI,.9,2.5,null,false,true);
-    const tz=hs.dp/2-1,TH=17,TM=(x,y,z,rx,ry,rz)=>HM.clone().multiply(dzM(x,y,z,rx,ry,rz));
-    walls.add(dzBox(3.6,TH+.7,3.6,3.4,5),TM(0,(TH-.7)/2,tz),(x,y)=>{const k=lerp(.62,1,sm(gy,gy+2.4,y));return[k,k,k]});walls.add(dzBox(4.1,.3,4.1,3.4),TM(0,TH-.05,tz),LT);walls.add(dzBox(3.9,.3,3.9,3.4),TM(0,10.8,tz),LT);
-    for(let q=0;q<4;q++){const yaw=q*PI/2,fx=Math.sin(yaw),fz=Math.cos(yaw),bm=TM(fx*1.8,13.6,tz+fz*1.8,0,yaw,0);walls.add(arch(1.5,2.6,.16),bm.clone().multiply(dzM(0,0,-.04)),LT);det.add(arch(1.1,2.3,0),bm.clone().multiply(dzM(0,0,.13)),[.03,.03,.035])}
-    opening(HM,0,1.5,hs.dp/2-1+1.8,0,1.4,2.6,null,true,false);
-    const sp=new T.ConeGeometry(2.95,4.8,4);sp.rotateY(PI/4);{const u=sp.attributes.uv;for(let i=0;i<u.count;u.setXY(i,u.getX(i)*3,u.getY(i)*3),i++);}roofs.add(sp,TM(0,TH+2.4,tz),[.85,.85,.9]);
-    det.add(dzBox(.12,1.3,.12,1),TM(0,TH+5.2,tz),[.1,.1,.11]);det.add(dzBox(.6,.1,.1,1),TM(0,TH+5.5,tz),[.1,.1,.11]);
-    for(const [a,b] of[[-3.6,-1],[3.4,1],[0,0]])lampAt(hs.x+Math.sin(hs.ry)*a,hs.z+Math.cos(hs.ry)*a);
-    // platanes de la place autour de l'église
-    if(QL>0||!MOB)for(let q=0;q<7;q++){const an=hs.ry+q/7*6.283+.3,r=13+rr()*3,x=hs.x+Math.sin(an)*r,z=hs.z+Math.cos(an)*r,[nn,d]=near(x,z);if(d<W+52)continue;VTR.push(x,hAtG(x,z)-.1,z,(1.05+rr()*.3)*2.1);VTN.push(.35,.52,.22,.2)}
-    continue}
-   const {rh,M}=body(HM,hs.w,hs.dp,hs.h,gy),nw=Math.max(2,Math.round(hs.w/2.8)),two=hs.h>5.5;
-   for(const sd of[-1,1])for(let q=0;q<nw;q++){const x=(q+.5)*hs.w/nw-hs.w/2,door=sd>0&&hs.k%3===0&&q===nw>>1;
-    opening(HM,x,door?1.15:1.85,sd*hs.dp/2,sd>0?0:PI,door?1.0:.8,door?2.1:1.25,door?null:sc,door,false);if(two)opening(HM,x,hs.h-1.55,sd*hs.dp/2,sd>0?0:PI,.8,1.2,sc,false,false)}
-   for(const sx of[-1,1])opening(HM,sx*hs.w/2,1.85,0,sx>0?PI/2:-PI/2,.8,1.25,sc,false,false);
-   // balcon en bois à l'étage, côté route ; arbres de jardin derrière la maison
-   if(QL>0&&two){const bx=((nw>>1)+.5)*hs.w/nw-hs.w/2,by=hs.h-2.3,bz=hs.dp/2;det.add(dzBox(2.1,.1,.85,1),M(bx,by,bz+.42),[.36,.24,.14]);for(const q of[-1,1])det.add(dzBox(.1,.1,.85,1),M(bx+q*.7,by-.12,bz+.42),[.3,.2,.12]);
-    det.add(dzBox(2.1,.07,.07,1),M(bx,by+1,bz+.82),[.36,.24,.14]);for(let q=0;q<=12;q++)det.add(dzBox(.045,.95,.045,1),M(bx-1.02+q*.17,by+.5,bz+.82),[.34,.22,.13]);for(const q of[-1,1]){det.add(dzBox(.07,.07,.8,1),M(bx+q*1.02,by+1,bz+.42),[.36,.24,.14]);for(let r=0;r<4;r++)det.add(dzBox(.045,.95,.045,1),M(bx+q*1.02,by+.5,bz+.1+r*.2),[.34,.22,.13])}}
-   if(QL>0||!MOB){const gv=V(0,0,0);for(let t2=0;t2<2;t2++){gv.set((rr()-.5)*hs.w,0,-hs.dp/2-3-rr()*5).applyMatrix4(HM);if(near(gv.x,gv.z)[1]<W+30)continue;VTR.push(gv.x,hAtG(gv.x,gv.z)-.1,gv.z,(1+rr()*.45)*2.1);VTN.push(.3,.5,.2,.15*rr())}}
-   walls.add(dzBox(.78,rh+1.3,.78,3.4),M(hs.w*.27,hs.h+(rh+1.3)/2-.55,0),(x,y,z)=>{const k=lerp(.8,1,sm(hs.h,hs.h+3,y));return[k,k*.97,k*.94]});walls.add(dzBox(1,.14,1,3.4),M(hs.w*.27,hs.h+rh+.8,0),LT);
-   for(const q of[-1,1])det.add(new T.CylinderGeometry(.1,.13,.34,7),M(hs.w*.27+q*.2,hs.h+rh+1.04,0),[.6,.3,.2])}
+  // maisons, église et fermes : village.js
+  yield;{const VO={T,S,ARCH,LM,QL,MOB,ANI,emis,mergeGeometries,hAt:hAtG};villageBuild(VO,VILG);yield;const F=VIL.filter(h=>h.farm);for(const u of new Set(F.map(h=>h.farm))){farmBuild(VO,F.filter(h=>h.farm===u));yield}
+   for(const [x,z,k,t] of VILG.trees){VTR.push(x,hAtG(x,z)-.1,z,k);VTN.push(...t)}
+   for(const hs of F)for(let q=0;q<2;q++){const a=hs.ry+PI+(rr()-.5),r=hs.dp/2+4+rr()*5,x=hs.x+Math.sin(a)*r,z=hs.z+Math.cos(a)*r;if(near(x,z)[1]<W+30)continue;VTR.push(x,hAtG(x,z)-.1,z,(1+rr()*.45)*2.1);VTN.push(.3,.5,.2,.15*rr())}}
   if(VTR.length)S.add(broadImp(VTR,VTN));
   // dry-stone terrace walls following the ground
   yield;{const i=at(DU.vil),yaw0=Math.atan2(TG[i].x,TG[i].z);
@@ -2726,10 +2687,8 @@ function* deco(){
     for(let k=1;k<=n;k++){const nx=ax+(bx-ax)*k/n,nz2=az+(bz-az)*k/n,ny=hAtG(nx,nz2),sl=Math.hypot(nx-px,nz2-pz),pitch=-Math.atan2(ny-py,sl),h2=hh*(.92+rr()*.16);
      walls.add(dzBox(th,h2+.4,sl+.1,2.4,3),dzM((px+nx)/2,(py+ny)/2+(h2-.4)/2,(pz+nz2)/2,pitch,yw,0),()=>{const v=.82+rr()*.2;return[v,v,v*.97]});
      walls.add(dzBox(th+.14,.13,sl+.05,2.4),dzM((px+nx)/2,(py+ny)/2+h2+.02,(pz+nz2)/2,pitch,yw,0),[1.12,1.1,1.04]);px=nx;pz=nz2;py=ny}};
-   for(let k=0;k<5;k++){const a=-34+k*15,c=SP[i].clone().addScaledVector(TG[i],a).addScaledVector(SD[i],W+12+(k%2)*3),yw=yaw0+(k%2?.05:-.04),dx=Math.sin(yw)*6,dz=Math.cos(yw)*6;run(c.x-dx,c.z-dz,c.x+dx,c.z+dz,1.05,.58)}
-   for(const a of[-30,-8,14,36]){const c=SP[i].clone().addScaledVector(TG[i],a).addScaledVector(SD[i],W+14);run(c.x,c.z,c.x+SD[i].x*11,c.z+SD[i].z*11,.95,.52)}
-   // street lamps along the road side of the village
-   for(let a=-33;a<=33;a+=11)lampAt(SP[i].x+TG[i].x*a+SD[i].x*(W+2.6),SP[i].z+TG[i].z*a+SD[i].z*(W+2.6));
+   for(const w of VILG.walls)run(...w);
+   for(const [x,z] of VILG.lamps)lampAt(x,z);
    for(const [x,z] of lampPts){const y=hAtG(x,z);det.add(new T.CylinderGeometry(.045,.07,4.4,6),dzM(x,y+2.2,z),[.1,.1,.11]);det.add(dzBox(.8,.05,.05,1),dzM(x+SD[i].x*-.0,y+4.35,z),[.1,.1,.11]);glow.add(new T.CylinderGeometry(.17,.12,.4,6),dzM(x,y+4.1,z),[1,1,1]);det.add(new T.ConeGeometry(.24,.18,6),dzM(x,y+4.4,z),[.1,.1,.11])}}
   // guirlandes de Noël sous les avant-toits (décembre et jusqu'au 6 janvier)
   yield;{const d0=new Date(),xm=d0.getMonth()===11||(d0.getMonth()===0&&d0.getDate()<=6);if(xm){const P=[],C=[],pal=[[1,.25,.15],[1,.75,.25],[.35,1,.45],[.4,.6,1],[1,.95,.8]],v=new T.Vector3();let q=0;
@@ -2766,7 +2725,7 @@ function* deco(){
    for(let t=0;t<900&&nd<dI.count;t++){const u=lerp(DU.snow[0]+.005,DU.snow[1]-.005,Math.random()),i=at(u),sd=Math.random()<.5?-1:1,off=W+6+Math.pow(Math.random(),1.4)*60,pp=SP[i].clone().addScaledVector(SD[i],sd*off),[nn,dd]=near(pp.x,pp.z);
     if(dd<W+5||nearEnd(pp.x,pp.z,PR+3))continue;pp.y=gh0(pp.x,pp.z,SP[nn].y,dd)-.12;const L4=3+Math.random()*7;q4.setFromAxisAngle(UP,Math.atan2(TG[i].x,TG[i].z)+(Math.random()-.5)*.6);m4.compose(pp,q4,V(L4*.35,.35+Math.random()*.7,L4));dI.setMatrixAt(nd++,m4)}
    dI.count=nd;dI.instanceMatrix.needsUpdate=true;dI.receiveShadow=true;dI.castShadow=false;S.add(dI)}
-  const wm=walls.mesh(stoneM),rm=roofs.mesh(roofM),dm=det.mesh(detM),gm=glow.mesh(glowM,false);S.add(wm,rm,dm,gm)}
+  const wm=walls.mesh(stoneM),dm=det.mesh(detM),gm=glow.mesh(glowM,false);S.add(wm,dm,gm)}
  /* --- ligne électrique rurale : poteaux en bois tous les ~45 m, traverse, 3 isolateurs, câbles en chaînette (change de côté par tronçon) --- */
  yield;{const dm=L/N,stp=Math.round(45/dm),ex=u=>u<.05||u>.968||Math.abs(u-DU.bridge)<.03||Math.abs(u-PITU)<.02||Math.abs(u-DU.vil)<.025||Math.abs(u-DU.lake)<.02||SECS.some(s=>s.g!=null&&Math.abs(u-s.g)<.01)||PF.some(f=>Math.abs(u-f)<.005);
   const poles=[],chains=[];let cur=null,ps=0;

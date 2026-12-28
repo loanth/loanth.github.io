@@ -22,7 +22,7 @@ export function campusArch(o){
  const plastM=photo('plaster_stone_wall_01',[176,156,124],3.4,{nk:1.1,gain:[1.42,1.5,1.62]}),stoneM=photo('sandstone_blocks_05',[168,150,120],2.6,{nk:.9,rough:.86,gain:[1.5,1.55,1.66]}),darkM=photo('concrete_tile_facade',[58,60,64],2.4,{rough:.55,nk:1.2,dirt:.6});
  const roofUv=(name,mean,rep)=>{const m=new T.MeshStandardMaterial({map:flat(...mean,1),normalMap:flat(128,128,255),vertexColors:true,roughness:.86,envMapIntensity:.8});
   const w=(t,c)=>{t.wrapS=t.wrapT=T.RepeatWrapping;t.repeat.set(rep,rep);t.anisotropy=ANI;if(c)t.colorSpace=T.SRGBColorSpace;return t};late.push(()=>{ld.load(`assets/ph/${name}_diff.webp`,t=>{m.map=w(t,1)});if(QL>0)ld.load(`assets/ph/${name}_nor_gl.webp`,t=>{m.normalMap=w(t)})});return m};
- const tileM=roofUv('clay_roof_tiles_03',[150,74,48],.5),slateM=roofUv('grey_roof_01',[70,72,74],.4);
+ const tileM=roofUv('clay_roof_tiles_03',[150,74,48],.5),slateM=roofUv('grey_roof_01',[70,72,74],.4),canalM=roofUv('clay_roof_tiles_02',[150,84,54],1/4.6),oldM=photo('old_stone_wall',[120,112,100],2.8,{nk:1.3,gain:[2.05,1.92,1.7]});
  const concM=LM.archM(),paintM=LM.dirt(new T.MeshStandardMaterial({vertexColors:true,roughness:.4,metalness:.2,envMapIntensity:1.1}));
  // vitre : une vraie pièce derrière chaque fenêtre (murs, plafond, sol, meubles, rideaux ou stores), reflets du ciel, lumière la nuit
  const glassOf=()=>{const nt={value:0},m=new T.MeshStandardMaterial({color:0xffffff,roughness:.035,metalness:0,envMapIntensity:1.5});
@@ -58,7 +58,7 @@ export function campusArch(o){
  /* ---- pièces : repère d'une face (u à droite vu du dehors, v en haut, d vers l'extérieur) ---- */
  const face=(w,dp,k)=>{const M=new M4(),N=[[0,1],[1,0],[0,-1],[-1,0]][k],n=new V3(N[0],0,N[1]),r=new V3().crossVectors(new V3(0,1,0),n),d=k%2?w/2:dp/2;return M.makeBasis(r,new V3(0,1,0),n).setPosition(n.x*d,0,n.z*d)};
  const tm=new M4(),loc=(M,x,y,d,rz=0,rx=0)=>new M4().multiplyMatrices(M,LM.mx(x,y,d,rx,0,rz));
- const kit=(w,h,dp)=>{const B={};for(const k of['plast','stone','conc','dark','paint','tile','slate'])B[k]=LM.mg();const GL=[];
+ const kit=(w,h,dp)=>{const B={};for(const k of['plast','stone','conc','dark','paint','tile','slate','canal','old'])B[k]=LM.mg();const GL=[];
   const box=(b,M,sx,sy,sz,x,y,d,c,rz=0,rx=0)=>{const g=b.add(new T.BoxGeometry(sx,sy,sz),c,loc(M,x,y,d,rz,rx),.03);
    // qualité basse (ni ombres ni lissage) : les tranches fines prennent la lumière de la façade, sinon elles scintillent
    if(QL===0){const e=M.elements,n=g.attributes.normal;for(let i=0;i<n.count;i++)n.setXYZ(i,e[8],e[9],e[10])}};
@@ -73,7 +73,7 @@ export function campusArch(o){
   const frame=(M,x0,y0,x1,y1,d,c,t,nx,ny,tm2=t*.55,dz=.07)=>{const b=B.paint,X=(x0+x1)/2,Y=(y0+y1)/2;box(b,M,t,y1-y0,dz,x0+t/2,Y,d,c);box(b,M,t,y1-y0,dz,x1-t/2,Y,d,c);box(b,M,x1-x0,t,dz,X,y0+t/2,d,c);box(b,M,x1-x0,t,dz,X,y1-t/2,d,c);
    for(let k=1;k<nx;k++)box(b,M,k*2===nx?t*1.3:tm2,y1-y0,dz*.9,x0+(x1-x0)*k/nx,Y,d,c);for(let k=1;k<ny;k++)box(b,M,x1-x0,tm2,dz*.7,X,y0+(y1-y0)*k/ny,d,c)};
   return{B,GL,box,wall,glass,frame,
-   finish(g,mergeGeometries){const MT={plast:plastM,stone:stoneM,conc:concM,dark:darkM,paint:paintM,tile:tileM,slate:slateM};for(const k in B)B[k].build(MT[k],g);const q=glassOf();if(GL.length){const o=new T.Mesh(mergeGeometries(GL),q.m);o.receiveShadow=true;g.add(o)}return{set emissiveIntensity(v){q.nt.value=v}}}}};
+   finish(g,mergeGeometries){const MT={plast:plastM,stone:stoneM,conc:concM,dark:darkM,paint:paintM,tile:tileM,slate:slateM,canal:canalM,old:oldM};for(const k in B)B[k].build(MT[k],g);const q=glassOf();if(GL.length){const o=new T.Mesh(mergeGeometries(GL),q.m);o.receiveShadow=true;g.add(o)}return{set emissiveIntensity(v){q.nt.value=v}}}}};
 
  /* ---- Collège : enduit à pierres vues, chaînes d'angle, fenêtres à petits carreaux, volets à lames, tour à abat-sons ---- */
  const college=(K,w,h,dp)=>{const {B,box,wall,glass,frame}=K,W0=0xfff4e2,ST=0xf2e6d0,FR=0xe9e4d8,SH=0x66776f,D=.24,z=dp/2;
@@ -186,4 +186,4 @@ export function campusArch(o){
   const L=[];for(let k=0;k<=Math.floor(w/2.6);k++)L.push(P(.1,3.3,-w/2+k*2.6,.036,z0+2.4,1));L.push(P(Math.floor(w/2.6)*2.6,.1,-w/2+Math.floor(w/2.6)*1.3,.036,z0+.75,1));add(mergeGeometries(L),lnM);
   const m=LM.mg();for(let x=-W2/2;x<W2/2-.01;x+=1)m.box(.985,.42,.16,x+.5,-.1,z1+.08,0xc9c6bc);for(let z=z0;z<z1;z+=1)for(const s of[-1,1])m.box(.16,.42,.985,s*(W2/2+.08),-.1,Math.min(z+.5,z1-.4),0xc9c6bc);for(let x=-w/2-1.5;x<w/2+1.49;x+=.6)for(let j=0;j<3;j++)m.box(.588,.3,.725,x+.3,-.03,dp/2+.38+j*.74,0xc4c0b4);
   for(let x=-w/2-1.5;x<w/2+1.49;x+=1)m.box(.985,.36,.14,x+.5,-.03,z0-.07,0xd2cfc6);m.build(concM,g,false)};
- return{kit,site,build:[college,lycee,iveco,irup],load(){late.forEach(f=>f())}}}
+ return{kit,site,face,loc,tileRoofG,build:[college,lycee,iveco,irup],load(){late.forEach(f=>f())}}}
