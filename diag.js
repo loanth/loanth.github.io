@@ -28,7 +28,7 @@ export default function ({ R, AD, GT, RI, QL, QAUTO, close, get }) {
         `Carte : ${gpu}${soft ? '\n>>> RENDU LOGICIEL : la carte graphique n\'est pas utilisée' : ''}`,
         `Navigateur : ${nav}, ${navigator.hardwareConcurrency || '?'} cœurs, ${navigator.deviceMemory || '?'} Go`,
         `Écran : ${innerWidth} x ${innerHeight}, échelle ${devicePixelRatio}, intervalle le plus court ${minD.toFixed(1)} ms`,
-        `Image : ${c.width} x ${c.height}, qualité ${['basse', 'moyenne', 'haute'][QL]} (${QAUTO ? 'auto' : 'choisie'}), palier ${s.rung}/7, essai ${AD.cal ? AD.cal.toFixed(0) + ' ms' : '-'}`,
+        `Image : ${c.width} x ${c.height}, qualité ${['basse', 'moyenne', 'haute'][QL]} (${QAUTO ? 'auto' : 'choisie'}), palier ${s.rung}/7, départ ${AD.st ?? '-'}, essai ${AD.cal ? 'processeur ' + AD.calC.toFixed(1) + ' ms, carte ' + AD.calG.toFixed(1) + ' ms' : '-'}`,
         `Scène : ${RI.c} appels, ${(RI.t / 1e6).toFixed(2)} M triangles, ${R.info.memory.textures} textures`,
         `Endroit : ${pc(s.u)}, ${s.where}, ${s.kmh} km/h`,
         `Version du site : ${document.lastModified}`
