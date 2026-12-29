@@ -105,23 +105,25 @@ export function grassCuller(T, GF) {
 export function tinyCuller(T, S) {
   let L = null, i = 0, C = 1; const s = new T.Sphere(), SC = [], PX = 1.6;
   /* maillage fixe et lourd : une version lointaine sera préparée au calme */
-  const heavy = o => { const g = o.geometry; return !o.isInstancedMesh && !o.isSkinnedMesh && !g.isInstancedBufferGeometry && !Array.isArray(o.material) && !g.morphAttributes.position && g.attributes.normal && !g.drawRange.start && g.drawRange.count === Infinity && (g.index ? g.index.count : g.attributes.position.count) > 9000 ? { g0: g, cell: .45 } : null; };
+  const heavy = o => { const g = o.geometry; return !o.isInstancedMesh && !o.isSkinnedMesh && !g.isInstancedBufferGeometry && !Array.isArray(o.material) && !g.morphAttributes.position && g.attributes.normal && !g.drawRange.start && g.drawRange.count === Infinity && (g.index ? g.index.count : g.attributes.position.count) > 9000 ? { g0: g, cell: .45, mid: .15 } : null; };
+  /* foule, pièces répétées : l'ensemble s'allège d'un bloc, selon la taille d'une pièce */
+  const crowd = o => { const g = o.geometry, n = (g.index ? g.index.count : g.attributes.position.count); if (g.isInstancedBufferGeometry || Array.isArray(o.material) || !g.attributes.normal || g.morphAttributes.position || n < 600 || n * o.count < 120000) return null; if (!g.boundingSphere) g.computeBoundingSphere(); const r = g.boundingSphere.radius; return r > .3 && r < 4 ? { g0: g, cell: r * .09, inst: 1 } : null; };
   return {
     /* 1 = normal ; au-delà, les petits objets et les détails disparaissent plus tôt */
     coarse(c) { C = c; },
     /* prépare les versions lointaines une par une, pendant les temps morts */
     async lods() {
-      const seen = new Map();
-      for (const e of L.slice()) if (e.l && !e.l.g && !e.l.no) { let g = seen.get(e.l.g0); if (g === undefined) seen.set(e.l.g0, g = await farIndex(T, e.l.g0, e.l.cell / e.o.matrixWorld.getMaxScaleOnAxis())); if (g) e.l.g = g; else e.l.no = 1; }
+      const seen = new Map(), mids = new Map();
+      for (const e of L.slice()) if (e.l && !e.l.g && !e.l.no) { let g = seen.get(e.l.g0); if (g === undefined) seen.set(e.l.g0, g = await farIndex(T, e.l.g0, e.l.cell / e.o.matrixWorld.getMaxScaleOnAxis())); if (g) e.l.g = g; else e.l.no = 1; if (e.l.mid) { let h = mids.get(e.l.g0); if (h === undefined) mids.set(e.l.g0, h = await farIndex(T, e.l.g0, e.l.mid / e.o.matrixWorld.getMaxScaleOnAxis())); e.l.m = h; } }
     },
     /* f(position caméra) : appelé à chaque image */
     each(f) { SC.push(f); },
     scan() {
-      if (L) for (const e of L) { e.o.layers.mask = e.m; if (e.l && e.l.g) e.o.geometry = e.l.g0; }
+      if (L) for (const e of L) { e.o.layers.mask = e.m; if (e.l && (e.l.g || e.l.m)) e.o.geometry = e.l.g0; }
       L = []; S.traverse(o => {
         if (!(o.isMesh || o.isLine) || !o.frustumCulled || !o.layers.mask || !o.material || [].concat(o.material).some(m => m.isShaderMaterial)) return;
         if (o.isInstancedMesh) { if (!o.boundingSphere) o.computeBoundingSphere(); } else if (!o.geometry.boundingSphere) o.geometry.computeBoundingSphere();
-        const l = o.userData.lod || (o.userData.lod = (o.isInstancedMesh ? 0 : o.geometry.boundingSphere.radius * o.matrixWorld.getMaxScaleOnAxis()) > 3 ? heavy(o) : null);
+        const l = o.userData.lod || (o.userData.lod = o.isInstancedMesh ? crowd(o) : o.geometry.boundingSphere.radius * o.matrixWorld.getMaxScaleOnAxis() > 3 ? heavy(o) : null);
         L.push({ o, l, m: o.layers.mask, t: [].concat(o.material).some(m => m.isMeshBasicMaterial || m.emissiveIntensity > 1) ? .6 : 1.4 });
       });
     },
@@ -131,7 +133,10 @@ export function tinyCuller(T, S) {
       for (let n = Math.min(L.length, 240); n--;) {
         const e = L[i = (i + 1) % L.length], o = e.o; s.copy(o.isInstancedMesh ? o.boundingSphere : o.geometry.boundingSphere).applyMatrix4(o.matrixWorld);
         o.layers.mask = s.radius >= 0 && s.radius * k < s.center.distanceTo(c) * e.t * C ? 0 : e.m;
-        if (e.l && e.l.g) { const d = s.center.distanceTo(c) - s.radius, f = (e.l.d || e.l.cell * k / PX) / C, on = o.geometry === e.l.g; if (on ? d < f * .94 : d > f) o.geometry = on ? e.l.g0 : e.l.g; }
+        if (e.l && (e.l.g || e.l.m)) { // trois niveaux : complet, intermédiaire, lointain ; petite marge pour ne pas osciller
+          const l = e.l, d = s.center.distanceTo(c) - s.radius, G = o.geometry, h = x => d > (x * k / PX) / C * (G === l.g0 ? 1 : G === l.g || x === l.mid ? .94 : 1);
+          o.geometry = l.g && h(l.cell) ? l.g : l.m && h(l.mid) ? l.m : l.g0;
+        }
       }
     }
   };
