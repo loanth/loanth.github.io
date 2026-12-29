@@ -10,6 +10,7 @@ import {standEx,standBuild} from './stand.js';
 import {TOLL_U,tollEx,tollBuild as tollMk,tollWid} from './toll.js';
 import {atelierBuild} from './atelier.js';
 import {lakeR,LKG,lakeBuild} from './lake.js';
+import {RAIL_U,railPlan,railBuild} from './rail.js';
 import {alpinePlan,alpineBuild} from './alpine.js';
 import {villagePlan,villageBuild,farmBuild} from './village.js';
 {
@@ -176,13 +177,14 @@ const PX=new Float32Array(N+1),PZ=new Float32Array(N+1);SP.forEach((p,i)=>{PX[i]
 const near=(x,z)=>{let bi=0,bd=1e18;for(let i=0;i<=N;i+=2){const dx=x-PX[i],dz=z-PZ[i],q=dx*dx+dz*dz;if(q<bd){bd=q;bi=i}}return[bi,Math.sqrt(bd)]};
 const nz=(x,z)=>{let a=0,f=.006,am=22;for(let o=0;o<5;o++){a+=Math.sin(x*f+o*1.7+Math.cos(z*f*.7))*Math.cos(z*f*1.13+o*2.3)*am;f*=2.03;am*=.45}return a};
 const gh0=(x,z,ry,d)=>ry-.25+sm(9,80,d)*(nz(x,z)*.3+2+Math.min(d,500)*.025)+sm(200,520,d)*Math.max(0,nz(x*.5,z*.5))*1.2;
+const RAIL=railPlan({SP,TG,N});
 // finish: flat belvedere plaza at the end of the road, then the ground falls away into a valley
 const SEu=(L-26)/L,PE=curve.getPointAt(SEu),TE=curve.getTangentAt(SEu).setY(0).normalize(),PC=PE.clone().addScaledVector(TE,12),PR=16;
 const gh=(x,z,ry,d)=>{let y=gh0(x,z,ry,d);const px=x-PC.x,pz=z-PC.z,pd=Math.hypot(px,pz),al=px*TE.x+pz*TE.z,lat=Math.abs(-px*TE.z+pz*TE.x);
  for(const e of EX)if(e.flat){const dd=Math.hypot(x-e.x,z-e.z);if(dd<e.r+9)y=lerp(e.y-.2,y,sm(e.r,e.r+9,dd))}
  if(d<W+6)y=Math.min(y,ry-.06+Math.max(0,d-W-.8)*.3);// une plate-forme (pit lane, maison) ne doit jamais recouvrir la chaussée
  {const [al,lt]=tunLoc(x,z);if(al>.3&&al<TUN.len+8&&Math.abs(lt)<TUN.hw+5)y=Math.min(y,SP0.y-1.2)}
- y=lerp(PC.y-.3,y,sm(PR+1,PR+14,pd));if(al>PR+1){const k=sm(420,120,lat);y-=(sm(PR+1,PR+26,al)*22+sm(PR+26,220,al)*48)*k}return lakeY(x,z,gorgeY(x,z,y))};
+ y=lerp(PC.y-.3,y,sm(PR+1,PR+14,pd));if(al>PR+1){const k=sm(420,120,lat);y-=(sm(PR+1,PR+26,al)*22+sm(PR+26,220,al)*48)*k}return lakeY(x,z,RAIL.y(x,z,gorgeY(x,z,y)))};
 const nearEnd=(x,z,r)=>Math.hypot(x-PC.x,z-PC.z)<r||inGorge(x,z,8)||EX.some(e=>Math.hypot(x-e.x,z-e.z)<e.r+r-PR);
 const W=5.2,BC=[['#d42d12','#fff'],['#f2ede2','#16151a'],['#1d5f5a','#fff'],['#f0a323','#16151a'],['#23252b','#fff']];
 const lamps=[],emis=[],PLM=[];let roadM;const RFU={t:{value:null},m:{value:new T.Matrix4()},k:{value:0}};let RFL=null;
@@ -312,7 +314,7 @@ vec3 rVo(vec2 p){vec2 i=floor(p),f=fract(p),mr=vec2(0.),mi=vec2(0.);float md=8.;
     vec4 rc=texture2D(rockMap,vWp.xz/9.);sampledDiffuseColor=mix(sampledDiffuseColor,rc,smoothstep(.15,.65,vRk));
     diffuseColor*=sampledDiffuseColor;
     float nzs=sin(vWp.x*.07+sin(vWp.z*.05)*2.)*cos(vWp.z*.06)*4.;float zs=(1.-smoothstep(uSn.x-50.,uSn.x+30.,vWp.z))*smoothstep(uSn.y-30.,uSn.y+50.,vWp.z+clamp((abs(vWp.x-uSn.z)-90.)*uSn.w,0.,100.));
-    float sn=max(zs*.95,smoothstep(30.,40.,vWp.y+nzs))*(1.-smoothstep(.3,.85,vRk)*.65);gSn=sn;{float sw=sin(vWp.x*.9+sin(vWp.z*.7)*1.5)*sin(vWp.z*.8+cos(vWp.x*.6)*1.3);vec3 snc=vec3(.86,.9,.98)*(.93+.07*sw+.04*sin(vWp.x*.21)*sin(vWp.z*.19));${QL>0?`{float dn=snN(vWp.xz*.7)*.6+snN(vWp.xz*2.3)*.4,dr=1.-smoothstep(${(W+3).toFixed(1)},${(W+15).toFixed(1)},vDd+(dn-.5)*4.);snc=mix(snc,vec3(.52,.5,.47)*(.75+.4*dn),dr*.7);snc=mix(snc,vec3(.3,.29,.27),dr*dr*smoothstep(.55,.8,dn)*.6);}`:''}diffuseColor.rgb=mix(diffuseColor.rgb,snc,sn);}
+    float sn=max(zs*.95,smoothstep(30.,40.,vWp.y+nzs)*smoothstep(110.,170.,abs(vWp.z-(${RAIL.p.z.toFixed(1)}))))*(1.-smoothstep(.3,.85,vRk)*.65);gSn=sn;{float sw=sin(vWp.x*.9+sin(vWp.z*.7)*1.5)*sin(vWp.z*.8+cos(vWp.x*.6)*1.3);vec3 snc=vec3(.86,.9,.98)*(.93+.07*sw+.04*sin(vWp.x*.21)*sin(vWp.z*.19));${QL>0?`{float dn=snN(vWp.xz*.7)*.6+snN(vWp.xz*2.3)*.4,dr=1.-smoothstep(${(W+3).toFixed(1)},${(W+15).toFixed(1)},vDd+(dn-.5)*4.);snc=mix(snc,vec3(.52,.5,.47)*(.75+.4*dn),dr*.7);snc=mix(snc,vec3(.3,.29,.27),dr*dr*smoothstep(.55,.8,dn)*.6);}`:''}diffuseColor.rgb=mix(diffuseColor.rgb,snc,sn);}
 `)
    .replace('float gSn;','float gSn;float snN(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);vec2 k=vec2(127.1,311.7);return mix(mix(fract(sin(dot(i,k))*43758.5),fract(sin(dot(i+vec2(1.,0.),k))*43758.5),f.x),mix(fract(sin(dot(i+vec2(0.,1.),k))*43758.5),fract(sin(dot(i+1.,k))*43758.5),f.x),f.y);}\nfloat snH(vec2 p){vec2 d=vec2(.8,.6);float w=snN(p*.09)*3.;vec2 q=vec2(dot(p,d)+w,dot(p,vec2(-d.y,d.x)));float m=smoothstep(.3,.8,snN(p*.05+9.));float r=snN(vec2(q.x*.85,q.y*.2))*.6+snN(vec2(q.x*1.9+4.,q.y*.45+2.))*.4;vec2 o=vec2(.54*p.x-.84*p.y,.84*p.x+.54*p.y);return .03*m*r*r+.014*snN(o*.8+snN(p*.31)*2.)+.012*snN(o*2.7)+.5*snN(o*.045)+.16*snN(o*.13+5.);}')
    .replace('#include <normal_fragment_maps>',`#include <normal_fragment_maps>
@@ -327,11 +329,14 @@ vec3 rVo(vec2 p){vec2 i=floor(p),f=fract(p),mr=vec2(0.),mi=vec2(0.);float md=8.;
  const place=(min,span,pw,clear)=>{for(let t=0;t<40;t++){const i=(rnd()*N)|0,side=rnd()<.5?-1:1,off=min+Math.pow(rnd(),pw)*span;v.copy(SP[i]).addScaledVector(SD[i],side*off);const [n,dd]=near(v.x,v.z);if(dd<clear||nearEnd(v.x,v.z,PR+4))continue;v.y=gh(v.x,v.z,SP[n].y,dd);return true}return false};
  // conifères poussés aiguille par aiguille (épicéa, jeune épicéa, sapin, pin sylvestre ; outils bake/ft.html), 8 angles avec normales
  const groves=[];for(let g=0;g<80;g++){const i=(rnd()*N)|0,sd=rnd()<.5?-1:1;groves.push([i,sd,W+9+rnd()*110])}
- {const NT=MOB?900:1700,DN=MOB?260:620,HV=new T.Vector4(19.304,14.336,11.723,11.035),ip=new Float32Array((NT+DN)*4),iv=new Float32Array((NT+DN)*3);let k=0;
+ {const NT=MOB?900:1700,DN=MOB?260:620,RNT=MOB?90:210,HV=new T.Vector4(19.304,14.336,11.723,11.035),ip=new Float32Array((NT+DN+RNT)*4),iv=new Float32Array((NT+DN+RNT)*3);let k=0;
   for(let j=0;j<NT*3&&k<NT;j++){const [gi,sd,go]=groves[j%groves.length];const i=Math.min(N,Math.max(0,gi+((rnd()-.5)*30|0))),off=go+(rnd()-.5)*32;
    v.copy(SP[i]).addScaledVector(SD[i],sd*off);const [n,dd]=near(v.x,v.z);if(dd<W+7||nearEnd(v.x,v.z,PR+12))continue;v.y=gh(v.x,v.z,SP[n].y,dd)-.12;
    const row=rnd()<.7?(rnd()<.55?0:1):(rnd()<.72?2:3),s=row<2?.62+rnd()*.42:1.5+rnd()*1.1;
    ip.set([v.x,v.y,v.z,s],k*4);iv.set([rnd()*6.283,row,.82+rnd()*.3],k*3);k++}
+  // sapins sur les deux collines du viaduc (rail.js)
+  {const K=k+RNT;for(let t=0;t<RNT*8&&k<K;t++){const sd=t%2?1:-1,lt=104+rnd()*170,al=(rnd()+rnd()-1)*78;if(Math.abs(al)<(lt<182?9:0)||nz(al*.05+5,lt*.05*sd)<-6)continue;const X=RAIL.p.x+RAIL.t.z*sd*lt+RAIL.t.x*al,Z=RAIL.p.z-RAIL.t.x*sd*lt+RAIL.t.z*al,[n,dd]=near(X,Z);if(dd<60||nearEnd(X,Z,PR+4)||Math.hypot(X-LK.x,Z-LK.z)<LK.r+12)continue;
+    const row=rnd()<.75?(rnd()<.6?0:1):(rnd()<.8?2:3),s=row<2?.6+rnd()*.42:1.4+rnd()*1.1;ip.set([X,gh(X,Z,SP[n].y,dd)-.5,Z,s],k*4);iv.set([rnd()*6.283,row,.8+rnd()*.3],k*3);k++}}
   // forêt de sapins sur la montagne du départ : bosquets sur les pentes douces, lisière en altitude, rien au-dessus du portail ni sur les falaises
   {const K=k+DN;for(let t=0;t<DN*14&&k<K;t++){const a0=rnd()*6.283,r0=Math.sqrt(rnd())*DR*.9,al=DCa+Math.cos(a0)*r0,lt=Math.sin(a0)*r0;if(al<6&&Math.abs(lt)<TUN.hw+14)continue;
     const h=domeH(al,lt);if(h<1.5||h>46+nz(al*.05,lt*.05)*10)continue;const sl=Math.hypot(domeH(al+1.5,lt)-domeH(al-1.5,lt),domeH(al,lt+1.5)-domeH(al,lt-1.5))/3;if(sl>.95)continue;
@@ -1438,7 +1443,7 @@ function gorgeCliffs(){const g=new T.Group();S.add(g);let sd0=77;const rr=()=>(s
 }
 // lake on the right, just before the first project signs
 const LKi=at(DU.lake),LK={r:40};{const p=SP[LKi].clone().addScaledVector(SD[LKi],W+61);LK.x=p.x;LK.z=p.z;LK.y=SP[LKi].y-1.3}
-EX.push({x:LK.x,z:LK.z,r:LK.r+8,y:LK.y,flat:false,lake:true});
+EX.push(...RAIL.ex);EX.push({x:LK.x,z:LK.z,r:LK.r+8,y:LK.y,flat:false,lake:true});
 const lakeY=(x,z,y)=>{const dx=x-LK.x,dz=z-LK.z,d=Math.hypot(dx,dz);if(d>LK.r+22)return y;const R=lakeR(LK.r,dx,dz);return lerp(LK.y-2.6+nz(x*3,z*3)*.02,y,sm(R-6,R+16,d))};
 // Ardèche stone village on the right
 const VILG=villagePlan({T,SP,SD,W,i:at(DU.vil),near,gh0}),VIL=[...VILG.houses];EX.push(...VILG.ex);
@@ -2680,6 +2685,7 @@ function* deco(){
   // hameau de ski et télésiège : alpine.js
   {const snM=new T.MeshStandardMaterial({color:0xeef3fb,roughness:.78,envMapIntensity:.8,emissive:new T.Color(.024,.04,.08)}),_snG=QL>0?(snM.onBeforeCompile=sh=>{sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 vSw;').replace('#include <worldpos_vertex>','#include <worldpos_vertex>\nvSw=(modelMatrix*vec4(transformed,1.)).xyz;');sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nvarying vec3 vSw;float s3h(vec3 p){return fract(sin(dot(p,vec3(127.1,311.7,74.7)))*43758.5453);}float s3n(vec3 p){vec3 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(mix(s3h(i),s3h(i+vec3(1,0,0)),f.x),mix(s3h(i+vec3(0,1,0)),s3h(i+vec3(1,1,0)),f.x),f.y),mix(mix(s3h(i+vec3(0,0,1)),s3h(i+vec3(1,0,1)),f.x),mix(s3h(i+vec3(0,1,1)),s3h(i+vec3(1,1,1)),f.x),f.y),f.z);}').replace('#include <normal_fragment_maps>','#include <normal_fragment_maps>\nif(dot(vViewPosition,vViewPosition)<2000.){vec3 p=vSw*5.;float e=.15,h0=s3n(p)+.5*s3n(p*3.1),hx=s3n(p+vec3(e,0,0))+.5*s3n((p+vec3(e,0,0))*3.1),hy=s3n(p+vec3(0,e,0))+.5*s3n((p+vec3(0,e,0))*3.1),hz=s3n(p+vec3(0,0,e))+.5*s3n((p+vec3(0,0,e))*3.1);vec3 gV=(viewMatrix*vec4(hx-h0,hy-h0,hz-h0,0.)).xyz/e;normal=normalize(normal-gV*.13);{vec2 dw=normalize(vec2(.8,.6));float ph=dot(vSw.xz,dw)*7.+2.*s3n(vSw*.6),rp=cos(ph)*(.6+.4*s3n(vSw*.25));vec3 rg=(viewMatrix*vec4(dw.x,0.,dw.y,0.)).xyz;normal=normalize(normal-rg*rp*.07);}diffuseColor.rgb*=(.9+.14*h0)*vec3(.97,.98,1.02);}')},snM.customProgramCacheKey=()=>'snG3'):0,bumpG=()=>{const pts=[];for(let k=0;k<=12;k++){const r=k/12;pts.push(new T.Vector2(r,Math.exp(-4.2*r*r)-Math.exp(-4.2)*r))}pts.reverse();return new T.LatheGeometry(pts,20)};
    yield;DECO.alp=alpineBuild({T,S,ARCH,LM,QL,MOB,emis,mergeGeometries,snowM:snM,puff:puffT},ALP);yield;
+   DECO.rail=railBuild({T,S,ARCH,LM,QL,MOB,emis,mergeGeometries,A:RAIL});yield;
    DECO.stand=standBuild({T,S,ARCH,LM,QL,MOB,emis,mergeGeometries,SP,SD,TG,W,i:at(PITU),titles:[...document.querySelectorAll('#p-services .svc div')].map(d=>d.textContent.trim())});yield;
    // wind-shaped drifts in the snow fields
    const dg=bumpG(),dI=new T.InstancedMesh(dg,snM,MOB?40:120),m4=new T.Matrix4(),q4=new T.Quaternion();let nd=0;
@@ -2688,7 +2694,7 @@ function* deco(){
    dI.count=nd;dI.instanceMatrix.needsUpdate=true;dI.receiveShadow=true;dI.castShadow=false;S.add(dI)}
   const wm=walls.mesh(stoneM),dm=det.mesh(detM),gm=glow.mesh(glowM,false);S.add(wm,dm,gm)}
  /* --- ligne électrique rurale : poteaux en bois tous les ~45 m, traverse, 3 isolateurs, câbles en chaînette (change de côté par tronçon) --- */
- yield;{const dm=L/N,stp=Math.round(45/dm),ex=u=>u<.05||Math.abs(u-TOLL_U)<.018||u>.968||Math.abs(u-DU.bridge)<.03||Math.abs(u-PITU)<.02||Math.abs(u-DU.vil)<.025||Math.abs(u-ALP.u)<.012||Math.abs(u-DU.lake)<.02||SECS.some(s=>s.g!=null&&Math.abs(u-s.g)<.01)||PF.some(f=>Math.abs(u-f)<.005);
+ yield;{const dm=L/N,stp=Math.round(45/dm),ex=u=>u<.05||Math.abs(u-RAIL_U)<.004||Math.abs(u-TOLL_U)<.018||u>.968||Math.abs(u-DU.bridge)<.03||Math.abs(u-PITU)<.02||Math.abs(u-DU.vil)<.025||Math.abs(u-ALP.u)<.012||Math.abs(u-DU.lake)<.02||SECS.some(s=>s.g!=null&&Math.abs(u-s.g)<.01)||PF.some(f=>Math.abs(u-f)<.005);
   const poles=[],chains=[];let cur=null,ps=0;
   for(let i=Math.round(.05*N);i<=N;i+=stp){const u=i/N,sd=(Math.floor(u*6)%2)?1:-1;if(ex(u)||sd!==ps){if(cur&&cur.length>1)chains.push(cur);cur=null;ps=sd;if(ex(u))continue}
    const off=W+6.3+((i*7)%5)*.25,p=SP[i].clone().addScaledVector(SD[i],sd*off),[nn,d]=near(p.x,p.z);if(d<W+5.5||nearEnd(p.x,p.z,PR+10)||inGorge(p.x,p.z,8)){if(cur&&cur.length>1)chains.push(cur);cur=null;continue}
@@ -2929,6 +2935,7 @@ function decoUpd(dt,t,u,spd){if(!DECO.rain)return;const tt=RM?0:t;if(DECO.stand)
  // water
  if(DECO.rv)for(const [x,sp] of DECO.rv)x.offset.y=tt*sp;if(DECO.wf)DECO.wf.forEach((x,k)=>x.offset.y=tt*(1.4+k*.6));
  if(DECO.mist&&Math.abs(s-DU.bridge*L)<260){const D=DECO.mist,a_=D.mp,o=D.mo;for(let k=0;k<D.n;k++){const ph=o[k*4+3]*6.28,f=((o[k*4]+tt*(.05+o[k*4+1]*.06))%1);const r=(o[k*4+1]-.5)*9+Math.sin(tt*.6+ph)*1.2;a_[k*3]=D.c.x+D.S.x*(r*.2-f*2)+D.A.x*(o[k*4+2]-.5)*11;a_[k*3+1]=D.c.y+f*16;a_[k*3+2]=D.c.z+D.S.z*(r*.2-f*2)+D.A.z*(o[k*4+2]-.5)*11}D.o.geometry.attributes.position.needsUpdate=true;D.o.material.opacity=.3+.06*Math.sin(tt*.8)}
+ if(DECO.rail)DECO.rail.upd(tt,RAIL_U*L-s);
  if(DECO.lakeB&&DECO.lake.visible)DECO.lakeB.upd(tt);
  if(DECO.pyl)for(const p of DECO.pyl)p.visible=!(VIEW===1&&b2k>.3&&cam.position.distanceTo(p.position)<34);
  DECO.lake.visible=Math.abs(s-DU.lake*L)<(VIEW===1?600:380);if(DECO.lakeU)DECO.lakeU.value=tt;
