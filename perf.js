@@ -334,6 +334,7 @@ export function stager(T, R, S, cam, rt, r0) {
       S.traverse(o => {
         if (!o.material || !o.layers.mask || seen.has(o)) return; seen.add(o);
         let n = true; if (p0) { if (!o.frustumCulled && !o.isInstancedMesh) n = shown(o); else { const c = center(o); n = !c || c.center.distanceTo(p0) - c.radius < r0; } }
+        for (const m of mats(o)) if (m.transparent && m.side === T.DoubleSide) m.forceSinglePass = true; /* sinon three.js prépare deux fois la matière à chaque image */
         if (n) { L.push(o); for (const m of mats(o)) ok.add(m); } else late.push(o);
       });
       for (const o of late) if (!mats(o).every(m => ok.has(m))) { wait.set(o, o.layers.mask); o.layers.mask = 0; }
