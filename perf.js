@@ -123,7 +123,7 @@ export function tinyCuller(T, S) {
       L = []; S.traverse(o => {
         if (!(o.isMesh || o.isLine) || !o.frustumCulled || !o.layers.mask || !o.material || [].concat(o.material).some(m => m.isShaderMaterial)) return;
         if (o.isInstancedMesh) { if (!o.boundingSphere) o.computeBoundingSphere(); } else if (!o.geometry.boundingSphere) o.geometry.computeBoundingSphere();
-        const l = o.userData.lod || (o.userData.lod = o.isInstancedMesh ? crowd(o) : o.geometry.boundingSphere.radius * o.matrixWorld.getMaxScaleOnAxis() > 3 ? heavy(o) : null);
+        const l = o.userData.lod || (o.userData.lod = o.isInstancedMesh ? crowd(o) : !o.userData.net && o.geometry.boundingSphere.radius * o.matrixWorld.getMaxScaleOnAxis() > 3 ? heavy(o) : null);
         L.push({ o, l, m: o.layers.mask, t: [].concat(o.material).some(m => m.isMeshBasicMaterial || m.emissiveIntensity > 1) ? .6 : 1.4, p: o.userData.pres });
       });
     },
@@ -387,8 +387,8 @@ export function thinGrass(T, g, wide = 1.75) {
 export function farGroups(T, max) {
   const L = [], b = new T.Box3();
   return {
-    add(list, big = 1e9) { for (const g of list) { if (!g.isGroup || g.userData.loin) continue; let light = 0; g.traverse(o => { if (o.isLight) light = 1; }); if (light) continue; b.setFromObject(g); const c = b.getCenter(new T.Vector3()); if (!isFinite(c.x) || b.getSize(new T.Vector3()).length() > big) continue; L.push({ g, c, r: Math.min(140, b.getSize(new T.Vector3()).length() / 2), v: true }); } },
-    run(p) { for (const e of L) { const d = Math.hypot(e.c.x - p.x, e.c.z - p.z) - e.r, v = d < max + (e.v ? 15 : 0); if (v !== e.v) e.g.visible = e.v = v; } }
+    add(list, big = 1e9, mx = max) { for (const g of list) { if (!g.isGroup || g.userData.loin) continue; let light = 0; g.traverse(o => { if (o.isLight) light = 1; }); if (light) continue; b.setFromObject(g); const c = b.getCenter(new T.Vector3()); if (!isFinite(c.x) || b.getSize(new T.Vector3()).length() > big) continue; L.push({ g, c, r: Math.min(140, b.getSize(new T.Vector3()).length() / 2), v: true, mx }); } },
+    run(p) { for (const e of L) { const d = Math.hypot(e.c.x - p.x, e.c.z - p.z) - e.r, v = d < e.mx + (e.v ? 15 : 0); if (v !== e.v) e.g.visible = e.v = v; } }
   };
 }
 

@@ -20,6 +20,7 @@ import {AERO_IN,aeroPlan,aeroBuild} from './aero.js';
 import {SCI_IN,sciPlan,sciBuild} from './scierie.js';
 import {moissonPlan,moissonBuild} from './moisson.js';
 import {bivPlan,bivBuild} from './bivouac.js';
+import {traficBuild} from './trafic.js';
 import {envolPlan,envolBuild} from './envol.js';
 import {vignePlan,vigneBuild} from './vigne.js';
 import {placePlan,placeBuild} from './place.js';
@@ -2444,7 +2445,7 @@ function pedDraw(k){const x=PED.x;if(!x)return;x.fillStyle='#08090b';x.fillRect(
  PED.tx.needsUpdate=true}
 // péage : auvent au-dessus de la route, cabines sur les bas-côtés, barrières qui se lèvent quand la moto approche (télépéage)
 const TOLL={u:TOLL_U,k:0,arms:[]};function tollBuild(){TOLL.s=TOLL.u*L;TOLL.arms=tollMk({T,S,ARCH,LM,QL,MOB,emis,mergeGeometries,W,SP,TG,SD,N,asph:QL>0&&TX.asph?{map:TX.asph,nrm:TX.asphN,rgh:TX.asphR}:null})}
-function tollUpd(dt){if(!TOLL.s)return;const d=TOLL.s-s,want=started&&d<45&&d>-12?1:0;if(want&&!TOLL.k){TOLL.k=1;beep(1560,.08);setTimeout(()=>beep(1980,.1),110)}else if(!want)TOLL.k=0;
+function tollUpd(dt){if(!TOLL.s)return;const d=TOLL.s-s,me=started&&d<45&&d>-12,want=me||DECO.traf&&DECO.traf.on&&DECO.traf.near(TOLL.s,38)?1:0;if(me&&!TOLL.k){TOLL.k=1;beep(1560,.08);setTimeout(()=>beep(1980,.1),110)}else if(!me)TOLL.k=0;
  for(const A of TOLL.arms){A.a+=(want-A.a)*Math.min(1,dt*(want?3.2:1.4));A.pv.rotation.z=-A.sx*A.a*1.45;const gn=A.a>.6;A.lamp.material.emissive.setHex(gn?0x22ff55:0xff2a12)}}
 let pedT=0;function pedUpd(dt,kmh){if(!PED.x)return;const d=PED.s-s;let k=d<160&&d>-8&&started?kmh:0;pedT-=dt;if(k!==PED.k&&(pedT<=0||!k)){pedT=.15;PED.k=k;pedDraw(k)}}
 function radBuild(){const dk=new T.MeshStandardMaterial({color:0x15171a,roughness:.4}),cab=new T.MeshStandardMaterial({color:0xb7bcc0,metalness:.35,roughness:.42}),cab2=new T.MeshStandardMaterial({color:0x7d8388,metalness:.5,roughness:.45}),cnc=new T.MeshStandardMaterial({color:0x9a968e,roughness:.95}),glass=new T.MeshStandardMaterial({color:0x0b0d10,metalness:.3,roughness:.06,envMapIntensity:1.6}),lens=new T.MeshStandardMaterial({color:0x202328,metalness:.8,roughness:.25}),plate=new T.MeshStandardMaterial({color:0xe8e8e2,roughness:.5});
@@ -2500,7 +2501,7 @@ function radUpd(dt,ps,kmh){pedUpd(dt,kmh);tollUpd(dt);runUpd(ps,kmh);for(const r
 /* ---------- décor : construction ---------- */
 const DECO={};const ROCK=[],FERN=[];
 // ensembles loin du départ : construits pendant que les shaders compilent, une fois le bouton déjà utilisable
-const FARB=[],FARG=farGroups(T,650),SLIM=slimmer(T);
+const FARB=[],FARG=farGroups(T,430),SLIM=slimmer(T);
 const hAtG=(x,z)=>{const [n,d]=near(x,z);return gh(x,z,SP[n].y,d)};
 // ---- dz helpers: merged geometry bag, normal maps from canvases, procedural stone / tile / wood ----
 const dzM=(x,y,z,rx,ry,rz,sx,sy,sz)=>new T.Matrix4().compose(V(x,y,z),new T.Quaternion().setFromEuler(new T.Euler(rx||0,ry||0,rz||0,'YXZ')),V(sx==null?1:sx,sy==null?1:sy,sz==null?1:sz));
@@ -2563,7 +2564,7 @@ function* deco(){
  const wdT=dzWood(),detM=new T.MeshStandardMaterial({map:wdT.map,normalMap:wdT.nrm,vertexColors:true,roughness:.85});
  gorgeCliffs();
  /* --- suspension bridge --- */
- yield;{const g=new T.Group();S.add(g);const ry=GBR.y,i0=at(DU.bridge-.0125),i1=at(DU.bridge+.0125);
+ yield;{const g=new T.Group();S.add(g);DECO.pont=g;const ry=GBR.y,i0=at(DU.bridge-.0125),i1=at(DU.bridge+.0125);
   const steel=new T.MeshStandardMaterial({color:0x3b3f45,metalness:.75,roughness:.45}),red=new T.MeshStandardMaterial({color:0x9a3220,metalness:.55,roughness:.5});
   // deck: steel box under the asphalt + lattice side trusses
   const strip=(a,b,ya,yb,flip)=>{const pos=[],uv=[],idx=[];let d=0;for(let i=i0;i<=i1;i++){if(i>i0)d+=SP[i].distanceTo(SP[i-1]);const p=SP[i],s=SD[i];pos.push(p.x+s.x*a,p.y+ya,p.z+s.z*a,p.x+s.x*b,p.y+yb,p.z+s.z*b);uv.push(d/4,0,d/4,1);if(i<i1){const k=(i-i0)*2;flip?idx.push(k,k+2,k+1,k+1,k+2,k+3):idx.push(k,k+1,k+2,k+1,k+3,k+2)}}
@@ -2710,6 +2711,7 @@ function* deco(){
    FARB.push(()=>{DECO.sci=sciBuild({T,S,ARCH,LM,QL,MOB,RM,emis,mergeGeometries,TX,A:SCI,hAt:TX.hAt||hAtG})});
    FARB.push(()=>{DECO.envol=envolBuild({T,S,LM,QL,MOB,RM,mergeGeometries,A:ENV,hAt:TX.hAt||hAtG})});
    FARB.push(()=>{DECO.moi=moissonBuild({T,S,ARCH,LM,QL,MOB,RM,emis,mergeGeometries,A:MOI,hAt:TX.hAt||hAtG})});
+   if(!RM)FARB.push(()=>{const c=LM.cv(64,64),x=c.getContext('2d'),q=x.createRadialGradient(32,32,0,32,32,32);for(let k=0;k<=10;k++)q.addColorStop(k/10,`rgba(255,255,255,${Math.pow(1-k/10,2.4).toFixed(3)})`);x.fillStyle=q;x.fillRect(0,0,64,64);DECO.traf=window.__traf=traficBuild({T,S,QL,MOB,SP,TG,N,L,W,emis,dot:LM.tx(c)})});
    FARB.push(()=>{DECO.biv=bivBuild({T,S,LM,QL,MOB,RM,emis,A:BIV,hAt:TX.hAt||hAtG})});
    FARB.push(()=>{DECO.pla=placeBuild({T,S,ARCH,LM,QL,MOB,RM,emis,mergeGeometries,tileRoofG,A:PLA,hAt:TX.hAt||hAtG})});
    FARB.push(()=>{DECO.vig=vigneBuild({T,S,ARCH,LM,QL,MOB,RM,emis,mergeGeometries,tileRoofG,A:VIG,hAt:TX.hAt||hAtG})});
@@ -2959,7 +2961,8 @@ function dzPose(D,tt){for(let k=0;k<D.list.length;k++){const c=D.list[k],g=.5+.5
   _ze.set(nx,ny,0,'YXZ');_zq2.setFromEuler(_ze);_zb.compose(D.P,_zq2,_zv.set(1,1,1)).premultiply(_za);D.h.setMatrixAt(k,_zb);
   if(D.t){_ze.set(.15,0,Math.sin(tt*2.2+c.ph)*.35,'YXZ');_zq2.setFromEuler(_ze);_zb.compose(D.Tp,_zq2,_zv.set(1,1,1)).premultiply(_za);D.t.setMatrixAt(k,_zb)}}
  D.b.instanceMatrix.needsUpdate=D.h.instanceMatrix.needsUpdate=true;if(D.t)D.t.instanceMatrix.needsUpdate=true}
-function decoUpd(dt,t,u,spd){if(!DECO.rain)return;const tt=RM?0:t;if(DECO.stand)DECO.stand.upd(tt,cam.position);if(DECO.alp){const on=Math.abs(u-ALP.u)<.16;DECO.alp.show(on);if(on)DECO.alp.upd(tt)}if(DECO.vg)for(const I of DECO.vg)I.visible=I.boundingSphere.center.distanceTo(cam.position)<I.boundingSphere.radius+150;
+const TRO={pass(v){sfx('whoosh',v.len>8?.55:.32)},honk(){beep(349,.32);beep(440,.32)}};
+function decoUpd(dt,t,u,spd){if(!DECO.rain)return;const tt=RM?0:t;if(DECO.traf)DECO.traf.upd(dt,t,s,lane,started&&cine<0&&b2k<.2&&finK<.05&&!GAR.xm,TRO);if(DECO.stand)DECO.stand.upd(tt,cam.position);if(DECO.alp){const on=Math.abs(u-ALP.u)<.16;DECO.alp.show(on);if(on)DECO.alp.upd(tt)}if(DECO.vg)for(const I of DECO.vg)I.visible=I.boundingSphere.center.distanceTo(cam.position)<I.boundingSphere.radius+150;
  // water
  if(DECO.rv)for(const [x,sp] of DECO.rv)x.offset.y=tt*sp;if(DECO.wf)DECO.wf.forEach((x,k)=>x.offset.y=tt*(1.4+k*.6));
  if(DECO.mist&&Math.abs(s-DU.bridge*L)<260){const D=DECO.mist,a_=D.mp,o=D.mo;for(let k=0;k<D.n;k++){const ph=o[k*4+3]*6.28,f=((o[k*4]+tt*(.05+o[k*4+1]*.06))%1);const r=(o[k*4+1]-.5)*9+Math.sin(tt*.6+ph)*1.2;a_[k*3]=D.c.x+D.S.x*(r*.2-f*2)+D.A.x*(o[k*4+2]-.5)*11;a_[k*3+1]=D.c.y+f*16;a_[k*3+2]=D.c.z+D.S.z*(r*.2-f*2)+D.A.z*(o[k*4+2]-.5)*11}D.o.geometry.attributes.position.needsUpdate=true;D.o.material.opacity=.3+.06*Math.sin(tt*.8)}
@@ -3652,7 +3655,7 @@ async function boot(){
  {const done=new Set();bike.traverse(o=>{if(!o.isMesh)return;for(const m of[].concat(o.material)){if(!m||!m.isMeshStandardMaterial||done.has(m))continue;done.add(m);const ob=m._obc,ck=m.customProgramCacheKey;
   m.onBeforeCompile=function(sh,r){if(ob)ob.call(this,sh,r);sh.fragmentShader=sh.fragmentShader.replace('#include <lights_fragment_end>','#include <lights_fragment_end>\n#ifdef FOG_EXP2\n{vec3 vv=normalize(vViewPosition);float fr=pow(1.-clamp(dot(normal,vv),0.,1.),3.);vec3 sd=normalize((viewMatrix*vec4(fogSunD,0.)).xyz);float bk=max(dot(sd,-vv),0.);reflectedLight.indirectSpecular+=fogSunC*fr*(.3+1.4*bk);}\n#endif')};
   m.customProgramCacheKey=function(){return (ck?ck.call(this):'')+'|rim'};m.needsUpdate=true}})}
- for(const f of[build,gates,startGate,billboards,tunnel,campus,balloons,pitlane,finale,eggBuild,radBuild,pedBuild,tollBuild]){f();await breathe()}for(const _ of deco())await breathe();if(location.hash.length>1)for(const f of FARB.splice(0)){f();await breathe()}splitStatic(T,S);if(QL){shadowProxy(T,bike);packParts(T,bike)}bike.traverse(o=>{o.userData.pres=1});FARG.add(S.children.filter(g=>g.isGroup&&g.children.length>4&&g!==bike&&g!==FIN.g&&!BAL.some(q=>q.g===g)),320);for(const o of S.children)if(o!==bike)SLIM.run(o);prog(100);await breathe();
+ for(const f of[build,gates,startGate,billboards,tunnel,campus,balloons,pitlane,finale,eggBuild,radBuild,pedBuild,tollBuild]){f();await breathe()}for(const _ of deco())await breathe();if(location.hash.length>1)for(const f of FARB.splice(0)){f();await breathe()}splitStatic(T,S);if(QL){shadowProxy(T,bike);packParts(T,bike)}bike.traverse(o=>{o.userData.pres=1});if(DECO.pont)FARG.add([DECO.pont],1e9,470);FARG.add(S.children.filter(g=>g.isGroup&&g.children.length>4&&g!==bike&&g!==FIN.g&&!BAL.some(q=>q.g===g)),320);for(const o of S.children)if(o!==bike)SLIM.run(o);prog(100);await breathe();
  // bouton utilisable tout de suite ; le ciel vient avant les shaders, sinon chaque matière est compilée deux fois (sans puis avec reflets)
  goB.disabled=muteB.disabled=false;goB.textContent='Démarrer le moteur';goB.focus();
  // modèles secondaires : demandés une fois la scène construite, ils ne disputent plus le réseau aux premiers fichiers
