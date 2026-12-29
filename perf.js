@@ -6,7 +6,7 @@ export function splitStatic(T, S, cell = 110, min = 5000) {
   const big = [], c = new T.Vector3(), p = new T.Vector3();
   S.updateMatrixWorld(true);
   S.traverse(o => {
-    if (!o.isMesh || o.isInstancedMesh || o.isSkinnedMesh || !o.frustumCulled || Array.isArray(o.material) || !o.material.isMeshStandardMaterial || o.material.transparent) return;
+    if (!o.isMesh || !o.layers.mask || o.isInstancedMesh || o.isSkinnedMesh || !o.frustumCulled || Array.isArray(o.material) || !o.material.isMeshStandardMaterial || o.material.transparent) return;
     const g = o.geometry;
     if (g.isInstancedBufferGeometry || g.groups.length > 1 || !g.attributes.position || g.drawRange.start || g.drawRange.count !== Infinity) return;
     if ((g.index ? g.index.count : g.attributes.position.count) < min * 9) return;
@@ -98,24 +98,81 @@ export function grassCuller(T, GF) {
 
 /* Objets qui font moins de trois pixels à l'écran (un et demi pour ceux qui brillent) : inutile de les dessiner. Vérifiés par petits lots, image après image. */
 export function tinyCuller(T, S) {
-  let L = null, i = 0; const s = new T.Sphere();
+  let L = null, i = 0; const s = new T.Sphere(), SC = [], PX = 1.6;
+  /* maillage fixe et lourd : une version lointaine sera préparée au calme */
+  const heavy = o => { const g = o.geometry; return !o.isInstancedMesh && !o.isSkinnedMesh && !g.isInstancedBufferGeometry && !Array.isArray(o.material) && !g.morphAttributes.position && g.attributes.normal && !g.drawRange.start && g.drawRange.count === Infinity && (g.index ? g.index.count : g.attributes.position.count) > 9000 ? { g0: g, cell: .45 } : null; };
   return {
+    /* prépare les versions lointaines une par une, pendant les temps morts */
+    async lods() {
+      const seen = new Map();
+      for (const e of L.slice()) if (e.l && !e.l.g && !e.l.no) { let g = seen.get(e.l.g0); if (g === undefined) seen.set(e.l.g0, g = await farIndex(T, e.l.g0, e.l.cell / e.o.matrixWorld.getMaxScaleOnAxis())); if (g) e.l.g = g; else e.l.no = 1; }
+    },
+    /* f(position caméra) : appelé à chaque image */
+    each(f) { SC.push(f); },
     scan() {
-      if (L) for (const e of L) e.o.layers.mask = e.m;
+      if (L) for (const e of L) { e.o.layers.mask = e.m; if (e.l && e.l.g) e.o.geometry = e.l.g0; }
       L = []; S.traverse(o => {
         if (!(o.isMesh || o.isLine) || !o.frustumCulled || !o.layers.mask || !o.material || [].concat(o.material).some(m => m.isShaderMaterial)) return;
         if (o.isInstancedMesh) { if (!o.boundingSphere) o.computeBoundingSphere(); } else if (!o.geometry.boundingSphere) o.geometry.computeBoundingSphere();
-        L.push({ o, m: o.layers.mask, t: [].concat(o.material).some(m => m.isMeshBasicMaterial || m.emissiveIntensity > 1) ? .6 : 1.4 });
+        const l = o.userData.lod || (o.userData.lod = (o.isInstancedMesh ? 0 : o.geometry.boundingSphere.radius * o.matrixWorld.getMaxScaleOnAxis()) > 3 ? heavy(o) : null);
+        L.push({ o, l, m: o.layers.mask, t: [].concat(o.material).some(m => m.isMeshBasicMaterial || m.emissiveIntensity > 1) ? .6 : 1.4 });
       });
     },
     run(cam, hpx) {
       if (!L || !L.length) return; const k = hpx * .5 * cam.projectionMatrix.elements[5], c = cam.position;
-      for (let n = Math.min(L.length, 90); n--;) {
+      for (const f of SC) f(c);
+      for (let n = Math.min(L.length, 240); n--;) {
         const e = L[i = (i + 1) % L.length], o = e.o; s.copy(o.isInstancedMesh ? o.boundingSphere : o.geometry.boundingSphere).applyMatrix4(o.matrixWorld);
         o.layers.mask = s.radius >= 0 && s.radius * k < s.center.distanceTo(c) * e.t ? 0 : e.m;
+        if (e.l && e.l.g) { const d = s.center.distanceTo(c) - s.radius, f = e.l.d || e.l.cell * k / PX, on = o.geometry === e.l.g; if (on ? d < f * .94 : d > f) o.geometry = on ? e.l.g0 : e.l.g; }
       }
     }
   };
+}
+
+/* Version lointaine d'un maillage : mêmes sommets, index allégé. Les triangles plus petits qu'une maille (moins de deux pixels à cette distance) disparaissent ;
+   les longues barres fines gardent leurs triangles d'origine. */
+function farCalc({ p, m, ix, cell, big16 }) {
+  const n = ix ? ix.length : p.length / 3, M = new Map(), out = [], id = new Float64Array(p.length / 3).fill(-1), big = 48 * cell * cell, q = 1 / cell, rd = Math.round;
+  const key = i => { let r = id[i]; if (r < 0) { const j = i * 3, k = ((((rd(p[j] * q) + 4096) * 8192 + rd(p[j + 1] * q) + 4096) * 8192 + rd(p[j + 2] * q) + 4096) * 27) + (rd(m[j]) + 1) * 9 + (rd(m[j + 1]) + 1) * 3 + rd(m[j + 2]) + 1; r = M.get(k); if (r === undefined) M.set(k, r = i); id[i] = r; } return r; };
+  const same = (a, b) => rd(p[a * 3] * q) === rd(p[b * 3] * q) && rd(p[a * 3 + 1] * q) === rd(p[b * 3 + 1] * q) && rd(p[a * 3 + 2] * q) === rd(p[b * 3 + 2] * q);
+  const len = (a, b) => { const x = p[a * 3] - p[b * 3], y = p[a * 3 + 1] - p[b * 3 + 1], z = p[a * 3 + 2] - p[b * 3 + 2]; return x * x + y * y + z * z; };
+  for (let i = 0; i < n; i += 3) {
+    const a = ix ? ix[i] : i, b = ix ? ix[i + 1] : i + 1, c = ix ? ix[i + 2] : i + 2;
+    if (same(a, b) || same(b, c) || same(a, c)) { if (Math.max(len(a, b), len(b, c), len(a, c)) > big) out.push(a, b, c); continue; }
+    out.push(key(a), key(b), key(c));
+  }
+  return out.length > n * .7 ? null : big16 ? new Uint32Array(out) : new Uint16Array(out);
+}
+// calcul dans un fil séparé : la page ne s'arrête jamais pour ça
+let FW = null;
+function farIndex(T, g, cell) {
+  const P = g.attributes.position, N = g.attributes.normal;
+  if (P.isInterleavedBufferAttribute || N.isInterleavedBufferAttribute || P.array.constructor !== Float32Array || N.normalized) return Promise.resolve(null);
+  if (!FW) FW = new Worker(URL.createObjectURL(new Blob([farCalc.toString() + ';onmessage=e=>{const r=farCalc(e.data);postMessage(r,r?[r.buffer]:[])}'], { type: 'text/javascript' })));
+  return new Promise((ok, ko) => {
+    FW.onerror = ko;
+    FW.onmessage = e => { if (!e.data) return ok(null); if (!g.boundingSphere) g.computeBoundingSphere(); const h = new T.BufferGeometry(); for (const k in g.attributes) h.setAttribute(k, g.attributes[k]); h.setIndex(new T.BufferAttribute(e.data, 1)); h.boundingSphere = g.boundingSphere; h.boundingBox = g.boundingBox; ok(h); };
+    FW.postMessage({ p: P.array, m: N.array, ix: g.index ? g.index.array : null, cell, big16: P.count > 65535 });
+  });
+}
+// à appeler quand tout est calculé
+export const farDone = () => { if (FW) FW.terminate(); FW = null; };
+
+/* Gros objets semés sur toute la route (rochers) : seuls les proches sont dessinés en détail, les autres avec la version lointaine, et rien au-delà du visible. */
+export function splitNear(T, S, TC, list, near = 70, far = 420, cell = .16) {
+  const H = [], c = new T.Vector3(), last = new T.Vector3(1e9, 0, 0), m = new T.Matrix4();
+  for (const o of list) { const a = o.instanceMatrix.array.slice(0, o.count * 16); o.frustumCulled = false; H.push({ o, a, n: o.count, f: null }); }
+  const run = p => {
+    if (last.distanceToSquared(p) < 36) return; last.copy(p);
+    for (const h of H) {
+      let i = 0, j = 0; const A = h.o.instanceMatrix.array, B = h.f && h.f.instanceMatrix.array;
+      for (let k = 0; k < h.n; k++) { const x = h.a[k * 16 + 12] - p.x, z = h.a[k * 16 + 14] - p.z, d = Math.hypot(x, z), s = h.a.subarray(k * 16, k * 16 + 16); if (d < near || !B && d < far) A.set(s, i++ * 16); else if (d < far) B.set(s, j++ * 16); }
+      h.o.count = i; h.o.visible = i > 0; h.o.instanceMatrix.needsUpdate = true; if (h.f) { h.f.count = j; h.f.visible = j > 0; h.f.instanceMatrix.needsUpdate = true; }
+    }
+  };
+  TC.each(run);
+  return async () => { for (const h of H) { const g = await farIndex(T, h.o.geometry, cell); if (!g) continue; const f = new T.InstancedMesh(g, h.o.material, h.n); f.frustumCulled = false; f.count = 0; f.receiveShadow = true; f.layers.mask = h.o.layers.mask; S.add(f); h.f = f; } last.x = 1e9; };
 }
 
 /* Envoie les textures à la carte graphique par tranches de quelques millisecondes : la page reste fluide. */
