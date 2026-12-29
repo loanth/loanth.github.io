@@ -17,6 +17,7 @@ import {moulinPlan,moulinBuild} from './moulin.js';
 import {REL_U,relSide,relaisPlan,relaisBuild} from './relais.js';
 import {AERO_IN,aeroPlan,aeroBuild} from './aero.js';
 import {SCI_IN,sciPlan,sciBuild} from './scierie.js';
+import {envolPlan,envolBuild} from './envol.js';
 import {alpinePlan,alpineBuild} from './alpine.js';
 import {villagePlan,villageBuild,farmBuild} from './village.js';
 {
@@ -183,7 +184,7 @@ const PX=new Float32Array(N+1),PZ=new Float32Array(N+1);SP.forEach((p,i)=>{PX[i]
 const near=(x,z)=>{let bi=0,bd=1e18;for(let i=0;i<=N;i+=2){const dx=x-PX[i],dz=z-PZ[i],q=dx*dx+dz*dz;if(q<bd){bd=q;bi=i}}return[bi,Math.sqrt(bd)]};
 const nz=(x,z)=>{let a=0,f=.006,am=22;for(let o=0;o<5;o++){a+=Math.sin(x*f+o*1.7+Math.cos(z*f*.7))*Math.cos(z*f*1.13+o*2.3)*am;f*=2.03;am*=.45}return a};
 const gh0=(x,z,ry,d)=>ry-.25+sm(9,80,d)*(nz(x,z)*.3+2+Math.min(d,500)*.025)+sm(200,520,d)*Math.max(0,nz(x*.5,z*.5))*1.2;
-const RAIL=railPlan({SP,TG,N}),CAST=castlePlan({SP,SD,N}),FAIR=fairPlan({SP,SD,N}),REL=relaisPlan({SP,SD,N}),AERO=aeroPlan({SP,SD,N}),SCI=sciPlan({SP,SD,N}),MOUL=moulinPlan({SP,N,near,gh0,W:6});
+const RAIL=railPlan({SP,TG,N}),CAST=castlePlan({SP,SD,N}),FAIR=fairPlan({SP,SD,N}),REL=relaisPlan({SP,SD,N}),AERO=aeroPlan({SP,SD,N}),SCI=sciPlan({SP,SD,N}),ENV=envolPlan({SP,SD,N}),MOUL=moulinPlan({SP,N,near,gh0,W:6});
 // finish: flat belvedere plaza at the end of the road, then the ground falls away into a valley
 const SEu=(L-26)/L,PE=curve.getPointAt(SEu),TE=curve.getTangentAt(SEu).setY(0).normalize(),PC=PE.clone().addScaledVector(TE,12),PR=16;
 const gh=(x,z,ry,d)=>{let y=gh0(x,z,ry,d);const px=x-PC.x,pz=z-PC.z,pd=Math.hypot(px,pz),al=px*TE.x+pz*TE.z,lat=Math.abs(-px*TE.z+pz*TE.x);
@@ -407,7 +408,7 @@ if(sc.a<.5)discard;
   for(let i=0;i<=N;i++){const p=SP[i],ix0=Math.max(0,Math.floor((p.x-62-gx0)/cx)),ix1=Math.min(GW-1,Math.ceil((p.x+62-gx0)/cx)),iz0=Math.max(0,Math.floor((p.z-62-gz0)/cz)),iz1=Math.min(GHt-1,Math.ceil((p.z+62-gz0)/cz));
    for(let iz=iz0;iz<=iz1;iz++){const dz=gz0+iz*cz-p.z;for(let ix=ix0;ix<=ix1;ix++){const dx=gx0+ix*cx-p.x,d=Math.sqrt(dx*dx+dz*dz),k=(iz*GW+ix)*4+1;if(d<dat[k])dat[k]=d}}}
   {const r0=PR+40;for(let iz=0;iz<GHt;iz++){const z=gz0+iz*cz;if(Math.abs(z-PC.z)>r0)continue;for(let ix=0;ix<GW;ix++){const x=gx0+ix*cx,h=Math.hypot(x-PC.x,z-PC.z);if(h>r0)continue;const k=(iz*GW+ix)*4+1;dat[k]=Math.min(dat[k],Math.max(0,W+(h-PR-1.2)))}}
-   for(const e of [...EX,MOUL.mow,REL.mow,...AERO.mow,...SCI.mow]){if(e.pre)continue;const r1=e.flat?e.r-2:e.r+2;for(let iz=0;iz<GHt;iz++){const z=gz0+iz*cz;if(Math.abs(z-e.z)>r1)continue;for(let ix=0;ix<GW;ix++){const x=gx0+ix*cx,dx=x-e.x,dz=z-e.z;let h=Math.hypot(dx,dz);if(h>r1)continue;if(e.box){const [nx,nz,hw,b0,b1]=e.box,a=Math.abs(dx*nz-dz*nx)-hw,q=dx*nx+dz*nz,c=Math.max(-q-b0,q-b1);h=r1+Math.max(a,c);if(h>r1+6)continue}if(!e.flat){const [al,lt]=tunLoc(x,z);if(domeH(al,lt)<9)continue}const k=(iz*GW+ix)*4+1;dat[k]=Math.min(dat[k],e.flat?Math.max(0,W+(h-r1)):0)}}}}
+   for(const e of [...EX,MOUL.mow,REL.mow,...AERO.mow,...SCI.mow,...ENV.mow]){if(e.pre)continue;const r1=e.flat?e.r-2:e.r+2;for(let iz=0;iz<GHt;iz++){const z=gz0+iz*cz;if(Math.abs(z-e.z)>r1)continue;for(let ix=0;ix<GW;ix++){const x=gx0+ix*cx,dx=x-e.x,dz=z-e.z;let h=Math.hypot(dx,dz);if(h>r1)continue;if(e.box){const [nx,nz,hw,b0,b1]=e.box,a=Math.abs(dx*nz-dz*nx)-hw,q=dx*nx+dz*nz,c=Math.max(-q-b0,q-b1);h=r1+Math.max(a,c);if(h>r1+6)continue}if(!e.flat){const [al,lt]=tunLoc(x,z);if(domeH(al,lt)<9)continue}const k=(iz*GW+ix)*4+1;dat[k]=Math.min(dat[k],e.flat?Math.max(0,W+(h-r1)):0)}}}}
   decoGrass(dat,GW,GHt,gx0,gz0,cx,cz);
   const gw=200,gzS=380,TW=x1-x0+pad*2,TZ=z1-z0+pad*2,tx0=(x0+x1)/2-TW/2,tz0=(z0+z1)/2-TZ/2,sx=TW/gw,sz=TZ/gzS;
   const hAt=(X,Z)=>{const fx=(X-tx0)/sx,fz=(Z-tz0)/sz,ix=Math.min(gw-1,Math.max(0,Math.floor(fx))),iz=Math.min(gzS-1,Math.max(0,Math.floor(fz))),u=fx-ix,w=fz-iz,R=gw+1;
@@ -1451,7 +1452,7 @@ function gorgeCliffs(){const g=new T.Group();S.add(g);let sd0=77;const rr=()=>(s
 }
 // lake on the right, just before the first project signs
 const LKi=at(DU.lake),LK={r:40};{const p=SP[LKi].clone().addScaledVector(SD[LKi],W+61);LK.x=p.x;LK.z=p.z;LK.y=SP[LKi].y-1.3}
-EX.push(...RAIL.ex,...CAST.ex,...FAIR.ex,...MOUL.ex,...REL.ex,...AERO.ex,...SCI.ex);EX.push({x:LK.x,z:LK.z,r:LK.r+8,y:LK.y,flat:false,lake:true});
+EX.push(...RAIL.ex,...CAST.ex,...FAIR.ex,...MOUL.ex,...REL.ex,...AERO.ex,...SCI.ex,...ENV.ex);EX.push({x:LK.x,z:LK.z,r:LK.r+8,y:LK.y,flat:false,lake:true});
 const lakeY=(x,z,y)=>{const dx=x-LK.x,dz=z-LK.z,d=Math.hypot(dx,dz);if(d>LK.r+22)return y;const R=lakeR(LK.r,dx,dz);return lerp(LK.y-2.6+nz(x*3,z*3)*.02,y,sm(R-6,R+16,d))};
 // Ardèche stone village on the right
 const VILG=villagePlan({T,SP,SD,W,i:at(DU.vil),near,gh0}),VIL=[...VILG.houses];EX.push(...VILG.ex);
@@ -2492,6 +2493,8 @@ function radUpd(dt,ps,kmh){pedUpd(dt,kmh);tollUpd(dt);runUpd(ps,kmh);for(const r
    toast('<b>Flashé à '+kmh+' km/h !</b> '+(radN<2?'Rassure-toi, pas de retrait de points sur ce portfolio.':radN<3?'Encore ? Le radar commence à te connaître.':'Record personnel. Tes photos sont jolies.'),4)}}}
 /* ---------- décor : construction ---------- */
 const DECO={};
+// ensembles loin du départ : construits pendant que les shaders compilent, une fois le bouton déjà utilisable
+const FARB=[];
 const hAtG=(x,z)=>{const [n,d]=near(x,z);return gh(x,z,SP[n].y,d)};
 // ---- dz helpers: merged geometry bag, normal maps from canvases, procedural stone / tile / wood ----
 const dzM=(x,y,z,rx,ry,rz,sx,sy,sz)=>new T.Matrix4().compose(V(x,y,z),new T.Quaternion().setFromEuler(new T.Euler(rx||0,ry||0,rz||0,'YXZ')),V(sx==null?1:sx,sy==null?1:sy,sz==null?1:sz));
@@ -2694,11 +2697,12 @@ function* deco(){
   {const snM=new T.MeshStandardMaterial({color:0xeef3fb,roughness:.78,envMapIntensity:.8,emissive:new T.Color(.024,.04,.08)}),_snG=QL>0?(snM.onBeforeCompile=sh=>{sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 vSw;').replace('#include <worldpos_vertex>','#include <worldpos_vertex>\nvSw=(modelMatrix*vec4(transformed,1.)).xyz;');sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nvarying vec3 vSw;float s3h(vec3 p){return fract(sin(dot(p,vec3(127.1,311.7,74.7)))*43758.5453);}float s3n(vec3 p){vec3 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(mix(s3h(i),s3h(i+vec3(1,0,0)),f.x),mix(s3h(i+vec3(0,1,0)),s3h(i+vec3(1,1,0)),f.x),f.y),mix(mix(s3h(i+vec3(0,0,1)),s3h(i+vec3(1,0,1)),f.x),mix(s3h(i+vec3(0,1,1)),s3h(i+vec3(1,1,1)),f.x),f.y),f.z);}').replace('#include <normal_fragment_maps>','#include <normal_fragment_maps>\nif(dot(vViewPosition,vViewPosition)<2000.){vec3 p=vSw*5.;float e=.15,h0=s3n(p)+.5*s3n(p*3.1),hx=s3n(p+vec3(e,0,0))+.5*s3n((p+vec3(e,0,0))*3.1),hy=s3n(p+vec3(0,e,0))+.5*s3n((p+vec3(0,e,0))*3.1),hz=s3n(p+vec3(0,0,e))+.5*s3n((p+vec3(0,0,e))*3.1);vec3 gV=(viewMatrix*vec4(hx-h0,hy-h0,hz-h0,0.)).xyz/e;normal=normalize(normal-gV*.13);{vec2 dw=normalize(vec2(.8,.6));float ph=dot(vSw.xz,dw)*7.+2.*s3n(vSw*.6),rp=cos(ph)*(.6+.4*s3n(vSw*.25));vec3 rg=(viewMatrix*vec4(dw.x,0.,dw.y,0.)).xyz;normal=normalize(normal-rg*rp*.07);}diffuseColor.rgb*=(.9+.14*h0)*vec3(.97,.98,1.02);}')},snM.customProgramCacheKey=()=>'snG3'):0,bumpG=()=>{const pts=[];for(let k=0;k<=12;k++){const r=k/12;pts.push(new T.Vector2(r,Math.exp(-4.2*r*r)-Math.exp(-4.2)*r))}pts.reverse();return new T.LatheGeometry(pts,20)};
    yield;DECO.alp=alpineBuild({T,S,ARCH,LM,QL,MOB,emis,mergeGeometries,snowM:snM,puff:puffT},ALP);yield;
    DECO.rail=railBuild({T,S,ARCH,LM,QL,MOB,emis,mergeGeometries,A:RAIL});yield;
-   DECO.cast=castleBuild({T,S,ARCH,LM,QL,MOB,emis,mergeGeometries,A:CAST,hAt:TX.hAt||hAtG,rock:TX.rock});yield;
-   DECO.fair=fairBuild({T,S,LM,QL,MOB,RM,emis,mergeGeometries,A:FAIR,hAt:TX.hAt||hAtG});yield;
+   FARB.push(()=>{DECO.cast=castleBuild({T,S,ARCH,LM,QL,MOB,emis,mergeGeometries,A:CAST,hAt:TX.hAt||hAtG,rock:TX.rock})});
+   FARB.push(()=>{DECO.fair=fairBuild({T,S,LM,QL,MOB,RM,emis,mergeGeometries,A:FAIR,hAt:TX.hAt||hAtG})});
    relaisBuild({T,S,ARCH,LM,QL,MOB,RM,emis,mergeGeometries,SP,SD,N,TX,A:REL,hAt:TX.hAt||hAtG});yield;
-   DECO.aero=aeroBuild({T,S,ARCH,LM,QL,MOB,RM,emis,mergeGeometries,TX,A:AERO,hAt:TX.hAt||hAtG});yield;
-   DECO.sci=sciBuild({T,S,ARCH,LM,QL,MOB,RM,emis,mergeGeometries,TX,A:SCI,hAt:TX.hAt||hAtG});yield;
+   FARB.push(()=>{DECO.aero=aeroBuild({T,S,ARCH,LM,QL,MOB,RM,emis,mergeGeometries,TX,A:AERO,hAt:TX.hAt||hAtG})});
+   FARB.push(()=>{DECO.sci=sciBuild({T,S,ARCH,LM,QL,MOB,RM,emis,mergeGeometries,TX,A:SCI,hAt:TX.hAt||hAtG})});
+   FARB.push(()=>{DECO.envol=envolBuild({T,S,LM,QL,MOB,RM,mergeGeometries,A:ENV,hAt:TX.hAt||hAtG})});
    DECO.moul=moulinBuild({T,S,ARCH,LM,QL,MOB,RM,emis,mergeGeometries,tileRoofG,A:MOUL,hAt:TX.hAt||hAtG});yield;
    DECO.stand=standBuild({T,S,ARCH,LM,QL,MOB,emis,mergeGeometries,SP,SD,TG,W,i:at(PITU),titles:[...document.querySelectorAll('#p-services .svc div')].map(d=>d.textContent.trim())});yield;
    // wind-shaped drifts in the snow fields
@@ -2949,7 +2953,7 @@ function decoUpd(dt,t,u,spd){if(!DECO.rain)return;const tt=RM?0:t;if(DECO.stand)
  // water
  if(DECO.rv)for(const [x,sp] of DECO.rv)x.offset.y=tt*sp;if(DECO.wf)DECO.wf.forEach((x,k)=>x.offset.y=tt*(1.4+k*.6));
  if(DECO.mist&&Math.abs(s-DU.bridge*L)<260){const D=DECO.mist,a_=D.mp,o=D.mo;for(let k=0;k<D.n;k++){const ph=o[k*4+3]*6.28,f=((o[k*4]+tt*(.05+o[k*4+1]*.06))%1);const r=(o[k*4+1]-.5)*9+Math.sin(tt*.6+ph)*1.2;a_[k*3]=D.c.x+D.S.x*(r*.2-f*2)+D.A.x*(o[k*4+2]-.5)*11;a_[k*3+1]=D.c.y+f*16;a_[k*3+2]=D.c.z+D.S.z*(r*.2-f*2)+D.A.z*(o[k*4+2]-.5)*11}D.o.geometry.attributes.position.needsUpdate=true;D.o.material.opacity=.3+.06*Math.sin(tt*.8)}
- if(DECO.cast)DECO.cast.upd(tt);if(DECO.fair)DECO.fair.upd(tt,cam.position);if(DECO.moul)DECO.moul.upd(tt,cam.position);if(DECO.aero)DECO.aero.upd(tt,cam.position);if(DECO.sci)DECO.sci.upd(tt,cam.position);if(DECO.rail)DECO.rail.upd(tt,RAIL_U*L-s);
+ if(DECO.cast)DECO.cast.upd(tt);if(DECO.fair)DECO.fair.upd(tt,cam.position);if(DECO.moul)DECO.moul.upd(tt,cam.position);if(DECO.aero)DECO.aero.upd(tt,cam.position);if(DECO.sci)DECO.sci.upd(tt,cam.position);if(DECO.envol)DECO.envol.upd(tt,cam.position);if(DECO.rail)DECO.rail.upd(tt,RAIL_U*L-s);
  if(DECO.lakeB&&DECO.lake.visible)DECO.lakeB.upd(tt);
  if(DECO.pyl)for(const p of DECO.pyl)p.visible=!(VIEW===1&&b2k>.3&&cam.position.distanceTo(p.position)<34);
  DECO.lake.visible=Math.abs(s-DU.lake*L)<(VIEW===1?600:380);if(DECO.lakeU)DECO.lakeU.value=tt;
@@ -3619,20 +3623,21 @@ async function boot(){
  {const done=new Set();bike.traverse(o=>{if(!o.isMesh)return;for(const m of[].concat(o.material)){if(!m||!m.isMeshStandardMaterial||done.has(m))continue;done.add(m);const ob=m._obc,ck=m.customProgramCacheKey;
   m.onBeforeCompile=function(sh,r){if(ob)ob.call(this,sh,r);sh.fragmentShader=sh.fragmentShader.replace('#include <lights_fragment_end>','#include <lights_fragment_end>\n#ifdef FOG_EXP2\n{vec3 vv=normalize(vViewPosition);float fr=pow(1.-clamp(dot(normal,vv),0.,1.),3.);vec3 sd=normalize((viewMatrix*vec4(fogSunD,0.)).xyz);float bk=max(dot(sd,-vv),0.);reflectedLight.indirectSpecular+=fogSunC*fr*(.3+1.4*bk);}\n#endif')};
   m.customProgramCacheKey=function(){return (ck?ck.call(this):'')+'|rim'};m.needsUpdate=true}})}
- for(const f of[build,gates,startGate,billboards,tunnel,campus,balloons,pitlane,finale,eggBuild,radBuild,pedBuild,tollBuild]){f();await breathe()}for(const _ of deco())await breathe();splitStatic(T,S);prog(100);await breathe();
+ for(const f of[build,gates,startGate,billboards,tunnel,campus,balloons,pitlane,finale,eggBuild,radBuild,pedBuild,tollBuild]){f();await breathe()}for(const _ of deco())await breathe();if(location.hash.length>1)for(const f of FARB.splice(0)){f();await breathe()}splitStatic(T,S);prog(100);await breathe();
  // bouton utilisable tout de suite ; le ciel vient avant les shaders, sinon chaque matière est compilée deux fois (sans puis avec reflets)
  goB.disabled=muteB.disabled=false;goB.textContent='Démarrer le moteur';goB.focus();
  // modèles secondaires : demandés une fois la scène construite, ils ne disputent plus le réseau aux premiers fichiers
  const GL2=new GLTFLoader(),lateP=Promise.all([opt(glb(GL2,'grass_medium_02')),opt(glb(GL2,'celandine_01')),opt(glb(GL2,'fern_02')),opt(glb(GL2,'rock_moss_set_01'))]);
  // lien direct vers une section : on ne sait pas quelle partie de la route sera vue d'abord, tout est préparé
- const STG=stager(T,R,S,cam,()=>rtM,240),ST0=location.hash.length>1?null:SP[0],NEAR=[];window.__stg=STG;
+ const STG=stager(T,R,S,cam,()=>rtM,240),ST0=location.hash.length>1?null:SP[0],NEAR=[];window.__stg=STG;STG.todo=FARB.length;
  const wP=new Promise(r=>requestAnimationFrame(()=>setTimeout(r))).then(()=>{day(0);updEnv(0,true);return STG.near(ST0)});
+ const fP=wP.then(async()=>{for(const f of FARB.splice(0)){try{f()}catch(e){console.warn('loin',e)}STG.near(ST0);STG.todo--;await breathe()}});
  const iP=import('./interact.js').then(m=>m.default({T,S,R,cam,PI,V,UP,W,SP,SD,TG,N,L,at,tex,emis,graph,BAL,PIT,PICK,ACT,ONF,FACE2D,PROJ,PF,enterPR,goF,toast,RM,MOB:MOBUI,$,visit,VIS,state:()=>({s,u:s/L,started,view:VIEW,pr:PRD.on,bike:bike.position,lane})})).catch(e=>console.warn('interact',e));
  // rien n'est dessiné tant que les shaders compilent en parallèle et que les textures montent par tranches : la page de départ reste fluide
  const rP=Promise.all([wP,iP,...IMG]).then(([l])=>{NEAR.push(...l);updEnv(0,true);return STG.near(ST0)}).then(l=>uploadTextures(R,NEAR.concat(l))).catch(e=>console.warn('warm',e)).then(()=>{try{finM.uniforms.grK.value=.1;finM.uniforms.spd.value=0;render()}catch(e){console.warn('1re image',e)}BLD.rdy=true;skies()});
  cam.position.copy(SP[0]).add(V(-3,1.2,-5));camLook.copy(SP[0]);
  scrollTo(0,0);requestAnimationFrame(frame);
- rP.then(()=>STG.far(()=>bike.position,l=>uploadTextures(R,l,5))).then(()=>lateP).then(async L4=>{const old=new Set(S.children);const q=i=>L4[i]&&L4[i].scene;Object.assign(MODELS,{grass2:q(0),flower:q(1),fern:q(2),rocks:q(3)});try{BLD.late&&BLD.late()}catch(e){console.warn('late',e)}const nw=S.children.filter(o=>!old.has(o)&&o.visible);for(const o of nw)o.visible=false;await warmA();await uploadTextures(R,S);for(const o of nw)o.visible=true}).then(()=>new Promise(r=>(window.requestIdleCallback||(f=>setTimeout(f,60)))(r,{timeout:1500}))).then(()=>{TC.scan();HIRES.unshift([TX.imp,'fir_imp_col.webp'],[TX.impN,'fir_imp_nor.webp'],[r[7],'alps_field_bg.webp']);return hires()});
+ rP.then(()=>fP).then(()=>STG.far(()=>bike.position,l=>uploadTextures(R,l,5))).then(()=>lateP).then(async L4=>{const old=new Set(S.children);const q=i=>L4[i]&&L4[i].scene;Object.assign(MODELS,{grass2:q(0),flower:q(1),fern:q(2),rocks:q(3)});try{BLD.late&&BLD.late()}catch(e){console.warn('late',e)}const nw=S.children.filter(o=>!old.has(o)&&o.visible);for(const o of nw)o.visible=false;await warmA();await uploadTextures(R,S);for(const o of nw)o.visible=true}).then(()=>new Promise(r=>(window.requestIdleCallback||(f=>setTimeout(f,60)))(r,{timeout:1500}))).then(()=>{TC.scan();HIRES.unshift([TX.imp,'fir_imp_col.webp'],[TX.impN,'fir_imp_nor.webp'],[r[7],'alps_field_bg.webp']);return hires()});
  const idle=window.requestIdleCallback||(f=>setTimeout(f,1));setTimeout(()=>idle(()=>PRJ.forEach((p,j)=>{if(!PMOD[p.k])import('./env/'+p.k+'.js').then(m=>PMOD[p.k]=PMOD[p.k]||m).catch(()=>{})})),9000);
 /* lien direct vers une section (#parcours, #competences…) : on y va sans la cinématique de départ */
  const HS={parcours:'parcours',competences:'comp',projets:'projets',services:'services',contact:'contact'},HR=Object.fromEntries(Object.entries(HS).map(([k,v])=>[v,k]));

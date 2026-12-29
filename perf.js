@@ -280,7 +280,8 @@ export function stager(T, R, S, cam, rt, r0) {
         n = performance.now() - t > 300 ? Math.min(24, n * 2) : 12;
       }
     },
-    get left() { return wait.size; }
+    todo: 0,
+    get left() { return wait.size + api.todo; }
   };
   return api;
 }
