@@ -360,3 +360,12 @@ export function thinGrass(T, g, wide = 1.75) {
   }
   const f = new T.BufferGeometry(); for (const a in g.attributes) f.setAttribute(a, g.attributes[a]); f.setAttribute('position', new T.BufferAttribute(pos, 3)); f.setIndex(out); f.userData = { avant: ix.count / 3, apres: out.length / 3, feuilles: C.size }; return f;
 }
+
+/* Décors entiers : au-delà de 650 m, brume et relief les cachent (mesuré point par point sur tout le trajet). Les très grands (userData.loin) restent. */
+export function farGroups(T, max) {
+  const L = [], b = new T.Box3();
+  return {
+    add(list) { for (const g of list) { if (!g.isGroup || g.userData.loin) continue; let light = 0; g.traverse(o => { if (o.isLight) light = 1; }); if (light) continue; b.setFromObject(g); const c = b.getCenter(new T.Vector3()); if (!isFinite(c.x)) continue; L.push({ g, c, r: Math.min(140, b.getSize(new T.Vector3()).length() / 2), v: true }); } },
+    run(p) { for (const e of L) { const d = Math.hypot(e.c.x - p.x, e.c.z - p.z) - e.r, v = d < max + (e.v ? 15 : 0); if (v !== e.v) e.g.visible = e.v = v; } }
+  };
+}

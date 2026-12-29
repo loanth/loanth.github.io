@@ -8,7 +8,7 @@ export function castlePlan({SP,SD,N}){const i=Math.round(UC*N),p=SP[i],s=SD[i],x
  for(const u of[.75,.762,.774]){const a=SP[Math.round(u*N)],l=Math.hypot(x-a.x,z-a.z);for(let d=32;d<l-RF;d+=12)ex.push({x:a.x+(x-a.x)*d/l,z:a.z+(z-a.z)*d/l,r:9,y:a.y,flat:false,pre:true})}
  return{x,z,py:y,ry:Math.atan2(q.x-x,q.z-z),ex,RF,y(X,Z,h){const dx=X-x,dz=Z-z,d=Math.hypot(dx,dz);if(d>RF+12)return h;const a=Math.atan2(dz,dx),w=5*Math.sin(3*a+1)+3.4*Math.sin(7*a+2)+2*Math.sin(13*a),t=1-sm(RP,RF+w,d);return h+(Math.max(h,y)-h)*Math.pow(t,.82)}}}
 
-export function castleBuild(o){const {T,S,ARCH,LM,QL,MOB,emis,mergeGeometries,A,hAt,rock}=o,V3=T.Vector3,V2=T.Vector2,M4=T.Matrix4,K=ARCH.kit(1,1,1),{B}=K,g=new T.Group();g.position.set(A.x,A.py,A.z);g.rotation.y=A.ry;S.add(g);g.updateMatrixWorld();
+export function castleBuild(o){const {T,S,ARCH,LM,QL,MOB,emis,mergeGeometries,A,hAt,rock}=o,V3=T.Vector3,V2=T.Vector2,M4=T.Matrix4,K=ARCH.kit(1,1,1),{B}=K,g=new T.Group();g.position.set(A.x,A.py,A.z);g.rotation.y=A.ry;g.userData.loin=1;S.add(g);g.updateMatrixWorld();
  let s0=59;const rr=()=>(s0=(s0*16807)%2147483647)/2147483647,v=(x,y,z)=>new V3(x,y,z),mul=(a,b)=>new M4().multiplyMatrices(a,b),mx=(...a)=>LM.mx(...a).clone(),OL=0xe2d4bc,O2=0xd4c5ab,ST=0xf2e4ca,sg=QL>1?28:QL?20:12;
  const gy=(x,z)=>{const p=v(x,0,z).applyMatrix4(g.matrixWorld);return hAt(p.x,p.z)-A.py},bx=(b,M,w,h,d,x,y,z,c,rx=0,ry=0,rz=0)=>b.add(new T.BoxGeometry(w,h,d),c,mul(M,LM.mx(x,y,z,rx,ry,rz)),.06),LT=LM.mg(),W=[],DK=LM.mg();
  /* fenêtre en arc brisé, éclairée, encadrement et meneau de pierre */

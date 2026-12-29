@@ -7,7 +7,7 @@ const sm=(a,b,x)=>{x=Math.min(1,Math.max(0,(x-a)/(b-a)));return x*x*(3-2*x)};
 export function railPlan({SP,TG,N}){const i=Math.round(RAIL_U*N),p=SP[i],t=TG[i].clone().setY(0).normalize(),ex=[];for(let l=12;l<190;l+=10)for(const s of[-1,1])ex.push({x:p.x+t.z*s*l,z:p.z-t.x*s*l,r:7,y:p.y,flat:false,pre:true});
  return{i,p,t,ex,y(x,z,y){const dx=x-p.x,dz=z-p.z,al=dx*t.x+dz*t.z;if(Math.abs(al)>75)return y;const lt=Math.abs(dx*t.z-dz*t.x);if(lt<92||lt>430)return y;const k=sm(92,134,lt)*sm(75,20,Math.abs(al))*sm(430,270,lt);return y+(Math.max(y,p.y+HD-1.7+sm(XT,XT+22,lt)*16)-y)*k}}}
 
-export function railBuild(o){const {T,S,ARCH,LM,QL,MOB,emis,mergeGeometries,A}=o,V3=T.Vector3,V2=T.Vector2,M4=T.Matrix4,K=ARCH.kit(1,1,1),{B}=K,g=new T.Group();g.position.copy(A.p);g.rotation.y=Math.atan2(A.t.x,A.t.z);S.add(g);
+export function railBuild(o){const {T,S,ARCH,LM,QL,MOB,emis,mergeGeometries,A}=o,V3=T.Vector3,V2=T.Vector2,M4=T.Matrix4,K=ARCH.kit(1,1,1),{B}=K,g=new T.Group();g.position.copy(A.p);g.rotation.y=Math.atan2(A.t.x,A.t.z);g.userData.loin=1;S.add(g);
  let s0=37;const rr=()=>(s0=(s0*16807)%2147483647)/2147483647,v=(x,y,z)=>new V3(x,y,z),ZW=2.6,OL=0xd8cdb8,ST=0xf0e4cc,bx=(b,w,h,d,x,y,z,c,rx=0,ry=0,rz=0)=>b.add(new T.BoxGeometry(w,h,d),c,LM.mx(x,y,z,rx,ry,rz),.07);
  /* ---- arches : une seule silhouette extrudée, piles à fruit ---- */
  {const yb=-3,fr=y=>1.5+(YS-y)*.05,top=HD-1.1,s=new T.Shape();s.moveTo(-XT,yb);s.lineTo(-XT,top);s.lineTo(XT,top);s.lineTo(XT,yb);s.lineTo(XA+PT/2-R-.0,yb);for(let k=NA;k>=-NA;k--){const c=k*PT;s.lineTo(c+PT/2-fr(yb),yb);s.lineTo(c+R,YS);s.absarc(c,YS,R,0,PI,false);s.lineTo(c-PT/2+fr(yb),yb)}s.lineTo(-XT,yb);
