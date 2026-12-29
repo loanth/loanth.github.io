@@ -178,14 +178,13 @@ const PB=[];
   const hit=new T.Mesh(new T.BoxGeometry(PIT.bw-.2,PIT.H,PIT.D+3),new T.MeshBasicMaterial({visible:false}));hit.position.set(bx.x0,PIT.H/2,1.4);hit.userData.onPick=()=>pickPit(k);hit.userData.onHover=(o,on)=>hoverPit(k,on);g.add(hit);ACT.push(hit);
   const gm=new T.MeshBasicMaterial({map:glowT,transparent:true,opacity:0,blending:T.AdditiveBlending,depthWrite:false,fog:false,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-4});
   const glow=new T.Mesh(new T.PlaneGeometry(PIT.bw*1.05,PIT.D+4),gm);glow.rotation.x=-PI/2;glow.position.set(bx.x0,.3,1.3);glow.visible=false;glow.raycast=()=>{};g.add(glow);
-  let bonus=0,base=bx.head.emissiveIntensity;Object.defineProperty(bx.head,'emissiveIntensity',{get:()=>base+bonus,set:v=>{base=v},configurable:true,enumerable:true});
   const dy=bx.door.position.y,dsy=bx.door.scale.y,top=dy+.55*dsy;
-  PB[k]={open:0,hov:0,sel2:0,glow,gm,setB:v=>{bonus=v},top,ds:dsy,t:Math.random()*6}})}
+  PB[k]={open:0,hov:0,sel2:0,glow,gm,setB:bx.glow,top,ds:dsy,t:Math.random()*6}})}
 function hoverPit(k,on,silent){const p=PB[k];if(!p)return;p.hov=on?1:0;if(!silent)showTip(on?'<b>'+PIT.boxes[k].name+'</b> · '+(coarse?'touche':'clique')+' pour entrer dans le stand':null)}
 function pickPit(k){if(!PB[k])return;stSafe().started?stand(k):openCard('p',k)}
 function pitUpd(dt,t){for(let k=0;k<PB.length;k++){const p=PB[k],bx=PIT.boxes[k];const tg=p.hov||p.sel2?1:sel.has(k)?.6:0;
   if(RM)p.open=tg;else p.open+=(tg-p.open)*(1-Math.exp(-dt*(tg>p.open?7:3)));const o=p.open;if(o<.003&&!p.on)continue;p.on=o>=.003;
-  const e=o*o*(3-2*o),s=lerp(p.ds,.22,e);bx.door.scale.y=s;bx.door.position.y=p.top-.55*s;
+  const e=o*o*(3-2*o),s=lerp(p.ds,.22,e);bx.door.scale.y=s;bx.door.position.y=p.top-.55*s;bx.put();bx.back.visible=p.on;
   const fl=1+(RM?0:.04*Math.sin(t*31+p.t));p.setB(e*1.7*fl);bx.backM.emissiveIntensity=.35+e*1.1;
   p.glow.visible=p.on;p.gm.opacity=e*.5*fl}}
 

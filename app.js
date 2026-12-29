@@ -25,6 +25,7 @@ import {bivPlan,bivBuild} from './bivouac.js';
 import {traficBuild} from './trafic.js';
 import {envolPlan,envolBuild} from './envol.js';
 import {vignePlan,vigneBuild} from './vigne.js';
+import {abbayePlan,abbayeBuild} from './abbaye.js';
 import {placePlan,placeBuild} from './place.js';
 import {alpinePlan,alpineBuild} from './alpine.js';
 import {villagePlan,villageBuild,farmBuild} from './village.js';
@@ -203,7 +204,7 @@ const PX=new Float32Array(N+1),PZ=new Float32Array(N+1);SP.forEach((p,i)=>{PX[i]
 const near=(x,z)=>{let bi=0,bd=1e18;for(let i=0;i<=N;i+=2){const dx=x-PX[i],dz=z-PZ[i],q=dx*dx+dz*dz;if(q<bd){bd=q;bi=i}}return[bi,Math.sqrt(bd)]};
 const nz=(x,z)=>{let a=0,f=.006,am=22;for(let o=0;o<5;o++){a+=Math.sin(x*f+o*1.7+Math.cos(z*f*.7))*Math.cos(z*f*1.13+o*2.3)*am;f*=2.03;am*=.45}return a};
 const gh0=(x,z,ry,d)=>ry-.25+sm(9,80,d)*(nz(x,z)*.3+2+Math.min(d,500)*.025)+sm(200,520,d)*Math.max(0,nz(x*.5,z*.5))*1.2;
-const RAIL=railPlan({SP,TG,N}),CAST=castlePlan({SP,SD,N}),FAIR=fairPlan({SP,SD,N}),REL=relaisPlan({SP,SD,N}),AERO=aeroPlan({SP,SD,N}),SCI=sciPlan({SP,SD,N}),ENV=envolPlan({SP,SD,N}),VIG=vignePlan({SP,SD,N}),PLA=placePlan({SP,SD,N}),MOI=moissonPlan({SP,SD,N}),BIV=bivPlan({SP,SD,N}),MOUL=moulinPlan({SP,N,near,gh0,W:6});
+const RAIL=railPlan({SP,TG,N}),CAST=castlePlan({SP,SD,N}),FAIR=fairPlan({SP,SD,N}),REL=relaisPlan({SP,SD,N}),AERO=aeroPlan({SP,SD,N}),SCI=sciPlan({SP,SD,N}),ENV=envolPlan({SP,SD,N}),VIG=vignePlan({SP,SD,N}),PLA=placePlan({SP,SD,N}),MOI=moissonPlan({SP,SD,N}),BIV=bivPlan({SP,SD,N}),ABB=abbayePlan({SP,SD,N}),MOUL=moulinPlan({SP,N,near,gh0,W:6});
 // finish: flat belvedere plaza at the end of the road, then the ground falls away into a valley
 const SEu=(L-26)/L,PE=curve.getPointAt(SEu),TE=curve.getTangentAt(SEu).setY(0).normalize(),PC=PE.clone().addScaledVector(TE,12),PR=16;
 // zones réservées rangées par cases de 32 m : on ne teste que les voisines (gh est appelé des centaines de milliers de fois au démarrage)
@@ -430,7 +431,7 @@ if(sc.a<.5)discard;
   for(let i=0;i<=N;i++){const p=SP[i],ix0=Math.max(0,Math.floor((p.x-62-gx0)/cx)),ix1=Math.min(GW-1,Math.ceil((p.x+62-gx0)/cx)),iz0=Math.max(0,Math.floor((p.z-62-gz0)/cz)),iz1=Math.min(GHt-1,Math.ceil((p.z+62-gz0)/cz));
    for(let iz=iz0;iz<=iz1;iz++){const dz=gz0+iz*cz-p.z;for(let ix=ix0;ix<=ix1;ix++){const dx=gx0+ix*cx-p.x,d=Math.sqrt(dx*dx+dz*dz),k=(iz*GW+ix)*4+1;if(d<dat[k])dat[k]=d}}}
   {const r0=PR+40;for(let iz=0;iz<GHt;iz++){const z=gz0+iz*cz;if(Math.abs(z-PC.z)>r0)continue;for(let ix=0;ix<GW;ix++){const x=gx0+ix*cx,h=Math.hypot(x-PC.x,z-PC.z);if(h>r0)continue;const k=(iz*GW+ix)*4+1;dat[k]=Math.min(dat[k],Math.max(0,W+(h-PR-1.2)))}}
-   for(const e of [...EX,MOUL.mow,REL.mow,...AERO.mow,...SCI.mow,...ENV.mow,VIG.mow,PLA.mow,...MOI.mow]){if(e.pre)continue;const r1=e.flat?e.r-2:e.r+2;for(let iz=0;iz<GHt;iz++){const z=gz0+iz*cz;if(Math.abs(z-e.z)>r1)continue;for(let ix=0;ix<GW;ix++){const x=gx0+ix*cx,dx=x-e.x,dz=z-e.z;let h=Math.hypot(dx,dz);if(h>r1)continue;if(e.box){const [nx,nz,hw,b0,b1]=e.box,a=Math.abs(dx*nz-dz*nx)-hw,q=dx*nx+dz*nz,c=Math.max(-q-b0,q-b1);h=r1+Math.max(a,c);if(h>r1+6)continue}if(!e.flat){const [al,lt]=tunLoc(x,z);if(domeH(al,lt)<9)continue}const k=(iz*GW+ix)*4+1;dat[k]=Math.min(dat[k],e.flat?Math.max(0,W+(h-r1)):0)}}}}
+   for(const e of [...EX,MOUL.mow,REL.mow,...AERO.mow,...SCI.mow,...ENV.mow,VIG.mow,ABB.mow,PLA.mow,...MOI.mow]){if(e.pre)continue;const r1=e.flat?e.r-2:e.r+2;for(let iz=0;iz<GHt;iz++){const z=gz0+iz*cz;if(Math.abs(z-e.z)>r1)continue;for(let ix=0;ix<GW;ix++){const x=gx0+ix*cx,dx=x-e.x,dz=z-e.z;let h=Math.hypot(dx,dz);if(h>r1)continue;if(e.box){const [nx,nz,hw,b0,b1]=e.box,a=Math.abs(dx*nz-dz*nx)-hw,q=dx*nx+dz*nz,c=Math.max(-q-b0,q-b1);h=r1+Math.max(a,c);if(h>r1+6)continue}if(!e.flat){const [al,lt]=tunLoc(x,z);if(domeH(al,lt)<9)continue}const k=(iz*GW+ix)*4+1;dat[k]=Math.min(dat[k],e.flat?Math.max(0,W+(h-r1)):0)}}}}
   decoGrass(dat,GW,GHt,gx0,gz0,cx,cz);
   const gw=200,gzS=380,TW=x1-x0+pad*2,TZ=z1-z0+pad*2,tx0=(x0+x1)/2-TW/2,tz0=(z0+z1)/2-TZ/2,sx=TW/gw,sz=TZ/gzS;
   const hAt=(X,Z)=>{const fx=(X-tx0)/sx,fz=(Z-tz0)/sz,ix=Math.min(gw-1,Math.max(0,Math.floor(fx))),iz=Math.min(gzS-1,Math.max(0,Math.floor(fz))),u=fx-ix,w=fz-iz,R=gw+1;
@@ -1478,7 +1479,7 @@ function gorgeCliffs(){const g=new T.Group();S.add(g);let sd0=77;const rr=()=>(s
 }
 // lake on the right, just before the first project signs
 const LKi=at(DU.lake),LK={r:40};{const p=SP[LKi].clone().addScaledVector(SD[LKi],W+61);LK.x=p.x;LK.z=p.z;LK.y=SP[LKi].y-1.3}
-EX.push(...RAIL.ex,...CAST.ex,...FAIR.ex,...MOUL.ex,...REL.ex,...AERO.ex,...SCI.ex,...ENV.ex,...VIG.ex,...PLA.ex,...MOI.ex,...BIV.ex);EX.push({x:LK.x,z:LK.z,r:LK.r+8,y:LK.y,flat:false,lake:true});
+EX.push(...RAIL.ex,...CAST.ex,...FAIR.ex,...MOUL.ex,...REL.ex,...AERO.ex,...SCI.ex,...ENV.ex,...VIG.ex,...PLA.ex,...MOI.ex,...BIV.ex,...ABB.ex);EX.push({x:LK.x,z:LK.z,r:LK.r+8,y:LK.y,flat:false,lake:true});
 const lakeY=(x,z,y)=>{const dx=x-LK.x,dz=z-LK.z,d=Math.hypot(dx,dz);if(d>LK.r+22)return y;const R=lakeR(LK.r,dx,dz);return lerp(LK.y-2.6+nz(x*3,z*3)*.02,y,sm(R-6,R+16,d))};
 // Ardèche stone village on the right
 const VILG=villagePlan({T,SP,SD,W,i:at(DU.vil),near,gh0}),VIL=[...VILG.houses];EX.push(...VILG.ex);
@@ -1971,7 +1972,11 @@ function pitlane(){const sv=[...document.querySelectorAll('#p-services .svc div'
  const shF=(x,w,h,hm)=>{const n=44,rh=h/n;x.fillStyle=hm?'#000':'#555';x.fillRect(0,0,w,h);for(let k=0;k<n;k++){const y=k*rh,gr=x.createLinearGradient(0,y,0,y+rh);if(hm){gr.addColorStop(0,'#fff');gr.addColorStop(.35,'#b0b0b0');gr.addColorStop(1,'#202020')}else{gr.addColorStop(0,'#eceff2');gr.addColorStop(.3,'#bcc2ca');gr.addColorStop(.85,'#8c929b');gr.addColorStop(1,'#5f656e')}x.fillStyle=gr;x.fillRect(0,y,w,rh-.5)}x.fillStyle=hm?'#808080':'#2a2d31';x.fillRect(0,h*.97,w,h*.03)};
  const shM=new T.MeshStandardMaterial({map:bpTx(bpCv(256,1024,shF,0),true),normalMap:bpNrm(bpCv(256,1024,shF,1),2.2),color:0xe8ecf2,metalness:.5,roughness:.42,envMapIntensity:1});
 
- // garages
+ // garages : six rideaux = un objet répété, six enseignes = une image et un maillage (surbrillance de chaque stand dans gB)
+ const dG=new T.BoxGeometry(bw-.6,1.1,.1),dI=new T.InstancedMesh(dG,shM,nb),hpg=[],gB={value:new Array(8).fill(0)};
+ const ht=tex(1024,160*nb,(x,w)=>sv.forEach((n,k)=>{const h=160;x.save();x.translate(0,k*h);x.fillStyle=k%2?'#16161a':'#d8261a';x.fillRect(0,0,w,h);x.fillStyle='rgba(255,255,255,.14)';x.fillRect(0,0,w,8);x.fillStyle='#f4f0e8';x.textAlign='center';x.textBaseline='middle';const fs=Math.min(92,w/(n.length*.48));x.font=`800 ${fs}px "Saira Condensed",sans-serif`;x.fillText(n.toUpperCase(),w/2,h/2+4);x.restore()}));
+ const hm=new T.MeshStandardMaterial({map:ht,emissive:0xffffff,emissiveMap:ht,emissiveIntensity:.25,roughness:.4});emis.push([hm,.25,1.2]);
+ hm.onBeforeCompile=q=>{q.uniforms.gB=gB;q.vertexShader=q.vertexShader.replace('#include <common>','#include <common>\nattribute float gk;uniform float gB[8];varying float vGB;').replace('#include <begin_vertex>','#include <begin_vertex>\nvGB=gB[int(gk+.5)];');q.fragmentShader=q.fragmentShader.replace('#include <common>','#include <common>\nvarying float vGB;').replace('#include <emissivemap_fragment>','#include <emissivemap_fragment>\ntotalEmissiveRadiance+=emissiveColor.rgb*vGB;')};hm.customProgramCacheKey=()=>'pitH1';
  sv.forEach((n,k)=>{const x0=-LL/2+.6+bw*(k+.5);
   const pg=new T.PlaneGeometry(1.1,1.1),uu=pg.attributes.uv;for(let a=0;a<uu.count;a++)uu.setX(a,(k+uu.getX(a))/nb);pg.translate(x0,H+1.15,Zf+3.22);nbg.push(pg);aSt.cyl(V3(x0-.45,H+.5,Zf+3.1),V3(x0-.45,H+.62,Zf+3.1),.03,null,4);aSt.cyl(V3(x0+.45,H+.5,Zf+3.1),V3(x0+.45,H+.62,Zf+3.1),.03,null,4);
   // back wall painted panel (tool wall)
@@ -1981,12 +1986,10 @@ function pitlane(){const sv=[...document.querySelectorAll('#p-services .svc div'
    x.fillStyle='#d8261a';x.font='800 210px "Saira Condensed",sans-serif';x.globalAlpha=.9;x.fillText('0'+(k+1),w-290,230);x.globalAlpha=1;x.fillStyle='#16161a';x.fillRect(w-300,262,230,10)});
   const im=new T.MeshStandardMaterial({map:it,emissive:0xffffff,emissiveMap:it,emissiveIntensity:.35,roughness:.8});const bp=new T.Mesh(new T.PlaneGeometry(bw-.6,H-.3),im);bp.position.set(x0,H/2,-Zf+.22);g.add(bp);
   // header (service name, readable)
-  const ht=tex(1024,160,(x,w,h)=>{x.fillStyle=k%2?'#16161a':'#d8261a';x.fillRect(0,0,w,h);x.fillStyle='rgba(255,255,255,.14)';x.fillRect(0,0,w,8);x.fillStyle='#f4f0e8';x.textAlign='center';x.textBaseline='middle';const fs=Math.min(92,w/(n.length*.48));x.font=`800 ${fs}px "Saira Condensed",sans-serif`;x.fillText(n.toUpperCase(),w/2,h/2+4)});
-  const hm=new T.MeshStandardMaterial({map:ht,emissive:0xffffff,emissiveMap:ht,emissiveIntensity:.25,roughness:.4});emis.push([hm,.25,1.2]);
-  aMs.box(bw-.4,1.12,.3,x0,H-.6,Zf+2.9,'#22252a');const hp=new T.Mesh(new T.PlaneGeometry(bw-.5,1),hm);hp.position.set(x0,H-.6,Zf+3.06);g.add(hp);
+  aMs.box(bw-.4,1.12,.3,x0,H-.6,Zf+2.9,'#22252a');{const q=new T.PlaneGeometry(bw-.5,1).translate(x0,H-.6,Zf+3.06),u=q.attributes.uv;for(let a=0;a<4;a++)u.setY(a,(nb-1-k+u.getY(a))/nb);q.setAttribute('gk',new T.Float32BufferAttribute([k,k,k,k],1));hpg.push(q)}
   // roller shutter
-  const dm=new T.Mesh(new T.BoxGeometry(bw-.6,1.1,.1),shM);dm.scale.set(1,3.45/1.1,1);dm.position.set(x0,.25+3.45/2,Zf-.4);g.add(dm);
-  PIT.boxes.push({k,name:n,x0,door:dm,back:bp,backM:im,head:hm});
+  const dm=new T.Object3D(),put=()=>{dm.updateMatrix();dI.setMatrixAt(k,dm.matrix);dI.instanceMatrix.needsUpdate=true};dm.scale.set(1,3.45/1.1,1);dm.position.set(x0,.25+3.45/2,Zf-.4);put();bp.visible=false; // le fond du stand ne se dessine que rideau levé
+  PIT.boxes.push({k,name:n,x0,door:dm,put,back:bp,backM:im,glow:v=>{gB.value[k]=v}});
   // interior: tool chests, tyre rack, covered bike on stands, strip lights
   const cx=x0-bw/2+1.0;aMs.box(1.15,1.0,.65,cx,.72,-Zf+.55,RED);aMs.box(1.2,.05,.7,cx,1.24,-Zf+.55,'#9aa0a6');aMs.box(1.0,1.75,.65,cx+1.2,.1+.875+.125,-Zf+.55,'#a21f16');
   for(let a=0;a<4;a++){aMs.box(1.0,.03,.02,cx,.35+a*.22,-Zf+.89,'#2a1512');aMs.box(.9,.03,.02,cx+1.2,.5+a*.4,-Zf+.89,'#2a1512');aMs.box(.2,.03,.03,cx,.4+a*.22,-Zf+.9,'#c9ccd0')}
@@ -2002,7 +2005,7 @@ function pitlane(){const sv=[...document.querySelectorAll('#p-services .svc div'
  g.userData.bp=1;
  // meshes
  const meshes=[aIn.mesh(inM,true),aCo.mesh(concM,true),aMs.mesh(miscM,true,true),aSt.mesh(steelM,false),aLp.mesh(lampM,false,false)];meshes.forEach(m=>m&&g.add(m));
- const nbm=new T.Mesh(mergeGeometries(nbg),nM);g.add(nbm);
+ const nbm=new T.Mesh(mergeGeometries(nbg),nM);g.add(nbm);g.add(new T.Mesh(mergeGeometries(hpg),hm));dI.computeBoundingSphere();g.add(dI);
  FACE2D.push({g,i,lat:PITLAT,p0:g.position.clone(),q0:g.quaternion.clone(),sc:.55,dy:0,sd})}
 
 /* skills: totems that rise from the ground as the bike comes (unused) */
@@ -2655,6 +2658,7 @@ function* deco(){
    if(!RM)FARB.push(()=>{const c=LM.cv(64,64),x=c.getContext('2d'),q=x.createRadialGradient(32,32,0,32,32,32);for(let k=0;k<=10;k++)q.addColorStop(k/10,`rgba(255,255,255,${Math.pow(1-k/10,2.4).toFixed(3)})`);x.fillStyle=q;x.fillRect(0,0,64,64);DECO.traf=window.__traf=traficBuild({T,S,QL,MOB,SP,TG,N,L,W,emis,dot:LM.tx(c)})});
    FARB.push(()=>{DECO.biv=bivBuild({T,S,LM,QL,MOB,RM,emis,A:BIV,hAt:TX.hAt||hAtG})});
    FARB.push(()=>{DECO.pla=placeBuild({T,S,ARCH,LM,QL,MOB,RM,emis,mergeGeometries,tileRoofG,A:PLA,hAt:TX.hAt||hAtG})});
+   FARB.push(()=>abbayeBuild({T,S,ARCH,LM,QL,MOB,RM,emis,mergeGeometries,tileRoofG,tex,grav:TX.grav,A:ABB,hAt:TX.hAt||hAtG}));
    FARB.push(()=>{DECO.vig=vigneBuild({T,S,ARCH,LM,QL,MOB,RM,emis,mergeGeometries,tileRoofG,A:VIG,hAt:TX.hAt||hAtG})});
    FARB.push(()=>{DECO.moul=moulinBuild({T,S,ARCH,LM,QL,MOB,RM,emis,mergeGeometries,tileRoofG,A:MOUL,hAt:TX.hAt||hAtG})});
    FARB.push(()=>{DECO.stand=standBuild({T,S,ARCH,LM,QL,MOB,emis,mergeGeometries,SP,SD,TG,W,i:at(PITU),titles:[...document.querySelectorAll('#p-services .svc div')].map(d=>d.textContent.trim())})});
@@ -2671,6 +2675,7 @@ function* deco(){
    const off=W+6.3+((i*7)%5)*.25,p=SP[i].clone().addScaledVector(SD[i],sd*off),[nn,d]=near(p.x,p.z);if(d<W+5.5||nearEnd(p.x,p.z,PR+10)||inGorge(p.x,p.z,8)){if(cur&&cur.length>1)chains.push(cur);cur=null;continue}
    p.y=hAtG(p.x,p.z)-.3;const yaw=Math.atan2(SD[i].x,SD[i].z),lean=((i*13)%7-3)*.006;const P={p,yaw,lean};poles.push(P);(cur=cur||[]).push(P)}
   if(cur&&cur.length>1)chains.push(cur);
+  poles.length=0;for(const C of chains)poles.push(...C); // jamais de poteau seul, sans fil
   if(poles.length){const n=poles.length,wt=tex(64,512,(x,w,h)=>{x.fillStyle='#5b4a38';x.fillRect(0,0,w,h);for(let k=0;k<160;k++){const v=60+Math.random()*50|0;x.fillStyle=`rgba(${v+20},${v+8},${v-6},.5)`;x.fillRect(Math.random()*w,Math.random()*h,1+Math.random()*2,20+Math.random()*90)}
     const gr=x.createLinearGradient(0,h,0,0);gr.addColorStop(0,'rgba(30,22,14,.7)');gr.addColorStop(.08,'rgba(30,22,14,0)');x.fillStyle=gr;x.fillRect(0,0,w,h)});
    const wm=new T.MeshStandardMaterial({map:wt,roughness:.92}),im=new T.MeshStandardMaterial({color:0x8fa39a,roughness:.15,metalness:.1}),
