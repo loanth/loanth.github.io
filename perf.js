@@ -454,3 +454,18 @@ export function shadowProxy(T, root, cell = .015) {
   }
   return n;
 }
+
+/* Arbres en image : contour à 8 côtés ajusté à chaque espèce (moitié moins de pixels calculés qu'un rectangle), calculé sur les atlas par portfolio-tools/hull.py.
+   Les atlas changent = relancer l'outil. Le shader lit h0/h1 selon la rangée. */
+const HULL = { fir: [[-.227,0,.227,0,.416,.148,.271,.514,.043,.996,-.043,.996,-.285,.484,-.416,.148],[-.305,0,.302,0,.497,.146,.067,.981,0,10,-.065,.982,-.440,.262,-.445,.109],[-.071,0,.071,0,.472,.186,.158,.964,0,.999,-.158,.964,-.379,.418,-.431,.167],[-.487,.630,-.055,0,.055,0,.487,.630,.497,.837,.140,.999,-.220,.993,-.494,.764]], broad: [[-.035,0,.035,0,.315,.372,.272,.725,.053,.997,-.054,.997,-.272,.720,-.315,.372],[-.477,.286,-.064,0,.064,0,.477,.286,.499,.477,.148,.921,-.281,.753,-.499,.477],[-.264,0,.052,0,.371,.205,.485,.424,.250,.986,-.064,10,-.295,.878,-.485,.424],[-.500,.411,-.428,0,.426,0,.500,.413,.500,.646,.360,.967,-.361,.967,-.500,.646]] };
+export function impGeo(T, k) {
+  const H = HULL[k], g = new T.InstancedBufferGeometry(), a = new Float32Array(32), b = new Float32Array(32), n = new Float32Array(24), ix = [];
+  for (let i = 0; i < 8; i++) { a.set([H[0][i * 2], H[0][i * 2 + 1], H[1][i * 2], H[1][i * 2 + 1]], i * 4); b.set([H[2][i * 2], H[2][i * 2 + 1], H[3][i * 2], H[3][i * 2 + 1]], i * 4); n[i * 3 + 2] = 1; if (i > 1) ix.push(0, i - 1, i); }
+  g.setIndex(ix); g.setAttribute('position', new T.BufferAttribute(new Float32Array(24), 3)); g.setAttribute('uv', new T.BufferAttribute(new Float32Array(16), 2)); g.setAttribute('normal', new T.BufferAttribute(n, 3)); g.setAttribute('h0', new T.BufferAttribute(a, 4)); g.setAttribute('h1', new T.BufferAttribute(b, 4));
+  return g;
+}
+/* La route descend les z : ranger les arbres par z décroissant les dessine du plus proche au plus lointain, les cachés ne sont plus calculés. */
+export function byRoad(n, ip, others) {
+  const o = Array.from({ length: n }, (_, i) => i).sort((p, q) => ip[q * 4 + 2] - ip[p * 4 + 2]);
+  for (const [a, s] of [[ip, 4], ...others]) { const c = a.slice(0, n * s); for (let i = 0; i < n; i++) for (let j = 0; j < s; j++) a[i * s + j] = c[o[i] * s + j]; }
+}
