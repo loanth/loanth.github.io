@@ -3,7 +3,7 @@ import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 import {RoundedBoxGeometry} from 'three/addons/geometries/RoundedBoxGeometry.js';
 import {Reflector} from 'three/addons/objects/Reflector.js';
-import {prefetcher,skyEnv,splitStatic,vnF,grassCuller,tinyCuller,uploadTextures,mergeStatic,shareImages,posters,breathe,stager,splitNear,farDone,thinGrass,farGroups} from './perf.js';
+import {prefetcher,skyEnv,splitStatic,vnF,grassCuller,tinyCuller,uploadTextures,mergeStatic,shareImages,posters,breathe,stager,splitNear,farDone,thinGrass,farGroups,slimmer,swapTexture} from './perf.js';
 import {verge} from './verge.js';
 import {campusArch} from './campus-arch.js';
 import {standEx,standBuild} from './stand.js';
@@ -2505,7 +2505,7 @@ function radUpd(dt,ps,kmh){pedUpd(dt,kmh);tollUpd(dt);runUpd(ps,kmh);for(const r
 /* ---------- décor : construction ---------- */
 const DECO={};const ROCK=[],FERN=[];
 // ensembles loin du départ : construits pendant que les shaders compilent, une fois le bouton déjà utilisable
-const FARB=[],FARG=farGroups(T,650);
+const FARB=[],FARG=farGroups(T,650),SLIM=slimmer(T);
 const hAtG=(x,z)=>{const [n,d]=near(x,z);return gh(x,z,SP[n].y,d)};
 // ---- dz helpers: merged geometry bag, normal maps from canvases, procedural stone / tile / wood ----
 const dzM=(x,y,z,rx,ry,rz,sx,sy,sz)=>new T.Matrix4().compose(V(x,y,z),new T.Quaternion().setFromEuler(new T.Euler(rx||0,ry||0,rz||0,'YXZ')),V(sx==null?1:sx,sy==null?1:sy,sz==null?1:sz));
@@ -3648,7 +3648,7 @@ async function boot(){
  {const done=new Set();bike.traverse(o=>{if(!o.isMesh)return;for(const m of[].concat(o.material)){if(!m||!m.isMeshStandardMaterial||done.has(m))continue;done.add(m);const ob=m._obc,ck=m.customProgramCacheKey;
   m.onBeforeCompile=function(sh,r){if(ob)ob.call(this,sh,r);sh.fragmentShader=sh.fragmentShader.replace('#include <lights_fragment_end>','#include <lights_fragment_end>\n#ifdef FOG_EXP2\n{vec3 vv=normalize(vViewPosition);float fr=pow(1.-clamp(dot(normal,vv),0.,1.),3.);vec3 sd=normalize((viewMatrix*vec4(fogSunD,0.)).xyz);float bk=max(dot(sd,-vv),0.);reflectedLight.indirectSpecular+=fogSunC*fr*(.3+1.4*bk);}\n#endif')};
   m.customProgramCacheKey=function(){return (ck?ck.call(this):'')+'|rim'};m.needsUpdate=true}})}
- for(const f of[build,gates,startGate,billboards,tunnel,campus,balloons,pitlane,finale,eggBuild,radBuild,pedBuild,tollBuild]){f();await breathe()}for(const _ of deco())await breathe();if(location.hash.length>1)for(const f of FARB.splice(0)){f();await breathe()}splitStatic(T,S);prog(100);await breathe();
+ for(const f of[build,gates,startGate,billboards,tunnel,campus,balloons,pitlane,finale,eggBuild,radBuild,pedBuild,tollBuild]){f();await breathe()}for(const _ of deco())await breathe();if(location.hash.length>1)for(const f of FARB.splice(0)){f();await breathe()}splitStatic(T,S);for(const o of S.children)if(o!==bike)SLIM.run(o);prog(100);await breathe();
  // bouton utilisable tout de suite ; le ciel vient avant les shaders, sinon chaque matière est compilée deux fois (sans puis avec reflets)
  goB.disabled=muteB.disabled=false;goB.textContent='Démarrer le moteur';goB.focus();
  // modèles secondaires : demandés une fois la scène construite, ils ne disputent plus le réseau aux premiers fichiers
@@ -3657,13 +3657,13 @@ async function boot(){
  const STG=stager(T,R,S,cam,()=>rtM,240),ST0=location.hash.length>1?null:SP[0],NEAR=[];window.__stg=STG;STG.todo=FARB.length;
  const wP=new Promise(r=>requestAnimationFrame(()=>setTimeout(r))).then(()=>{day(0);updEnv(0,true);return STG.near(ST0)});
  // si on a déjà cliqué, la première image passe avant ; sinon les ensembles se construisent pendant la lecture de l'écran de départ
- const fP=wP.then(async()=>{for(const f of FARB.splice(0)){while(started&&!BLD.rdy)await new Promise(r=>setTimeout(r,40));const n0=S.children.length;try{f()}catch(e){console.warn('loin',e)}const nw=S.children.slice(n0);FARG.add(nw);splitStatic(T,{updateMatrixWorld(){nw.forEach(o=>o.updateMatrixWorld(true))},traverse(g){nw.forEach(o=>o.traverse(g))}});STG.near(ST0);STG.todo--;await(started?new Promise(r=>setTimeout(r,90)):breathe())}});
+ const fP=wP.then(async()=>{for(const f of FARB.splice(0)){while(started&&!BLD.rdy)await new Promise(r=>setTimeout(r,40));const n0=S.children.length;try{f()}catch(e){console.warn('loin',e)}const nw=S.children.slice(n0);FARG.add(nw);splitStatic(T,{updateMatrixWorld(){nw.forEach(o=>o.updateMatrixWorld(true))},traverse(g){nw.forEach(o=>o.traverse(g))}});for(const o of nw)SLIM.run(o,1);STG.near(ST0);STG.todo--;await(started?new Promise(r=>setTimeout(r,90)):breathe())}});
  const iP=import('./interact.js').then(m=>m.default({T,S,R,cam,PI,V,UP,W,SP,SD,TG,N,L,at,tex,emis,graph,BAL,PIT,PICK,ACT,ONF,FACE2D,PROJ,PF,enterPR,goF,toast,RM,MOB:MOBUI,$,visit,VIS,state:()=>({s,u:s/L,started,view:VIEW,pr:PRD.on,bike:bike.position,lane})})).catch(e=>console.warn('interact',e));
  // rien n'est dessiné tant que les shaders compilent en parallèle et que les textures montent par tranches : la page de départ reste fluide
  const rP=Promise.all([wP,iP,...IMG]).then(([l])=>{NEAR.push(...l);updEnv(0,true);return STG.near(ST0)}).then(l=>uploadTextures(R,NEAR.concat(l))).catch(e=>console.warn('warm',e)).then(async()=>{try{finM.uniforms.grK.value=.1;finM.uniforms.spd.value=0;render();await calib()}catch(e){console.warn('1re image',e)}BLD.rdy=true;performance.mark('pret');skies()});
  cam.position.copy(SP[0]).add(V(-3,1.2,-5));camLook.copy(SP[0]);
  scrollTo(0,0);requestAnimationFrame(frame);
- rP.then(()=>fP).then(()=>STG.far(()=>bike.position,l=>uploadTextures(R,l,5))).then(()=>lateP).then(async L4=>{const old=new Set(S.children);const q=i=>L4[i]&&L4[i].scene;Object.assign(MODELS,{grass2:q(0),flower:q(1),fern:q(2),rocks:q(3)});try{BLD.late&&BLD.late()}catch(e){console.warn('late',e)}const nw=S.children.filter(o=>!old.has(o)&&o.visible);for(const o of nw)o.visible=false;await warmA();await uploadTextures(R,S);for(const o of nw)o.visible=true}).then(()=>new Promise(r=>(window.requestIdleCallback||(f=>setTimeout(f,60)))(r,{timeout:1500}))).then(()=>{const rk=[splitNear(T,S,TC,ROCK),splitNear(T,S,TC,FERN,40,230,.07)];TC.scan();window.__lod=0;TC.lods().then(async()=>{for(const f of rk)await f();farDone();window.__lod=1}).catch(e=>console.warn('lod',e));HIRES.unshift([TX.imp,'fir_imp_col.webp'],[TX.impN,'fir_imp_nor.webp'],[r[7],'alps_field_bg.webp']);return hires()});
+ rP.then(()=>fP).then(()=>STG.far(()=>bike.position,l=>uploadTextures(R,l,5))).then(()=>lateP).then(async L4=>{const old=new Set(S.children);const q=i=>L4[i]&&L4[i].scene;Object.assign(MODELS,{grass2:q(0),flower:q(1),fern:q(2),rocks:q(3)});try{BLD.late&&BLD.late()}catch(e){console.warn('late',e)}const nw=S.children.filter(o=>!old.has(o)&&o.visible);for(const o of nw)o.visible=false;await warmA();await uploadTextures(R,S);for(const o of nw)o.visible=true}).then(()=>new Promise(r=>(window.requestIdleCallback||(f=>setTimeout(f,60)))(r,{timeout:1500}))).then(()=>{const rk=[splitNear(T,S,TC,ROCK),splitNear(T,S,TC,FERN,40,230,.07)];TC.scan();window.__lod=0;TC.lods().then(async()=>{for(const f of rk)await f();farDone();SLIM.free();window.__lod=1}).catch(e=>console.warn('lod',e));HIRES.unshift([TX.imp,'fir_imp_col.webp'],[TX.impN,'fir_imp_nor.webp'],[r[7],'alps_field_bg.webp']);return hires()});
  const idle=window.requestIdleCallback||(f=>setTimeout(f,1));setTimeout(()=>idle(()=>PRJ.forEach((p,j)=>{if(!PMOD[p.k])import('./env/'+p.k+'.js').then(m=>PMOD[p.k]=PMOD[p.k]||m).catch(()=>{})})),9000);
 /* lien direct vers une section (#parcours, #competences…) : on y va sans la cinématique de départ */
  const HS={parcours:'parcours',competences:'comp',projets:'projets',services:'services',contact:'contact'},HR=Object.fromEntries(Object.entries(HS).map(([k,v])=>[v,k]));
@@ -3674,7 +3674,7 @@ async function boot(){
 const MODELS={},BLD={};
 /* qualité haute : on démarre avec les versions légères, puis les grandes images les remplacent une à une, sans bloquer (sauf connexion lente ou économie de données) */
 async function hires(){const n=navigator.connection;if(QL<2||n&&(n.saveData||/2g|3g/.test(n.effectiveType||'')))return;
- for(const[t,f]of HIRES)try{const i=new Image();i.src='assets/'+f;await i.decode();await new Promise(r=>(window.requestIdleCallback||(f=>setTimeout(f,60)))(r,{timeout:1500}));t.dispose();t.image=i;t.needsUpdate=true;R.initTexture(t)}catch(e){console.warn('hires',f)}}
+ for(const[t,f]of HIRES)try{let ok=false;try{ok=await swapTexture(T,R,t,'assets/'+f)}catch(e){console.warn('bandes',e)}if(ok)continue;const i=new Image();i.src='assets/'+f;await i.decode();await new Promise(r=>(window.requestIdleCallback||(f=>setTimeout(f,60)))(r,{timeout:1500}));t.dispose();t.image=i;t.needsUpdate=true;R.initTexture(t)}catch(e){console.warn('hires',f)}}
 /* shader warm-up: compile every program and upload every texture during loading, so the launch does not stall */
 function warm(sc=S,c=cam){const hid=[],seen=new Set();sc.traverse(o=>{if(!o.visible){hid.push(o);o.visible=true}});
  const rt=R.getRenderTarget();R.setRenderTarget(rtM);try{R.compile(sc,c);R.render(sc,c)}catch(e){}R.setRenderTarget(rt);

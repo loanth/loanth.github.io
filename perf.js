@@ -155,12 +155,13 @@ function farCalc({ p, m, ix, cell, big16 }) {
 let FW = null;
 function farIndex(T, g, cell) {
   const P = g.attributes.position, N = g.attributes.normal;
-  if (P.isInterleavedBufferAttribute || N.isInterleavedBufferAttribute || P.array.constructor !== Float32Array || N.normalized) return Promise.resolve(null);
+  if (P.isInterleavedBufferAttribute || P.array.constructor !== Float32Array) return Promise.resolve(null);
+  let nm = N.array; if (N.isInterleavedBufferAttribute) { if (N.data.stride !== 4 || N.data.array.constructor !== Int8Array) return Promise.resolve(null); nm = new Float32Array(N.count * 3); for (let i = 0, d = N.data.array; i < N.count; i++) for (let j = 0; j < 3; j++) nm[i * 3 + j] = d[i * 4 + j] / 127; } else if (N.normalized) return Promise.resolve(null);
   if (!FW) FW = new Worker(URL.createObjectURL(new Blob([farCalc.toString() + ';onmessage=e=>{const r=farCalc(e.data);postMessage(r,r?[r.buffer]:[])}'], { type: 'text/javascript' })));
   return new Promise((ok, ko) => {
     FW.onerror = ko;
     FW.onmessage = e => { if (!e.data) return ok(null); if (!g.boundingSphere) g.computeBoundingSphere(); const h = new T.BufferGeometry(); for (const k in g.attributes) h.setAttribute(k, g.attributes[k]); h.setIndex(new T.BufferAttribute(e.data, 1)); h.boundingSphere = g.boundingSphere; h.boundingBox = g.boundingBox; ok(h); };
-    FW.postMessage({ p: P.array, m: N.array, ix: g.index ? g.index.array : null, cell, big16: P.count > 65535 });
+    FW.postMessage({ p: P.array, m: nm, ix: g.index ? g.index.array : null, cell, big16: P.count > 65535 });
   });
 }
 // à appeler quand tout est calculé
@@ -382,4 +383,57 @@ export function farGroups(T, max) {
     add(list) { for (const g of list) { if (!g.isGroup || g.userData.loin) continue; let light = 0; g.traverse(o => { if (o.isLight) light = 1; }); if (light) continue; b.setFromObject(g); const c = b.getCenter(new T.Vector3()); if (!isFinite(c.x)) continue; L.push({ g, c, r: Math.min(140, b.getSize(new T.Vector3()).length() / 2), v: true }); } },
     run(p) { for (const e of L) { const d = Math.hypot(e.c.x - p.x, e.c.z - p.z) - e.r, v = d < max + (e.v ? 15 : 0); if (v !== e.v) e.g.visible = e.v = v; } }
   };
+}
+
+/* Géométrie allégée : normales et couleurs sur 8 bits (4 octets au lieu de 12), uv retirées si aucune image ne les lit.
+   free() vide ensuite les copies gardées en mémoire vive, une fois la carte graphique servie. */
+export function slimmer(T) {
+  const M = new WeakMap(), all = new Set(), mark = b => { if (!all.has(b)) { all.add(b); b.onUploadCallback = function () { this.up = 1; if (this.fr) drop(this); }; } return b; };
+  const drop = b => { b.array = new b.array.constructor(0); all.delete(b); };
+  const pack = (a, C, k) => {
+    let r = M.get(a); if (r !== undefined) return r;
+    const s = a.array, n = a.count; r = a;
+    if (s.constructor === Float32Array && !a.isInterleavedBufferAttribute && a.itemSize === 3 && a.usage === T.StaticDrawUsage && !a.version) {
+      const d = new C(n * 4); let ok = true;
+      for (let i = 0; i < n && ok; i++) for (let j = 0; j < 3; j++) { const v = s[i * 3 + j]; if (!(v <= 1.004 && v >= (k === 127 ? -1.004 : 0))) { ok = false; break; } d[i * 4 + j] = Math.max(-127, Math.min(k, Math.round(v * k))); }
+      if (ok) r = new T.InterleavedBufferAttribute(new T.InterleavedBuffer(d, 4), 3, 0, true);
+    }
+    M.set(a, r); return r;
+  };
+  const plain = m => m.onBeforeCompile === T.Material.prototype.onBeforeCompile && !Object.values(m).some(v => v && v.isTexture);
+  return {
+    run(root, far) {
+      root.traverse(o => {
+        if (!o.isMesh || o.isInstancedMesh || o.isSkinnedMesh || Array.isArray(o.material)) return;
+        const g = o.geometry, A = g.attributes; if (g.isInstancedBufferGeometry || !A.position || A.position.count < 300 || g.morphAttributes.position) return;
+        if (!g.boundingSphere) g.computeBoundingSphere();
+        if (A.normal) A.normal = pack(A.normal, Int8Array, 127);
+        if (A.color) A.color = pack(A.color, Uint8Array, 255);
+        if (!far) return;
+        if (A.uv && plain(o.material) && !(o.customDepthMaterial)) g.deleteAttribute('uv');
+        for (const k in A) if (A[k].usage !== T.DynamicDrawUsage) mark(A[k].isInterleavedBufferAttribute ? A[k].data : A[k]);
+        if (g.index) mark(g.index);
+      });
+    },
+    free() { for (const b of [...all]) { if (b.version) continue; b.fr = 1; if (b.up) drop(b); } }
+  };
+}
+
+/* Remplace une image légère par sa grande version sans arrêter la page : décodage hors du fil principal, envoi par bandes, une par image affichée. */
+let FLIP = null;
+export async function swapTexture(T, R, t, url) {
+  const O = { imageOrientation: 'flipY', premultiplyAlpha: 'none', colorSpaceConversion: 'none' };
+  if (FLIP === null) { FLIP = false; try { const d = new ImageData(1, 2); d.data.set([255, 0, 0, 255, 0, 0, 255, 255]); const b = await createImageBitmap(d, { imageOrientation: 'flipY' }), c = document.createElement('canvas'); c.width = 1; c.height = 2; const x = c.getContext('2d'); x.drawImage(b, 0, 0); FLIP = x.getImageData(0, 0, 1, 1).data[2] > 200; } catch (e) {} }
+  const gl = R.getContext(), pr = R.properties.get(t); if (!FLIP || !t.flipY || !pr.__webglTexture) return false;
+  const b = await createImageBitmap(await (await fetch(url)).blob(), O), w = b.width, h = b.height; if (Math.max(w, h) > R.capabilities.maxTextureSize) { b.close(); return false; }
+  const wait = () => new Promise(r => requestAnimationFrame(() => setTimeout(r))), srgb = t.colorSpace === T.SRGBColorSpace, G = R.state, mip = t.generateMipmaps, x = gl.createTexture(), W = { [T.RepeatWrapping]: gl.REPEAT, [T.ClampToEdgeWrapping]: gl.CLAMP_TO_EDGE, [T.MirroredRepeatWrapping]: gl.MIRRORED_REPEAT };
+  const bind = () => { G.activeTexture(gl.TEXTURE0); G.bindTexture(gl.TEXTURE_2D, x); gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false); gl.pixelStorei(gl.UNPACK_ALIGNMENT, 4); gl.pixelStorei(gl.UNPACK_COLORSPACE_CONVERSION_WEBGL, gl.NONE); };
+  bind(); gl.texStorage2D(gl.TEXTURE_2D, mip ? Math.floor(Math.log2(Math.max(w, h))) + 1 : 1, srgb ? gl.SRGB8_ALPHA8 : gl.RGBA8, w, h);
+  const st = Math.max(16, Math.floor(786432 / w));
+  for (let y = 0; y < h; y += st) { const n = Math.min(st, h - y); await wait(); bind(); gl.pixelStorei(gl.UNPACK_SKIP_ROWS, y); gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, y, w, n, gl.RGBA, gl.UNSIGNED_BYTE, b); gl.pixelStorei(gl.UNPACK_SKIP_ROWS, 0); }
+  await wait(); bind(); if (mip) gl.generateMipmap(gl.TEXTURE_2D);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, W[t.wrapS]); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, W[t.wrapT]);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, t.magFilter === T.NearestFilter ? gl.NEAREST : gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, mip ? gl.LINEAR_MIPMAP_LINEAR : t.minFilter === T.NearestFilter ? gl.NEAREST : gl.LINEAR);
+  const e = R.extensions.get('EXT_texture_filter_anisotropic'); if (e && t.anisotropy > 1) gl.texParameterf(gl.TEXTURE_2D, e.TEXTURE_MAX_ANISOTROPY_EXT, Math.min(t.anisotropy, R.capabilities.getMaxAnisotropy()));
+  const old = pr.__webglTexture; b.close(); await wait(); pr.__webglTexture = x; G.unbindTexture(); gl.deleteTexture(old); return true;
 }
