@@ -6,6 +6,7 @@ import {Reflector} from 'three/addons/objects/Reflector.js';
 import {prefetcher,skyEnv,splitStatic,vnF,grassCuller,tinyCuller,uploadTextures,mergeStatic,shareImages,posters,breathe,stager,splitNear,farDone,thinGrass,farGroups,slimmer,swapTexture,shadowProxy,packParts,impGeo,byRoad} from './perf.js';
 import {verge} from './verge.js';
 import {portique} from './portique.js';
+import {panKit,panImage} from './panneau.js';
 import {campusArch} from './campus-arch.js';
 import {standEx,standBuild} from './stand.js';
 import {TOLL_U,tollEx,tollBuild as tollMk,tollWid} from './toll.js';
@@ -1355,7 +1356,7 @@ rdBake(hg,new Set());rdBake(ub,new Set([hg]));rdBake(wheelF,new Set());rdBake(wh
 /* ---------- gates & billboards ---------- */
 function wrapTxt(x,t,mw){const w=t.split(' '),out=[];let l='';for(const s of w){const tt=l?l+' '+s:s;if(x.measureText(tt).width>mw&&l){out.push(l);l=s}else l=tt}out.push(l);return out}
 const at=f=>Math.min(N,Math.max(0,Math.round(f*N)));
-const flags=[],boards=[],GATES=[],BB=[],LET=[];
+const flags=[],GATES=[],BB=[],LET=[];
 /* ---------- landmarks: start tunnel, campus buildings, skill totems, service stalls ---------- */
 const SP0=SP[0],TG0=TG[0].clone().setY(0).normalize(),SD0=new T.Vector3().crossVectors(TG0,UP).normalize();
 const TUN={len:100,hw:7.6,wh:4.6,ah:4.2},DCa=74,DR=96;
@@ -2071,46 +2072,17 @@ let PQ=null;const pqO=()=>{if(PQ)return PQ;const strip=new T.MeshStandardMateria
 function gates(){let n=0;for(const s of SECS){if(s.g==null)continue;const i=at(s.g),p=SP[i],g=new T.Group();g.position.copy(p);g.lookAt(p.clone().add(TG[i]));S.add(g);
  const fin=s.id==='contact',q=portique(pqO(),g,fin?'Arrivée':s.n,{num:''+(++n),fin});GATES.push({g});flags.push(...q.flags)}}
 const PST=posters(T,R,{near:1024,far:512,load:520});
-function billboards(){const stM=LM.steelM();PROJ.forEach((pr,j)=>{const i=at(PF[j]),side=j%2?-1:1,p=SP[i].clone().addScaledVector(SD[i],side*(W+7.5));const g=new T.Group();g.position.copy(p);
- const back=SP[Math.max(0,i-30)].clone().addScaledVector(SD[i],side*1.5);back.y=p.y;g.lookAt(back);S.add(g);
- const [bg,fg]=BC[j%BC.length];
- // affiche imprimée : capture du projet dans un écran à gauche, titre/description/technos à droite, lés de papier collés, usure (taille selon la distance, voir posters() dans perf.js)
- const BK=['ktube','osteo','syncup','kitar','wonders','gestimmo','cloud','plantes','jeux','bbow','gestuti','compte','echecs'][j];
- const draw=(x,w,h,img)=>{const k=w/1024;x.save();x.scale(k,k);w/=k;h/=k;x.fillStyle=bg;x.fillRect(0,0,w,h);const gr=x.createLinearGradient(0,0,w,h);gr.addColorStop(0,'rgba(255,255,255,.14)');gr.addColorStop(1,'rgba(0,0,0,.22)');x.fillStyle=gr;x.fillRect(0,0,w,h);
-  const sx=28,sy=42,sw=560,sh=350;x.fillStyle='rgba(0,0,0,.35)';x.fillRect(sx+8,sy+12,sw+16,sh+16);x.fillStyle='#111216';x.fillRect(sx-6,sy-6,sw+12,sh+12);
-  if(img){const ia=img.width/img.height,ta=sw/sh;let cw=img.width,ch=img.height,cx=0,cy=0;if(ia>ta){cw=ch*ta;cx=(img.width-cw)/2}else{ch=cw/ta}x.drawImage(img,cx,cy,cw,ch,sx,sy,sw,sh)}else{x.fillStyle='#24262c';x.fillRect(sx,sy,sw,sh)}
-  const gl=x.createLinearGradient(sx,sy,sx+sw,sy+sh);gl.addColorStop(0,'rgba(255,255,255,.18)');gl.addColorStop(.35,'rgba(255,255,255,0)');x.fillStyle=gl;x.fillRect(sx,sy,sw,sh);
-  x.fillStyle='#16171b';x.fillRect(sx-40,sy+sh+6,sw+80,14);x.fillStyle='#2a2c31';x.fillRect(sx+sw/2-50,sy+sh+6,100,5);
-  const X0=622,TW=w-X0-30;x.fillStyle=fg;x.font='600 26px Saira,sans-serif';x.globalAlpha=.75;x.fillText((j+1)+' / '+PROJ.length,X0,74);x.globalAlpha=1;
-  x.font='800 92px "Saira Condensed",sans-serif';const ln=wrapTxt(x,pr[0],TW);ln.slice(0,2).forEach((l,kk)=>x.fillText(l,X0,160+kk*84));const ty=160+Math.min(2,ln.length)*84-30;
-  x.fillStyle=fg;x.fillRect(X0,ty,70,6);x.font='500 25px Saira,sans-serif';x.globalAlpha=.9;{const dl=wrapTxt(x,pr[1],TW),nl=ln.length>1?3:4;if(dl.length>nl){dl.length=nl;dl[nl-1]=dl[nl-1].replace(/[ ,.:;]*\S*$/,'')+'…'}dl.forEach((l,kk)=>x.fillText(l,X0,ty+46+kk*32))}
-  x.font='600 26px Saira,sans-serif';x.globalAlpha=.85;wrapTxt(x,pr[2],TW).slice(0,2).forEach((l,kk)=>x.fillText(l,X0,h-62+kk*30));x.globalAlpha=1;
-  for(let q=1;q<4;q++){const lx=q*w/4+(q%2?3:-2);x.fillStyle='rgba(0,0,0,.16)';x.fillRect(lx,0,1.6,h);x.fillStyle='rgba(255,255,255,.1)';x.fillRect(lx+1.6,0,1,h)}
-  let sd=j*97+5;const r=()=>(sd=(sd*16807)%2147483647)/2147483647;for(let q=0;q<160;q++){x.fillStyle=`rgba(${r()<.5?'40,32,20':'255,250,240'},${.03+r()*.05})`;x.fillRect(r()*w,r()*h,1+r()*3,6+r()*40)}
-  const vg=x.createLinearGradient(0,h*.72,0,h);vg.addColorStop(0,'rgba(60,45,30,0)');vg.addColorStop(1,'rgba(60,45,30,.22)');x.fillStyle=vg;x.fillRect(0,0,w,h);x.restore()};
- const t=new T.CanvasTexture(document.createElement('canvas'));t.colorSpace=T.SRGBColorSpace;t.anisotropy=ANI;PST.add(t,p,'assets/'+(BK==='kitar'?'m/':'proj/')+BK+'-0.webp',draw);
- // steel structure: cabinet frame, I-beam posts on concrete footings, raked rear legs, catwalk with handrail + ladder, flood-light arms
- const st=LM.mg(),lh=LM.mg(),V=(x,y,z)=>new T.Vector3(x,y,z),GR=0x2b2e33,S2=0x5d636b,CO=0x9a9893;
- st.box(9.6,.3,.5,0,8.0,-.2,GR);st.box(9.6,.3,.5,0,3.2,-.2,GR);for(const sx of[-1,1])st.box(.3,4.5,.5,sx*4.65,5.6,-.2,GR);st.box(9.8,.08,.7,0,8.19,-.15,S2);
- for(const sx of[-1,1]){const x=sx*3.2;st.box(.3,2.8,.06,x,1.9,-.08,S2);st.box(.3,2.8,.06,x,1.9,-.32,S2);st.box(.06,2.8,.24,x,1.9,-.2,S2);LM.footing(st,x,-.2,.5);
-  st.bar(V(x,3.0,-.35),V(x,.4,-2.4),.14,S2);st.box(.9,.4,.9,x,.2,-2.4,CO);st.box(.4,.05,.4,x,.44,-2.4,S2)}
- st.bar(V(-3.2,1.7,-.35),V(3.2,1.7,-.35),.08,S2);st.bar(V(-3.2,.9,-.35),V(3.2,2.6,-.35),.05,S2);st.bar(V(3.2,.9,-.35),V(-3.2,2.6,-.35),.05,S2);
- st.box(9.6,.05,.85,0,3.08,.43,S2);for(let k=0;k<48;k++)st.box(.03,.06,.85,-4.7+k*.2,3.1,.43,GR);st.box(9.6,.12,.03,0,3.17,.86,S2);
- for(let k=0;k<7;k++)st.box(.04,1.0,.04,-4.5+k*1.5,3.6,.84,GR);st.box(9.2,.05,.05,0,4.1,.84,GR);st.box(9.2,.04,.04,0,3.65,.84,GR);for(const x of[-4.2,-1.4,1.4,4.2])st.bar(V(x,3.06,.8),V(x,2.35,-.12),.06,S2);
- for(const x of[3.55,3.85])st.box(.04,2.7,.04,x,1.75,.2,GR);for(let k=0;k<9;k++)st.box(.3,.03,.03,3.7,.65+k*.3,.2,GR);
- for(const x of[-3,0,3]){st.bar(V(x,8.15,-.1),V(x,8.5,.95),.06,S2);st.box(.58,.14,.32,x,8.5,1.02,GR,0,.45);lh.box(.48,.03,.22,x,8.4,1.05,0xfff0d0,0,.45)}
- st.build(stM,g);lh.build(lampM,g,false);
- const mt=new T.MeshPhysicalMaterial({map:t,roughness:.4,metalness:0,clearcoat:.35,clearcoatRoughness:.3,envMapIntensity:.9,emissive:0xffffff,emissiveMap:t,emissiveIntensity:0,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-4});boards.push(mt);
- const pf=new T.PlaneGeometry(9,4.5),pb=pf.clone().rotateY(PI);pf.translate(0,5.6,0);pb.translate(0,5.6,-.4);g.add(new T.Mesh(pf,mt));
- // dos : tôle galvanisée à raidisseurs horizontaux, coulures de rouille, plaque d'immatriculation du panneau (et non plus l'affiche en miroir)
- if(!billboards.bk){const c=LM.cv(1024,512),n=LM.cv(1024,512),x=c.getContext('2d'),y=n.getContext('2d'),r=LM.rr;x.fillStyle='#8d9297';x.fillRect(0,0,1024,512);y.fillStyle='rgb(128,128,255)';y.fillRect(0,0,1024,512);
-  for(let i=0;i<2600;i++){const v=120+r()*60|0;x.fillStyle=`rgba(${v},${v+3},${v+6},.18)`;x.fillRect(r()*1024,r()*512,2+r()*14,1+r()*3)}
-  for(let k=1;k<6;k++){const yy=k*512/6|0;x.fillStyle='#6e7378';x.fillRect(0,yy-5,1024,10);x.fillStyle='#b4b9bd';x.fillRect(0,yy-5,1024,2);y.fillStyle='rgb(128,60,255)';y.fillRect(0,yy-6,1024,5);y.fillStyle='rgb(128,196,255)';y.fillRect(0,yy+1,1024,5)}
-  for(let k=0;k<9;k++){const xx=60+k*113;x.fillStyle='#5f6469';x.fillRect(xx-3,0,6,512);for(let j=0;j<18;j++){x.fillStyle='#c9cdd0';x.beginPath();x.arc(xx,14+j*28.6,2.4,0,7);x.fill()}}
-  for(let i=0;i<34;i++){const xx=r()*1024,yy=r()*512,l=30+r()*120,g2=x.createLinearGradient(0,yy,0,yy+l);g2.addColorStop(0,'rgba(120,70,30,.45)');g2.addColorStop(1,'rgba(120,70,30,0)');x.fillStyle=g2;x.fillRect(xx,yy,2+r()*4,l)}
-  billboards.bk=new T.MeshStandardMaterial({map:LM.tx(c,true),normalMap:LM.tx(n,false),roughness:.55,metalness:.65,envMapIntensity:1.1})}
- g.add(new T.Mesh(pb,billboards.bk));
- BB.push({g,i,j,u:i/N,p0:g.position.clone(),q0:g.quaternion.clone(),qt:g.quaternion.clone()})})}
+function billboards(){const o=pqO(),K=panKit({T,LM,QL,tex,steel:o.steel}),PL=W+8.9,pg=new T.PlaneGeometry(13,7).rotateX(-PI/2).translate(0,.06,3);emis.push([{set emissiveIntensity(e){K.nm.color.setScalar(e)}},1,1.15]);
+ // captures montrées tour à tour quand la moto est proche (la première sert de loin)
+ const KEY=['ktube','osteo','syncup','kitar','wonders','gestimmo','cloud','plantes','jeux','bbow','gestuti','compte','echecs'],SH=[[0,3],[0,2],[0,1],[0,1,3],[0,2],[0,1],[0,1],[0,3],[0,3],[0,1],[0,1],[0,1],[0,3]];
+ PROJ.forEach((pr,j)=>{const i=at(PF[j]),side=j%2?-1:1,p=SP[i].clone().addScaledVector(SD[i],side*PL),g=new T.Group();g.position.copy(p);
+  const back=SP[Math.max(0,i-30)].clone().addScaledVector(SD[i],side*1.5);back.y=p.y;g.lookAt(back);S.add(g);
+  const [bg,fg]=BC[j%BC.length],src=SH[j].map(k=>'assets/'+(j===3?'m/':'proj/')+KEY[j]+'-'+k+'.webp'),d={bg,fg,wrap:wrapTxt,t:pr[0],d:pr[1],k:pr[2],n:j+1,N:PROJ.length};
+  const t=new T.CanvasTexture(document.createElement('canvas'));t.colorSpace=T.SRGBColorSpace;t.anisotropy=ANI;PST.add(t,p,src[0],(x,w,h,im)=>panImage(x,w,h,im,d),RM?null:src);
+  const m=new T.MeshBasicMaterial({map:t,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-4});emis.push([{set emissiveIntensity(e){m.color.setScalar(e)}},1.12,.62]);
+  const st=new T.Mesh(K.st,o.steel);st.castShadow=st.receiveShadow=true;const pl=new T.Mesh(pg,o.pool);pl.renderOrder=8;
+  g.add(st,new T.Mesh(K.gl,K.nm),new T.Mesh(K.sg,m),pl);
+  BB.push({g,i,j,u:i/N,p0:g.position.clone(),q0:g.quaternion.clone(),qt:g.quaternion.clone()})})}
 const lampM=new T.MeshStandardMaterial({color:0x333,emissive:0xfff0d0,emissiveIntensity:0});emis.push([lampM,0,6]);
 
 /* ---------- finale: belvedere plaza, giant name letters, fireworks ---------- */
@@ -3050,7 +3022,7 @@ function day(u){const a=sm(.42,.62,u),b=sm(.8,.95,u),w0=1-a,w1=a*(1-b),w2=b;DW1=
  sunL.intensity=3.1*w0+3.3*w1+.85*w2;hemi.intensity=.1*w0+.06*w1+.2*w2;FOGU.fogSunD.value.copy(sunV);FOGU.fogSunC.value.copy(sunL.color).multiplyScalar(.5*w0+.5*w1+.04*w2);FOGU.uCl.value.y=QL===0||RM?0:.55*w0+.32*w1;FOGU.uCl.value.x=performance.now()/1000;
  const night=NIGHT=b;ffM.opacity=night;head.intensity=.6+night*9;head.angle=lerp(.5,.32,night);head.penumbra=lerp(.55,1,night);head.target.position.set(0,-.55,26);tail.intensity=night*.7;dustM.opacity=.4*(1-night)+.1;
  hemi.color.copy(S.fog.color);hemi.groundColor.setHex(0x3a3424);
- PLM.forEach(o=>{o.material.opacity=night*.95;o.visible=night>.02}); boards.forEach(m=>m.emissiveIntensity=night*.5);emis.forEach(([m,d,n])=>m.emissiveIntensity=lerp(d,n,night));
+ PLM.forEach(o=>{o.material.opacity=night*.95;o.visible=night>.02});emis.forEach(([m,d,n])=>{const e=m.emissiveIntensity=lerp(d,n,night);/* nappes de lumière éteintes le jour : pas dessinées du tout */if(m._add===undefined)m._add=!!(m.isMaterial&&m.transparent&&m.blending===T.AdditiveBlending&&m.color&&!m.color.getHex());if(m._add)m.visible=e>.004});
  finM.uniforms.night.value=night;finM.uniforms.gold.value=w1;finM.uniforms.dayK.value=w0;finM.uniforms.ex.value=lerp(.95-.22*w1,1.35,night);brightM.uniforms.th.value=lerp(1.7+1.6*w1,.9,night);
  updEnv(u);return night}
 
@@ -3562,7 +3534,7 @@ function frame(now){if(!BLD.rdy||document.documentElement.classList.contains('li
  // 2D: signs, gate banners and the name turn to face the side camera
  b2k+=((VIEW===1&&window.__side==null?1:0)-b2k)*Math.min(1,rdt*2.5);
  if(b2k>.0005||B2on){B2on=b2k>.0005;const k=b2k*b2k*(3-2*b2k);
-  for(const b of BB){b.g.quaternion.copy(b.qt);b.u+=((curPj===b.j?Math.max(0,s-1.5)/L:b.i/N)-b.u)*Math.min(1,rdt*3);const uu=Math.min(.9999,Math.max(0,b.u));curve.getPointAt(uu,_pa);curve.getTangentAt(uu,_pt);_pt.cross(UP).normalize();const cs=Math.sign(-side.dot(_pt))||1;v1.copy(_pa).addScaledVector(_pt,-cs*(W+7.5));v1.y=_pa.y-2;b.g.position.lerpVectors(b.p0,v1,k);_o.position.copy(v1);_o.lookAt(v2.copy(v1).addScaledVector(side,-10));b.g.quaternion.slerpQuaternions(b.qt,_o.quaternion,k)}
+  for(const b of BB){b.g.quaternion.copy(b.qt);b.u+=((curPj===b.j?Math.max(0,s-1.5)/L:b.i/N)-b.u)*Math.min(1,rdt*3);const uu=Math.min(.9999,Math.max(0,b.u));curve.getPointAt(uu,_pa);curve.getTangentAt(uu,_pt);_pt.cross(UP).normalize();const cs=Math.sign(-side.dot(_pt))||1;v1.copy(_pa).addScaledVector(_pt,-cs*(W+7.5));v1.y=_pa.y-2.3;b.g.scale.setScalar(lerp(1,.86,k));b.g.position.lerpVectors(b.p0,v1,k);_o.position.copy(v1);_o.lookAt(v2.copy(v1).addScaledVector(side,-10));b.g.quaternion.slerpQuaternions(b.qt,_o.quaternion,k)}
   for(const G of GATES)G.g.visible=k<.35;if(ST.g)for(const c of ST.g.children)if(!c.isLight)c.visible=k<.35;
   for(const f of FACE2D){const cs=Math.sign(-side.dot(SD[f.i]))||1;v1.copy(SP[f.i]).addScaledVector(SD[f.i],-cs*f.lat);v1.y=f.p0.y+f.dy;f.g.position.lerpVectors(f.p0,v1,k);_o.position.copy(v1);_o.lookAt(v2.copy(v1).addScaledVector(side,-10));f.g.quaternion.slerpQuaternions(f.qt||f.q0,_o.quaternion,k);f.g.scale.setScalar(lerp(1,f.sc,k));if(f.bd)f.bd.visible=k<.05}
   for(const gg of FIN.groups){v1.copy(PE).addScaledVector(TE,-1).addScaledVector(side,8);v1.y=PC.y+gg.userData.y;gg.position.lerpVectors(gg.userData.p0,v1,k);_o.position.copy(v1);_o.lookAt(v2.copy(v1).addScaledVector(side,-10));gg.quaternion.slerpQuaternions(gg.userData.q0,_o.quaternion,k);gg.scale.setScalar(lerp(1,cam.aspect<1?.6:.78,k))}}

@@ -298,10 +298,11 @@ export function posters(T, R, { near, far, load }) {
   /* photo décodée et réduite hors du fil principal : la peindre ne coûte presque plus rien */
   const photo = async src => {
     const im = new Image(); im.decoding = 'async'; im.src = src; await im.decode();
-    const w = Math.min(im.naturalWidth, Math.round(near * .56)); try { return await createImageBitmap(im, { resizeWidth: w, resizeHeight: Math.round(w * im.naturalHeight / im.naturalWidth), resizeQuality: 'high' }); } catch (x) { return im; }
+    const w = Math.min(im.naturalWidth, Math.round(near * .58)); try { return await createImageBitmap(im, { resizeWidth: w, resizeHeight: Math.round(w * im.naturalHeight / im.naturalWidth), resizeQuality: 'high' }); } catch (x) { return im; }
   };
   return {
-    add(t, pos, src, draw) { const e = { t, pos, src, draw, w: 0, im: null, st: 0 }; L.push(e); put(e, far, paint(e, far)); },
+    /* more : autres images, montrées tour à tour (toutes les 3 s) quand on est à moins de 80 m */
+    add(t, pos, src, draw, more) { const e = { t, pos, src, draw, w: 0, im: null, st: 0, more, k: 0, tm: 0, ims: [] }; L.push(e); put(e, far, paint(e, far)); },
     /* une seule étape par appel : peindre, puis envoyer à la carte graphique au passage suivant */
     run(p, idle = true) {
       if (todo) { const { e, w, c } = todo; todo = null; put(e, w, c); try { R.initTexture(e.t); } catch (x) {} return; }
@@ -309,6 +310,10 @@ export function posters(T, R, { near, far, load }) {
       for (const e of L) {
         const d = e.pos.distanceTo(p), w = d < 95 ? near : d > 130 ? far : e.w;
         if (e.st === 2 || w !== e.w && idle) { if (e.st === 2) e.st = 3; todo = { e, w, c: paint(e, w) }; return; }
+        if (idle && e.more && e.st === 3 && w === near && d < 80) {
+          const n = performance.now(); if (!e.tm) { e.tm = n; e.ims[0] = e.im; }
+          if (n - e.tm > 3000) { e.tm = n; const k = (e.k + 1) % e.more.length, ok = im => { e.ims[k] = im; e.im = im; e.k = k; e.st = 2; }; if (e.ims[k]) ok(e.ims[k]); else photo(e.more[k]).then(ok).catch(() => { e.more = null; }); return; }
+        }
       }
     }
   };
