@@ -19,6 +19,7 @@ import {REL_U,relSide,relaisPlan,relaisBuild} from './relais.js';
 import {AERO_IN,aeroPlan,aeroBuild} from './aero.js';
 import {SCI_IN,sciPlan,sciBuild} from './scierie.js';
 import {moissonPlan,moissonBuild} from './moisson.js';
+import {bivPlan,bivBuild} from './bivouac.js';
 import {envolPlan,envolBuild} from './envol.js';
 import {vignePlan,vigneBuild} from './vigne.js';
 import {placePlan,placeBuild} from './place.js';
@@ -199,7 +200,7 @@ const PX=new Float32Array(N+1),PZ=new Float32Array(N+1);SP.forEach((p,i)=>{PX[i]
 const near=(x,z)=>{let bi=0,bd=1e18;for(let i=0;i<=N;i+=2){const dx=x-PX[i],dz=z-PZ[i],q=dx*dx+dz*dz;if(q<bd){bd=q;bi=i}}return[bi,Math.sqrt(bd)]};
 const nz=(x,z)=>{let a=0,f=.006,am=22;for(let o=0;o<5;o++){a+=Math.sin(x*f+o*1.7+Math.cos(z*f*.7))*Math.cos(z*f*1.13+o*2.3)*am;f*=2.03;am*=.45}return a};
 const gh0=(x,z,ry,d)=>ry-.25+sm(9,80,d)*(nz(x,z)*.3+2+Math.min(d,500)*.025)+sm(200,520,d)*Math.max(0,nz(x*.5,z*.5))*1.2;
-const RAIL=railPlan({SP,TG,N}),CAST=castlePlan({SP,SD,N}),FAIR=fairPlan({SP,SD,N}),REL=relaisPlan({SP,SD,N}),AERO=aeroPlan({SP,SD,N}),SCI=sciPlan({SP,SD,N}),ENV=envolPlan({SP,SD,N}),VIG=vignePlan({SP,SD,N}),PLA=placePlan({SP,SD,N}),MOI=moissonPlan({SP,SD,N}),MOUL=moulinPlan({SP,N,near,gh0,W:6});
+const RAIL=railPlan({SP,TG,N}),CAST=castlePlan({SP,SD,N}),FAIR=fairPlan({SP,SD,N}),REL=relaisPlan({SP,SD,N}),AERO=aeroPlan({SP,SD,N}),SCI=sciPlan({SP,SD,N}),ENV=envolPlan({SP,SD,N}),VIG=vignePlan({SP,SD,N}),PLA=placePlan({SP,SD,N}),MOI=moissonPlan({SP,SD,N}),BIV=bivPlan({SP,SD,N}),MOUL=moulinPlan({SP,N,near,gh0,W:6});
 // finish: flat belvedere plaza at the end of the road, then the ground falls away into a valley
 const SEu=(L-26)/L,PE=curve.getPointAt(SEu),TE=curve.getTangentAt(SEu).setY(0).normalize(),PC=PE.clone().addScaledVector(TE,12),PR=16;
 // zones réservées rangées par cases de 32 m : on ne teste que les voisines (gh est appelé des centaines de milliers de fois au démarrage)
@@ -1474,7 +1475,7 @@ function gorgeCliffs(){const g=new T.Group();S.add(g);let sd0=77;const rr=()=>(s
 }
 // lake on the right, just before the first project signs
 const LKi=at(DU.lake),LK={r:40};{const p=SP[LKi].clone().addScaledVector(SD[LKi],W+61);LK.x=p.x;LK.z=p.z;LK.y=SP[LKi].y-1.3}
-EX.push(...RAIL.ex,...CAST.ex,...FAIR.ex,...MOUL.ex,...REL.ex,...AERO.ex,...SCI.ex,...ENV.ex,...VIG.ex,...PLA.ex,...MOI.ex);EX.push({x:LK.x,z:LK.z,r:LK.r+8,y:LK.y,flat:false,lake:true});
+EX.push(...RAIL.ex,...CAST.ex,...FAIR.ex,...MOUL.ex,...REL.ex,...AERO.ex,...SCI.ex,...ENV.ex,...VIG.ex,...PLA.ex,...MOI.ex,...BIV.ex);EX.push({x:LK.x,z:LK.z,r:LK.r+8,y:LK.y,flat:false,lake:true});
 const lakeY=(x,z,y)=>{const dx=x-LK.x,dz=z-LK.z,d=Math.hypot(dx,dz);if(d>LK.r+22)return y;const R=lakeR(LK.r,dx,dz);return lerp(LK.y-2.6+nz(x*3,z*3)*.02,y,sm(R-6,R+16,d))};
 // Ardèche stone village on the right
 const VILG=villagePlan({T,SP,SD,W,i:at(DU.vil),near,gh0}),VIL=[...VILG.houses];EX.push(...VILG.ex);
@@ -2113,6 +2114,10 @@ const lampM=new T.MeshStandardMaterial({color:0x333,emissive:0xfff0d0,emissiveIn
 
 /* ---------- finale: belvedere plaza, giant name letters, fireworks ---------- */
 const FW={bursts:[],t:0,rk:[],salvo:0},GB={n:0};const GAR={e:0,d:19,q:new T.Quaternion()};const ZL=new T.PointLight(0xff2a10,0,16,2);S.add(ZL);const FL={n:0};window.__gar=GAR;const FIN={groups:[],t:0};let finK=0;
+// intérieur de l'Atelier : pas dessiné tant que la porte est fermée (affiché quelques images à l'approche pour envoyer ses textures d'avance)
+function garIn(open){if(!GAR.bx||!window.__stg||window.__stg.left)return;if(!FIN.g.visible){GAR.vn=0;return}
+ if(!GAR.inn){GAR.inn=[];const [wx,dz]=GAR.bx,b=new T.Box3(),m=new T.Matrix4(),iv=new T.Matrix4();FIN.g.updateMatrixWorld(true);iv.copy(GAR.g.matrixWorld).invert();GAR.g.traverse(o=>{if(!(o.isMesh||o.isPoints||o.isSprite)||o.isInstancedMesh||!o.visible||o===GAR.door||o===GAR.doorB||!o.geometry)return;if(!o.geometry.boundingBox)o.geometry.computeBoundingBox();b.copy(o.geometry.boundingBox).applyMatrix4(m.multiplyMatrices(iv,o.matrixWorld));if(b.min.x>-wx&&b.max.x<wx&&b.min.z>.05&&b.max.z<dz)GAR.inn.push(o)})}
+ GAR.vn=(GAR.vn||0)+1;const v=!!open||GAR.vn<20;if(v!==GAR.iv){GAR.iv=v;for(const o of GAR.inn)o.visible=v}}
 function finale(){const g=new T.Group();S.add(g);FIN.g=g;const SDE=new T.Vector3(-TE.z,0,TE.x);
  // plaza asphalt with its own tiling, curb ring, painted circle
  const pvC=LM.cv(1024,1024),pvB=LM.cv(1024,1024),pa_=pvC.getContext('2d'),pb_=pvB.getContext('2d'),rr=LM.rr;
@@ -2198,7 +2203,7 @@ function finale(){const g=new T.Group();S.add(g);FIN.g=g;const SDE=new T.Vector3
   for(const z of[1.6,5,8.4])box(2*WX-.1,.26,.2,beamM,0,WH-.13,z);box(.2,.26,DZ-.1,beamM,0,RH-.42,DZ/2);
   // rideau métallique (animé), coffre, encadrement
   const dT=tex(256,512,(x,w,h)=>{const g_=x.createLinearGradient(0,0,0,16);x.fillStyle='#5a6067';x.fillRect(0,0,w,h);for(let k=0;k<32;k++){x.fillStyle='rgba(0,0,0,.4)';x.fillRect(0,k*16+13,w,3);x.fillStyle='rgba(255,255,255,.28)';x.fillRect(0,k*16,w,2)}x.fillStyle='rgba(80,40,20,.15)';for(let k=0;k<80;k++)x.fillRect(rr()*w,rr()*h,2+rr()*10,1)});
-  const dM=new T.MeshStandardMaterial({map:dT,metalness:.45,roughness:.62}),door=new T.Mesh(new T.PlaneGeometry(DW-.1,DH).translate(0,-DH/2,0),dM);door.position.set(0,DH,.02);door.rotation.y=PI;door.castShadow=true;G.add(door);GAR.door=door;
+  const dM=new T.MeshStandardMaterial({map:dT,metalness:.45,roughness:.62}),door=new T.Mesh(new T.PlaneGeometry(DW-.1,DH).translate(0,-DH/2,0),dM);door.position.set(0,DH,.02);door.rotation.y=PI;door.castShadow=true;G.add(door);GAR.door=door;GAR.bx=[WX,DZ];
   const dB=door.clone();dB.rotation.y=0;dB.position.z=-.02;G.add(dB);GAR.doorB=dB;box(DW+.3,.5,.5,blackM,0,DH+.22,.38);
   for(const x of[-1,1])box(.2,DH+.1,.26,trimM,x*(DW/2+.1),DH/2,-.04);box(DW+.6,.2,.26,trimM,0,DH+.1,-.04);
   // fenêtres : encadrements crème, croisillons, lumière chaude (dehors et dedans)
@@ -2705,6 +2710,7 @@ function* deco(){
    FARB.push(()=>{DECO.sci=sciBuild({T,S,ARCH,LM,QL,MOB,RM,emis,mergeGeometries,TX,A:SCI,hAt:TX.hAt||hAtG})});
    FARB.push(()=>{DECO.envol=envolBuild({T,S,LM,QL,MOB,RM,mergeGeometries,A:ENV,hAt:TX.hAt||hAtG})});
    FARB.push(()=>{DECO.moi=moissonBuild({T,S,ARCH,LM,QL,MOB,RM,emis,mergeGeometries,A:MOI,hAt:TX.hAt||hAtG})});
+   FARB.push(()=>{DECO.biv=bivBuild({T,S,LM,QL,MOB,RM,emis,A:BIV,hAt:TX.hAt||hAtG})});
    FARB.push(()=>{DECO.pla=placeBuild({T,S,ARCH,LM,QL,MOB,RM,emis,mergeGeometries,tileRoofG,A:PLA,hAt:TX.hAt||hAtG})});
    FARB.push(()=>{DECO.vig=vigneBuild({T,S,ARCH,LM,QL,MOB,RM,emis,mergeGeometries,tileRoofG,A:VIG,hAt:TX.hAt||hAtG})});
    FARB.push(()=>{DECO.moul=moulinBuild({T,S,ARCH,LM,QL,MOB,RM,emis,mergeGeometries,tileRoofG,A:MOUL,hAt:TX.hAt||hAtG})});
@@ -2957,7 +2963,7 @@ function decoUpd(dt,t,u,spd){if(!DECO.rain)return;const tt=RM?0:t;if(DECO.stand)
  // water
  if(DECO.rv)for(const [x,sp] of DECO.rv)x.offset.y=tt*sp;if(DECO.wf)DECO.wf.forEach((x,k)=>x.offset.y=tt*(1.4+k*.6));
  if(DECO.mist&&Math.abs(s-DU.bridge*L)<260){const D=DECO.mist,a_=D.mp,o=D.mo;for(let k=0;k<D.n;k++){const ph=o[k*4+3]*6.28,f=((o[k*4]+tt*(.05+o[k*4+1]*.06))%1);const r=(o[k*4+1]-.5)*9+Math.sin(tt*.6+ph)*1.2;a_[k*3]=D.c.x+D.S.x*(r*.2-f*2)+D.A.x*(o[k*4+2]-.5)*11;a_[k*3+1]=D.c.y+f*16;a_[k*3+2]=D.c.z+D.S.z*(r*.2-f*2)+D.A.z*(o[k*4+2]-.5)*11}D.o.geometry.attributes.position.needsUpdate=true;D.o.material.opacity=.3+.06*Math.sin(tt*.8)}
- if(DECO.cast)DECO.cast.upd(tt);if(DECO.fair)DECO.fair.upd(tt,cam.position);if(DECO.moul)DECO.moul.upd(tt,cam.position);if(DECO.aero)DECO.aero.upd(tt,cam.position);if(DECO.sci)DECO.sci.upd(tt,cam.position);if(DECO.envol)DECO.envol.upd(tt,cam.position);if(DECO.vig)DECO.vig.upd(tt,cam.position);if(DECO.pla)DECO.pla.upd(tt,cam.position);if(DECO.moi)DECO.moi.upd(tt,cam.position);if(DECO.rail)DECO.rail.upd(tt,RAIL_U*L-s);
+ if(DECO.cast)DECO.cast.upd(tt);if(DECO.fair)DECO.fair.upd(tt,cam.position);if(DECO.moul)DECO.moul.upd(tt,cam.position);if(DECO.aero)DECO.aero.upd(tt,cam.position);if(DECO.sci)DECO.sci.upd(tt,cam.position);if(DECO.envol)DECO.envol.upd(tt,cam.position);if(DECO.vig)DECO.vig.upd(tt,cam.position);if(DECO.pla)DECO.pla.upd(tt,cam.position);if(DECO.moi)DECO.moi.upd(tt,cam.position);if(DECO.biv)DECO.biv.upd(tt,cam.position);if(DECO.rail)DECO.rail.upd(tt,RAIL_U*L-s);
  if(DECO.lakeB&&DECO.lake.visible)DECO.lakeB.upd(tt);
  if(DECO.pyl)for(const p of DECO.pyl)p.visible=!(VIEW===1&&b2k>.3&&cam.position.distanceTo(p.position)<34);
  DECO.lake.visible=Math.abs(s-DU.lake*L)<(VIEW===1?600:380);if(DECO.lakeU)DECO.lakeU.value=tt;
@@ -3512,7 +3518,7 @@ function frame(now){if(!BLD.rdy||document.documentElement.classList.contains('li
  finK+=((started?sm(S1-34,S1-3,s):0)-finK)*Math.min(1,dt*1.5);
  if(LET.length||FW.n){const fw=finK>.35&&(GAR.xm||fT>8.5?tS:s)>S1-8;if(!fw&&fT>8.5&&!RM&&!GAR.xm&&GAR.pth){GAR.xm=1;GAR.x=0;hd=PI;hw=0;dirT=-1;lane=0}
   if(GAR.xm){if(fw){GAR.x-=rdt/1.4;if(GAR.x<=0)GAR.xm=GAR.x=0}else{GAR.x+=rdt/4.2;if(GAR.hx!=null)GAR.x=GAR.hx;if(GAR.x>=1){GAR.xm=GAR.x=0;fT=3}}}else if(fw)fT=Math.min(21,fT+rdt);else fT=Math.max(0,fT-rdt*3)}const XG=GAR.xm?GAR.x:0,xe=sm(0,.45,XG);const cr=RM?0:sm(0,7,fT);
- const DOOR=RM?(finK>.9?1:0):sm(1,3.2,fT),ENT=RM?DOOR:sm(3,8.5,fT),INS=(RM?DOOR:sm(5.5,10.5,fT))*(1-xe),OPN=(RM?INS:sm(16,19.5,fT))*(1-sm(0,.25,XG)),EC=ENT*(1-sm(.55,1,XG));GAR.ins=INS;GAR.opn=OPN;if(FIN.g&&!prWarm)FIN.g.visible=s>S1-260;GAR.pk=(RM?INS:sm(8.6,10.6,fT))*(1-sm(0,.12,XG));{const a=GAR.pf||0,b=fT,X=v=>(a<v&&b>=v)||(a>v&&b<=v);if(X(1)&&b>a||X(3.2)&&b<a)sfx('door',.8);if(b>a&&(X(.4)||X(.55)||X(.8)||X(.9)))sfx('buzz');if(X(16)&&b>a||X(19.5)&&b<a)sfx('slide');GAR.pf=b;
+ const DOOR=RM?(finK>.9?1:0):sm(1,3.2,fT),ENT=RM?DOOR:sm(3,8.5,fT),INS=(RM?DOOR:sm(5.5,10.5,fT))*(1-xe),OPN=(RM?INS:sm(16,19.5,fT))*(1-sm(0,.25,XG)),EC=ENT*(1-sm(.55,1,XG));GAR.ins=INS;GAR.opn=OPN;if(FIN.g&&!prWarm){FIN.g.visible=s>S1-260;garIn(DOOR>0||INS>0||GAR.xm)}GAR.pk=(RM?INS:sm(8.6,10.6,fT))*(1-sm(0,.12,XG));{const a=GAR.pf||0,b=fT,X=v=>(a<v&&b>=v)||(a>v&&b<=v);if(X(1)&&b>a||X(3.2)&&b<a)sfx('door',.8);if(b>a&&(X(.4)||X(.55)||X(.8)||X(.9)))sfx('buzz');if(X(16)&&b>a||X(19.5)&&b<a)sfx('slide');GAR.pf=b;
   if(INS>.4&&sound){GAR.ck=(GAR.ck||0)-rdt;if(GAR.ck<0){GAR.ck=.04+Math.random()*.3;sfx('crk',.35+.65*OPN)}}}
  if(GAR.sl){GAR.sl[0].position.x=-GAR.sl[0].userData.x0-OPN*2.2;GAR.sl[1].position.x=GAR.sl[1].userData.x0+OPN*2.2;if(OPN>.6&&!GAR.sv){GAR.sv=1;FW.salvo=18;FW.t=0}else if(OPN<.1)GAR.sv=0;FW.lo=INS>.5;if(FW.pm)FW.pm.size=(MOB?2:1.7)*(1-.45*INS);
   const on=INS>.9&&!PRD.on;if(on!==!!GAR.ac){GAR.ac=on;for(const h of GAR.hit){const i=ACT.indexOf(h);if(on&&i<0)ACT.push(h);else if(!on&&i>=0)ACT.splice(i,1)}if(on&&!GAR.tt){GAR.tt=1;setTimeout(()=>GAR.ac&&toast('Clique sur un cadre pour ouvrir le projet'),2500)}}}
