@@ -373,7 +373,7 @@ if(!document.documentElement.classList.contains('m')){var B='https://cdn.jsdeliv
 <script type="module">
 /* un fichier ancien resté en mémoire du navigateur peut empêcher le démarrage : on les redemande tous une fois, puis on propose la version sans 3D */
 const m=document.documentElement.classList.contains('m');
-import(m?'./mobile.js':'./app.js').catch(async e=>{console.error(e);let k='1';try{k=sessionStorage.getItem('lt-boot');sessionStorage.setItem('lt-boot','1');sessionStorage.removeItem('lt-diag')}catch(_){}
+import(m?'./mobile.js':'./app.js').catch(async e=>{console.error(e);let k='1';try{k=sessionStorage.getItem('lt-boot');sessionStorage.setItem('lt-boot','1')}catch(_){}
  if(!k){const L=new Set(['./app.js','./index.html',...performance.getEntriesByType('resource').map(r=>r.name).filter(u=>u.startsWith(location.origin)&&/\.js(\?|$)/.test(u))]);await Promise.all([...L].map(u=>fetch(u,{cache:'reload'}).catch(()=>{})));location.reload();return}
  if(m)return;const d=document.createElement('div');d.className='slow';d.setAttribute('role','alertdialog');d.setAttribute('aria-label','Chargement impossible');d.innerHTML='<p><b>La 3D n\u2019a pas pu démarrer.</b> Recharge la page ou lis la version roadbook.</p><div class="row"></div>';
  for(const [t,f] of [['Recharger',()=>{try{sessionStorage.removeItem('lt-boot')}catch(_){}location.reload()}],['Version roadbook',()=>window.ltMode('rb')]]){const b=document.createElement('button');b.type='button';b.className='btn';b.textContent=t;b.onclick=f;d.querySelector('.row').appendChild(b)}document.body.appendChild(d)}).then(()=>{if(window.__R)try{sessionStorage.removeItem('lt-boot')}catch(_){}})</script>
