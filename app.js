@@ -3470,12 +3470,12 @@ AD.f=[];AD.floor=0;AD.cpu=0;
 function adapt(rdt){if(document.hidden||prWarm)return;AD.hold-=rdt;if(AD.hold>0){AD.f.length=0;AD.t=0;return}AD.f.push(rdt);AD.t+=rdt;if(AD.t<.9||AD.f.length<4)return;
  const a=AD.f.sort((x,y)=>x-y),n=Math.max(1,Math.ceil(a.length*.9));let dt=0;for(let i=0;i<n;i++)dt+=a[i]/n;AD.f=[];AD.t=0;AD.ema=dt;const p85=a[Math.floor(a.length*.85)],fps=1/dt,rough=p85>.024&&p85>dt*1.25&&window.__lod===1,now=performance.now(),c30=Math.abs(fps-30)<.9,last=RG.length-1;
  // 30 images/s pile malgré deux allègements : plafond du navigateur (économie d'énergie), inutile de sacrifier l'image
- if(AD.cap){if(fps>27.5)return;AD.cap=0;AD.nocap=1}
+ if(AD.cap){if(c30)return;AD.cap=0;AD.n30=0;if(fps<30)AD.nocap=1}
  if(AD.floor&&now-AD.fT>15e4)AD.floor=0;
  if(fps<50||rough){AD.ok=0;
   if(c30&&!AD.nocap){if(!AD.n30)AD.r30=RGI;AD.n30=(AD.n30||0)+1;if(AD.n30>2||RGI===last){AD.cap=1;setRung(AD.r30);AD.hold=2;return}}else AD.n30=0;
   if(AD.up&&now-AD.up<1e4){AD.floor=RGI+1;AD.fT=now}AD.up=0;
-  if(RGI<last){setRung(Math.max(c30?Math.min(last,RGI+2):RGI+1,fps>=50?RGI+1:fitRung(dt,.0155,RGI+1)));AD.hold=.7}
+  if(RGI<last){setRung(Math.max(c30?Math.min(last,RGI+2):RGI+1,fps>=50||fps>20&&window.__lod!==1?RGI+1:fitRung(dt,.0155,RGI+1)));AD.hold=.7}
   else if(fps<24){if(++AD.bad>=3&&!AD.asked){AD.asked=true;slowAsk()}}else AD.bad=0}
  else{AD.n30=0;AD.bad=0;if(fps>57&&RGI>AD.floor&&!(window.__stg&&window.__stg.left)){/* de la marge mesurée : on monte vite ; sinon prudemment */const sure=GPT.ms&&GPT.ms*RC[RGI-1]/RC[RGI]<9&&AD.cpu<9;if(++AD.ok>=(sure?2:5)){setRung(RGI-1);AD.up=now;AD.ok=0;AD.hold=.7}}else AD.ok=0}}
 /* mesures affichées à l'écran (menu ≡ ou ?diag) : rien n'est envoyé */
