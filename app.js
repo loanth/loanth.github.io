@@ -3482,7 +3482,6 @@ function adapt(rdt){if(document.hidden||prWarm)return;AD.hold-=rdt;if(AD.hold>0)
 /* mesures affichées à l'écran (menu ≡ ou ?diag) : rien n'est envoyé */
 function diag(on){try{on?sessionStorage.setItem('lt-diag','1'):sessionStorage.removeItem('lt-diag')}catch(e){}if(DIAG){DIAG.off();DIAG=null}if(!on)return;
  import('./diag.js').then(m=>{DIAG=m.default({R,AD,GT:GPT,RI,QL,QAUTO,close:()=>diag(false),get:()=>({rung:RGI,lv:LV,dpr:DPR,u:s/L,kmh:kmhE.textContent,started,where:PRD.on?'projet '+(PRD.j+1):VIS.f?'visite':'route',left:window.__stg?window.__stg.left:-1,lod:window.__lod})})}).catch(e=>console.warn('diag',e))}window.__diag=diag;
-let DG=/[?&]diag\b/.test(location.search);try{DG=DG||sessionStorage.getItem('lt-diag')==='1'}catch(e){}if(DG)diag(true);
 function slowAsk(){const d=document.createElement('div');d.className='slow';d.setAttribute('role','alertdialog');d.setAttribute('aria-label','Affichage lent');
  d.innerHTML='<p><b>Ton ordinateur a du mal avec la 3D.</b> Tu peux passer en qualité basse ou lire la version roadbook.</p><div class="row"></div>';const row=d.querySelector('.row');
  const b=(t,f,c)=>{const e=document.createElement('button');e.type='button';e.className='btn'+(c?' go':'');e.textContent=t;e.onclick=f;row.appendChild(e)};
@@ -3678,7 +3677,7 @@ async function boot(){
  // rien n'est dessiné tant que les shaders compilent en parallèle et que les textures montent par tranches : la page de départ reste fluide
  const rP=Promise.all([wP,iP,...IMG]).then(([l])=>{NEAR.push(...l);updEnv(0,true);return STG.near(ST0)}).then(l=>uploadTextures(R,NEAR.concat(l))).catch(e=>console.warn('warm',e)).then(async()=>{try{finM.uniforms.grK.value=.1;finM.uniforms.spd.value=0;render();await calib()}catch(e){console.warn('1re image',e)}BLD.rdy=true;performance.mark('pret');skies()});
  cam.position.copy(SP[0]).add(V(-3,1.2,-5));camLook.copy(SP[0]);
- scrollTo(0,0);requestAnimationFrame(loop);
+ scrollTo(0,0);requestAnimationFrame(loop);try{if(/[?&]diag\b/.test(location.search)||sessionStorage.getItem('lt-diag')==='1')diag(true)}catch(e){console.warn('diag',e)}
  rP.then(()=>fP).then(()=>STG.far(()=>bike.position,l=>uploadTextures(R,l,5))).then(()=>lateP).then(async L4=>{const old=new Set(S.children);const q=i=>L4[i]&&L4[i].scene;Object.assign(MODELS,{grass2:q(0),flower:q(1),fern:q(2),rocks:q(3)});try{BLD.late&&BLD.late()}catch(e){console.warn('late',e)}const nw=S.children.filter(o=>!old.has(o)&&o.visible);for(const o of nw)o.visible=false;await warmA();await uploadTextures(R,S);for(const o of nw)o.visible=true}).then(()=>new Promise(r=>(window.requestIdleCallback||(f=>setTimeout(f,60)))(r,{timeout:1500}))).then(()=>{const rk=[splitNear(T,S,TC,ROCK),splitNear(T,S,TC,FERN,40,230,.07)];TC.scan();window.__lod=0;TC.lods().then(async()=>{for(const f of rk)await f();farDone();SLIM.free();window.__lod=1}).catch(e=>console.warn('lod',e));HIRES.unshift([TX.imp,'fir_imp_col.webp'],[TX.impN,'fir_imp_nor.webp'],[r[7],'alps_field_bg.webp']);return hires()});
  const idle=window.requestIdleCallback||(f=>setTimeout(f,1));setTimeout(()=>idle(()=>PRJ.forEach((p,j)=>{if(!PMOD[p.k])import('./env/'+p.k+'.js').then(m=>PMOD[p.k]=PMOD[p.k]||m).catch(()=>{})})),9000);
 /* lien direct vers une section (#parcours, #competences…) : on y va sans la cinématique de départ */
