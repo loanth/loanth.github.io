@@ -63,7 +63,7 @@ const QL=window.__QL=window.ltQ!=null?window.ltQ:(()=>{let o=null;try{o=localSto
  let g='';try{const x=R.getContext(),d=x.getExtension('WEBGL_debug_renderer_info');g=String(d?x.getParameter(d.UNMASKED_RENDERER_WEBGL):x.getParameter(x.RENDERER))}catch(e){}window.__GPU=g;
  const c=navigator.hardwareConcurrency||4,m=navigator.deviceMemory||8;
  if(/swiftshader|llvmpipe|software|basic render|mali|adreno|powervr|gma|intel.*\b(hd|uhd) graphics/i.test(g)||c<=2||m<=2)return 0;
- if(/intel|iris|radeon(\(tm\))? graphics|vega \d\b|geforce (mx|gt )|mx\d{3}/i.test(g)||c<=4||m<=4||MOBUI)return 1;return 2})();
+ if(/intel|iris|radeon(\(tm\))? graphics|vega \d\b|geforce (mx|gt )|mx\d{3}/i.test(g)||c<=4||m<=4||MOBUI)return 1;return /rtx|\brx ?[5679]\d{3}|radeon pro w\d|gtx 1(66|07|08)\d|arc\W.{0,6}[ab]\d{3}|apple m\d+ (pro|max|ultra)/i.test(g)?2:1})();/* haute : seulement les cartes puissantes reconnues */
 const QAUTO=(()=>{try{return !localStorage.getItem('lt-q')}catch(e){return true}})();
 const MOB=MOBUI||QL===0;/* définition plafonnée en nombre de pixels : un écran 1440p ou 4K coûterait sinon deux à quatre fois plus qu'un écran 1080p */
 const PXM=[.95e6,1.45e6,2.1e6][QL],dprMax=()=>Math.min(devicePixelRatio,QL===2?1.25:1,Math.sqrt(PXM/(innerWidth*innerHeight)));let DPR0=dprMax(),DPR=DPR0;R.setPixelRatio(DPR);R.setSize(innerWidth,innerHeight);
@@ -168,9 +168,18 @@ makeRT();
 const pass=(m,src,dst)=>{m.uniforms.t.value=src;FQ.material=m;R.setRenderTarget(dst);R.render(FS,FC)};
 let _shF=null;const RI=window.__ri={c:0,t:0};let shF=0;
 /* allègement en direct quand la machine ne suit pas : 0 rien, 1 sans occlusion ambiante, 2 sans MSAA, ombres deux fois moins fines, moins d'herbe, 3 encore moins d'herbe, 4 presque plus d'herbe ni de petits objets */
-let LV=0;const FRGL=[],VGL=[];function setLV(v){LV=AD0.lv=AD.lv=Math.max(0,Math.min(4,v));for(const q of FRGL)q.visible=LV<1;GC.density([.5,.4,.3,.2,.1][LV]);for(const q of VGL)q.I.count=Math.ceil(q.n*[.7,.6,.45,.3,.2][LV]);TC.coarse([1,1.2,1.6,2.2,3.5][LV]);const n=LV>1||MOB||!R.capabilities.isWebGL2?0:2;if(rtM.samples!==n)makeRT();
+let LV=0;const FRGL=[],VGL=[];function setLV(v){LV=AD0.lv=AD.lv=Math.max(0,Math.min(4,v));for(const q of FRGL)q.visible=LV<1;GC.density([.5,.4,.3,.2,.1][LV]);for(const q of VGL)q.I.count=Math.ceil(q.n*[.7,.6,.45,.3,.2][LV]);TC.coarse([1,1.2,1.6,2.2,3.5][LV]*[1.7,1.35,1][QL]);const n=LV>1||MOB||!R.capabilities.isWebGL2?0:2;if(rtM.samples!==n)makeRT();
  const z=(QL<1?1024:QL<2?2048:4096)>>(LV>1?1:0),sh=sunL.shadow;if(QL>0&&sh.mapSize.x!==z){sh.mapSize.set(z,z);if(sh.map){sh.map.dispose();sh.map=null}R.shadowMap.needsUpdate=true}}
-function render(){const sk=LV>3?4:LV>1?3:2;R.shadowMap.autoUpdate=sk===1;if(sk>1&&shF++%sk===0)R.shadowMap.needsUpdate=true;if(!PRS){GC.run(cam);if(BLD.rdy){TC.run(cam,innerHeight*DPR);if(window.__stg&&window.__stg.left===0)FARG.run(cam.position)}}if(VIEW===2&&!PRS&&(mirF++&1)===0){R.setRenderTarget(mirRT);R.render(S,mirCam)}R.setRenderTarget(rtM);R.render(PRS||S,cam);RI.c=R.info.render.calls;RI.t=R.info.render.triangles;
+/* temps réel de la carte graphique, quand le navigateur sait le donner (Chrome, Edge) : une image sur cinq */
+const GPT={x:R.capabilities.isWebGL2?R.getContext().getExtension('EXT_disjoint_timer_query_webgl2'):null,q:[],n:0,on:null,ms:0,max:0};
+function gtBeg(){if(!GPT.x)return;const g=R.getContext();while(GPT.q.length){const q=GPT.q[0];if(!g.getQueryParameter(q,g.QUERY_RESULT_AVAILABLE))break;const v=g.getQueryParameter(q,g.QUERY_RESULT)/1e6;GPT.q.shift();g.deleteQuery(q);if(!g.getParameter(GPT.x.GPU_DISJOINT_EXT)&&v>0&&v<4000){GPT.ms=GPT.ms?GPT.ms*.8+v*.2:v;GPT.max=Math.max(GPT.max*.97,v)}}
+ if(GPT.n++%5===0&&GPT.q.length<4){GPT.on=g.createQuery();g.beginQuery(GPT.x.TIME_ELAPSED_EXT,GPT.on)}}
+function gtEnd(){if(!GPT.on)return;R.getContext().endQuery(GPT.x.TIME_ELAPSED_EXT);GPT.q.push(GPT.on);GPT.on=null}
+/* reflets (lac, route mouillée) : chacun redessine tout le décor ; pas à chaque image, et jamais en même temps que les ombres */
+let shNow=false;function thin(o,every){const f=o.onBeforeRender;let n=1e3;o.onBeforeRender=function(r,sc,c){if(++n<every()||shNow&&n<900&&n<every()+2)return;n=0;f.call(o,r,sc,c)}}
+/* positions : calculées une fois par image, et pas pour les ensembles masqués */
+function render(){gtBeg();try{if(PRS)render0();else{for(const o of S.children)if(o.visible)o.updateMatrixWorld();S.matrixWorldAutoUpdate=false;try{render0()}finally{S.matrixWorldAutoUpdate=true}}}finally{gtEnd()}}
+function render0(){const sk=LV>3?4:LV>1?3:2;R.shadowMap.autoUpdate=sk===1;shNow=false;if(sk>1&&shF++%sk===0){R.shadowMap.needsUpdate=true;shNow=QL>0}if(!PRS){GC.run(cam);if(BLD.rdy){TC.run(cam,innerHeight*DPR);if(window.__stg&&window.__stg.left===0)FARG.run(cam.position)}}if(VIEW===2&&!PRS&&(mirF++&1)===0){R.setRenderTarget(mirRT);R.render(S,mirCam)}R.setRenderTarget(rtM);R.render(PRS||S,cam);RI.c=R.info.render.calls;RI.t=R.info.render.triangles;
  if(LV>0)finM.uniforms.aoK.value=0;else if(rtO&&rtM.depthTexture){const c0=PRS?cam:cam;aoM.uniforms.d.value=rtM.depthTexture;aoM.uniforms.pj.value.set(c0.projectionMatrix.elements[0],c0.projectionMatrix.elements[5]);aoM.uniforms.nf.value.set(c0.near,c0.far);pass(aoM,null,rtO);finM.uniforms.ao.value=rtO.texture;finM.uniforms.aoK.value=window.__noao?0:.9}
  pass(brightM,rtM.texture,rtA);
  blurM.uniforms.d.value.set(1/rtA.width,0);pass(blurM,rtA.texture,rtB);blurM.uniforms.d.value.set(0,1/rtA.height);pass(blurM,rtB.texture,rtA);
@@ -275,7 +284,7 @@ vec3 rVo(vec2 p){vec2 i=floor(p),f=fract(p),mr=vec2(0.),mi=vec2(0.);float md=8.;
  roadM.customProgramCacheKey=()=>'roadw5';
  const road=new T.Mesh(ribbon(-W,W,.04,10),roadM);road.receiveShadow=true;road.renderOrder=4;/* route, sol puis ciel dessinés après le reste : on ne calcule pas ce qui est caché */road.layers.set(1);S.add(road);
  // miroir de la route mouillée (zone de pluie seulement, QL>0) : rendu du décor inversé, échantillonné par le shader de la route
- if(QL>0&&!MOB&&Reflector){RFL=new Reflector(new T.PlaneGeometry(400,400),{textureWidth:Math.round(innerWidth*(QL===2?.45:.3)),textureHeight:Math.round(innerHeight*(QL===2?.45:.3)),clipBias:.05});RFL.rotation.x=-PI/2;RFL.material.colorWrite=false;RFL.material.depthWrite=false;RFL.renderOrder=-5;RFL.frustumCulled=false;RFL.visible=false;S.add(RFL);RFU.t.value=RFL.getRenderTarget().texture;RFU.m.value=RFL.material.uniforms.textureMatrix.value}
+ if(QL>0&&!MOB&&Reflector){RFL=new Reflector(new T.PlaneGeometry(400,400),{textureWidth:Math.round(innerWidth*(QL===2?.45:.3)),textureHeight:Math.round(innerHeight*(QL===2?.45:.3)),clipBias:.05});RFL.rotation.x=-PI/2;RFL.material.colorWrite=false;RFL.material.depthWrite=false;RFL.renderOrder=-5;RFL.frustumCulled=false;RFL.visible=false;S.add(RFL);thin(RFL,()=>LV>1?4:2);RFU.t.value=RFL.getRenderTarget().texture;RFU.m.value=RFL.material.uniforms.textureMatrix.value}
  const lt=tex(256,1024,(x,w,h)=>{x.clearRect(0,0,w,h);x.fillStyle='rgba(240,236,226,.92)';x.fillRect(14,0,10,h);x.fillRect(w-24,0,10,h);x.fillRect(123,0,10,420);
   x.globalCompositeOperation='destination-out';for(let i=0;i<9000;i++){x.fillStyle=`rgba(0,0,0,${.15+Math.random()*.5})`;x.fillRect(Math.random()*w,Math.random()*h,1,1+(Math.random()<.2))}x.globalCompositeOperation='source-over'});
  lt.wrapT=T.RepeatWrapping;
@@ -2652,7 +2661,7 @@ function* deco(){
     uniforms:{color:{value:null},tDiffuse:{value:null},textureMatrix:{value:null},time:WU,deep:{value:new T.Color(0x0c3440)},nmap:{value:lkN},R:{value:LK.r},C:{value:new T.Vector2(LK.x,LK.z)}},
     vertexShader:'uniform mat4 textureMatrix;varying vec4 vUv;varying vec3 vW;void main(){vUv=textureMatrix*vec4(position,1.);vW=(modelMatrix*vec4(position,1.)).xyz;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
     fragmentShader:'uniform vec3 color,deep;uniform sampler2D tDiffuse,nmap;uniform float time,R;uniform vec2 C;varying vec4 vUv;varying vec3 vW;'+LKG+'void main(){vec2 p=vW.xz;vec3 n1=texture2D(nmap,p*.09+vec2(time*.011,time*.006)).xyz*2.-1.,n2=texture2D(nmap,p*.31-vec2(time*.019,-time*.012)).xyz*2.-1.,n3=texture2D(nmap,p*1.1+vec2(time*.03,-time*.02)).xyz*2.-1.;vec2 g=n1.xy+n2.xy*.6+n3.xy*.25;vec4 uv=vUv;uv.xy+=g*.014*uv.w;vec3 r=texture2DProj(tDiffuse,uv).rgb;vec3 V=normalize(cameraPosition-vW);vec3 N=normalize(vec3(g.x*.3,1.,g.y*.3));float fr=.06+.94*pow(1.-max(dot(V,N),0.),4.);float d=length(p-C)-lkR(p-C,R);float sh=smoothstep(-13.,0.,d);vec3 body=mix(deep,vec3(.09,.3,.29),sh*.85);vec3 col=mix(body,r*vec3(.86,.93,.95),clamp(fr+.1,0.,1.));float nn=texture2D(nmap,p*.17+time*.004).r*.6+texture2D(nmap,p*.5-time*.006).g*.4;float band=smoothstep(-1.1,-.1,d+nn*.5)*(1.-smoothstep(.1,.5,d));float foam=band*smoothstep(.5,.75,nn+band*.1);col=mix(col,vec3(.8,.84,.82),foam*.5);col+=vec3(.9,.95,1.)*pow(max(g.x+g.y,0.),6.)*.06;float a=mix(1.,.42,smoothstep(-4.5,-.1,d));a=max(a,foam*.8);gl_FragColor=vec4(col,a);}'}});
-   lake.material.transparent=true;lake.material.depthWrite=false}
+   lake.material.transparent=true;lake.material.depthWrite=false;thin(lake,()=>(LV>1?4:2)*(cam.position.distanceTo(lake.position)>110?3:1))}
   else{lkN.repeat.set(9,9);lake=new T.Mesh(geo,new T.MeshStandardMaterial({color:0x1f5a66,roughness:.05,metalness:.7,normalMap:lkN,normalScale:new T.Vector2(.5,.5),transparent:true,opacity:.92}))}
   lake.rotation.x=-PI/2;lake.position.set(LK.x,LK.y,LK.z);lake.renderOrder=1;S.add(lake);DECO.lake=lake;if(lake.material.uniforms&&lake.material.uniforms.time)DECO.lakeU=lake.material.uniforms.time;DECO.lkN=MOB?lkN:null;
   yield;{const p=SP[LKi];DECO.lakeB=lakeBuild({T,S,ARCH,LM,QL,MOB,ANI,emis,mergeGeometries,LK,dir:V(p.x-LK.x,0,p.z-LK.z).normalize(),hAt:TX.hAt||hAtG})}yield;
@@ -3192,10 +3201,11 @@ $('#again').onclick=()=>scrollTo({top:0,behavior:RM?'auto':'smooth'});
  h+='<div class="h">Études et entreprise</div>'+CAMPUS.map(b=>it(b.u-.015,b.t)).join('');
  h+='<div class="h">Projets</div>'+PROJ.map((p,j)=>it(PF[j]-.02,p[0])).join('');
  const QN=['Basse','Moyenne','Haute'];h+='<div class="h">Qualité graphique</div><div class="qsel" role="group" aria-label="Qualité graphique">'+[['a','Auto ('+QN[QL].toLowerCase()+')'],['2','Haute'],['1','Moyenne'],['0','Basse']].map(([k,t])=>`<button type="button" data-q="${k}" aria-pressed="${QAUTO?k==='a':k===String(QL)}">${t}</button>`).join('')+'</div>';
+ h+='<button type="button" data-dg="1">Afficher les mesures (lag)</button>';
  if(matchMedia('(pointer:fine)').matches){const K=(k,t)=>`<li><span>${k.split(' ').map(x=>`<kbd>${x}</kbd>`).join(' ')}</span>${t}</li>`;h+='<div class="h">Clavier</div><ul class="kb">'+K('↑ ↓','avancer, reculer')+K('← →','changer de file')+K('Q E','tourner la caméra')+K('C','changer de vue')+K('H','klaxon')+K('P','photo de la scène')+K('L','appel de phares')+K('?','ouvrir ce menu')+K('Échap','fermer')+'</ul>'}
  h+='<div class="h achh">Succès</div><ul class="achl"></ul>';h+='<div class="h rah" hidden>Album des flashs</div><div class="ralb" hidden></div>';
  gl.innerHTML=h;ralbInit();achList();const tog=o=>{gp.hidden=!o;gb.setAttribute('aria-expanded',o)};addEventListener('keydown',e=>{if(e.key!=='?'||(e.target.closest&&e.target.closest('input,textarea'))||PRD.on)return;e.preventDefault();tog(gp.hidden);if(!gp.hidden){const f=gl.querySelector('button');f&&f.focus()}});
- gl.addEventListener('click',e=>{const q=e.target.closest('[data-q]');if(!q)return;e.stopPropagation();try{if(q.dataset.q==='a')localStorage.removeItem('lt-q');else localStorage.setItem('lt-q',q.dataset.q)}catch(_){}location.reload()},true);
+ gl.addEventListener('click',e=>{if(e.target.closest('[data-dg]')){e.stopPropagation();window.__diag&&window.__diag(true);tog(false);return}const q=e.target.closest('[data-q]');if(!q)return;e.stopPropagation();try{if(q.dataset.q==='a')localStorage.removeItem('lt-q');else localStorage.setItem('lt-q',q.dataset.q)}catch(_){}location.reload()},true);
  gb.onclick=()=>tog(gp.hidden);gl.onclick=e=>{const b=e.target.closest('button');if(!b)return;const f=+b.dataset.f;f?goF(f):scrollTo({top:0,behavior:RM?'auto':'smooth'});tog(false)};
  addEventListener('keydown',e=>{if(e.key==='Escape')tog(false)});addEventListener('pointerdown',e=>{if(!gp.hidden&&!e.target.closest('#goto,#goto-b'))tog(false)})}
 /* ---------- mini-carte ---------- */
@@ -3454,20 +3464,24 @@ function setRung(i){RGI=AD.r=Math.max(0,Math.min(RG.length-1,i));setLV(RG[RGI][0
 const fitRung=(dt,goal,from=RGI)=>{let j=from;while(j<RG.length-1&&dt*RC[j]/RC[RGI]>goal)j++;return j};
 setRung(0);
 /* avant le départ : quelques images chronométrées jusqu'au bout par la carte graphique, pour partir tout de suite au bon cran */
-async function calib(){if(AD.hold>5)return;const g=R.getContext(),px=new Uint8Array(4);let m=1e9;for(let i=0;i<5;i++){const t=performance.now();render();g.readPixels(0,0,1,1,g.RGBA,g.UNSIGNED_BYTE,px);const d=performance.now()-t;if(i)m=Math.min(m,d);/* la 1re vide la file d'attente : non comptée */AD.cal=m;if(m<1e9&&m>120)break;await breathe()}setRung(fitRung(m/1000,.0095))}
+async function calib(){if(AD.hold>5)return;const g=R.getContext(),px=new Uint8Array(4);let m=1e9;for(let i=0;i<5;i++){const t=performance.now();render();g.readPixels(0,0,1,1,g.RGBA,g.UNSIGNED_BYTE,px);const d=performance.now()-t;if(i)m=Math.min(m,d);/* la 1re vide la file d'attente : non comptée */AD.cal=m;if(m<1e9&&m>120)break;await breathe()}setRung(Math.max(3,fitRung(m/1000,.007)))/* départ léger : on ne monte que si la fluidité tient */}
 /* pendant le trajet : moyenne sur une seconde, sans les pires images (accrocs isolés) ; on descend d'un coup au cran qui convient, on remonte cran par cran */
-AD.f=[];AD.floor=0;
+AD.f=[];AD.floor=0;AD.cpu=0;
 function adapt(rdt){if(document.hidden||prWarm)return;AD.hold-=rdt;if(AD.hold>0){AD.f.length=0;AD.t=0;return}AD.f.push(rdt);AD.t+=rdt;if(AD.t<.9||AD.f.length<4)return;
- const a=AD.f.sort((x,y)=>x-y),n=Math.max(1,Math.ceil(a.length*.9));let dt=0;for(let i=0;i<n;i++)dt+=a[i]/n;AD.f=[];AD.t=0;AD.ema=dt;const fps=1/dt,now=performance.now(),c30=Math.abs(fps-30)<.9,last=RG.length-1;
+ const a=AD.f.sort((x,y)=>x-y),n=Math.max(1,Math.ceil(a.length*.9));let dt=0;for(let i=0;i<n;i++)dt+=a[i]/n;AD.f=[];AD.t=0;AD.ema=dt;const p85=a[Math.floor(a.length*.85)],fps=1/dt,rough=p85>.024&&p85>dt*1.25&&window.__lod===1,now=performance.now(),c30=Math.abs(fps-30)<.9,last=RG.length-1;
  // 30 images/s pile malgré deux allègements : plafond du navigateur (économie d'énergie), inutile de sacrifier l'image
  if(AD.cap){if(fps>27.5)return;AD.cap=0;AD.nocap=1}
- if(AD.floor&&now-AD.fT>6e4)AD.floor=0;
- if(fps<50){AD.ok=0;
+ if(AD.floor&&now-AD.fT>15e4)AD.floor=0;
+ if(fps<50||rough){AD.ok=0;
   if(c30&&!AD.nocap){if(!AD.n30)AD.r30=RGI;AD.n30=(AD.n30||0)+1;if(AD.n30>2||RGI===last){AD.cap=1;setRung(AD.r30);AD.hold=2;return}}else AD.n30=0;
   if(AD.up&&now-AD.up<1e4){AD.floor=RGI+1;AD.fT=now}AD.up=0;
-  if(RGI<last){setRung(Math.max(c30?Math.min(last,RGI+2):RGI+1,fitRung(dt,.0155,RGI+1)));AD.hold=.7}
+  if(RGI<last){setRung(Math.max(c30?Math.min(last,RGI+2):RGI+1,fps>=50?RGI+1:fitRung(dt,.0155,RGI+1)));AD.hold=.7}
   else if(fps<24){if(++AD.bad>=3&&!AD.asked){AD.asked=true;slowAsk()}}else AD.bad=0}
- else{AD.n30=0;AD.bad=0;if(fps>57&&RGI>AD.floor){if(++AD.ok>=4){setRung(RGI-1);AD.up=now;AD.ok=0;AD.hold=.7}}else AD.ok=0}}
+ else{AD.n30=0;AD.bad=0;if(fps>57&&RGI>AD.floor&&!(window.__stg&&window.__stg.left)){/* de la marge mesurée : on monte vite ; sinon prudemment */const sure=GPT.ms&&GPT.ms*RC[RGI-1]/RC[RGI]<9&&AD.cpu<9;if(++AD.ok>=(sure?2:5)){setRung(RGI-1);AD.up=now;AD.ok=0;AD.hold=.7}}else AD.ok=0}}
+/* mesures affichées à l'écran (menu ≡ ou ?diag) : rien n'est envoyé */
+function diag(on){try{on?sessionStorage.setItem('lt-diag','1'):sessionStorage.removeItem('lt-diag')}catch(e){}if(DIAG){DIAG.off();DIAG=null}if(!on)return;
+ import('./diag.js').then(m=>{DIAG=m.default({R,AD,GT:GPT,RI,QL,QAUTO,close:()=>diag(false),get:()=>({rung:RGI,lv:LV,dpr:DPR,u:s/L,kmh:kmhE.textContent,started,where:PRD.on?'projet '+(PRD.j+1):VIS.f?'visite':'route',left:window.__stg?window.__stg.left:-1,lod:window.__lod})})}).catch(e=>console.warn('diag',e))}window.__diag=diag;
+let DG=/[?&]diag\b/.test(location.search);try{DG=DG||sessionStorage.getItem('lt-diag')==='1'}catch(e){}if(DG)diag(true);
 function slowAsk(){const d=document.createElement('div');d.className='slow';d.setAttribute('role','alertdialog');d.setAttribute('aria-label','Affichage lent');
  d.innerHTML='<p><b>Ton ordinateur a du mal avec la 3D.</b> Tu peux passer en qualité basse ou lire la version roadbook.</p><div class="row"></div>';const row=d.querySelector('.row');
  const b=(t,f,c)=>{const e=document.createElement('button');e.type='button';e.className='btn'+(c?' go':'');e.textContent=t;e.onclick=f;row.appendChild(e)};
@@ -3481,7 +3495,8 @@ R.domElement.addEventListener('webglcontextlost',e=>{e.preventDefault();R.domEle
  document.body.appendChild(d);setTimeout(()=>{const f=d.querySelector('button');f&&f.focus()},50)},false);
 /* au repos (aucune action depuis 6 s, moto arrêtée) : une image sur deux, la machine respire */
 let LACT=performance.now(),FSK=0;let PNL=0,VOF=0,VOFa=0;for(const ev of['scroll','pointermove','pointerdown','keydown','wheel','touchstart'])addEventListener(ev,()=>{LACT=performance.now()},{passive:true});
-function frame(now){requestAnimationFrame(frame);if(!BLD.rdy||document.documentElement.classList.contains('lite-on')){last=now;return}pollGP();const idl=started&&cine<0&&!PRD.on&&!VIS.f&&now-LACT>6000&&Math.abs(vel)<.5;if(idl&&(FSK^=1))return;const rdt=Math.min(.5,(now-last)/1000),dt=Math.min(.05,rdt);last=now;const t=now/1000;if(started&&!idl)adapt(rdt);if(VIS.f){VIS.f(dt,rdt,t);return}if(PRD.on){if(!prWarm)prFrame(dt,rdt,t);return}for(const f of ONF)try{f(dt,t)}catch(e){console.error(e);ONF.splice(ONF.indexOf(f),1)}
+let DIAG=null;function loop(now){requestAnimationFrame(loop);const a=performance.now();frame(now);const j=performance.now()-a;AD.cpu=AD.cpu*.95+j*.05;if(DIAG)DIAG.tick(now,j)}
+function frame(now){if(!BLD.rdy||document.documentElement.classList.contains('lite-on')){last=now;return}pollGP();const idl=started&&cine<0&&!PRD.on&&!VIS.f&&now-LACT>6000&&Math.abs(vel)<.5;if(idl&&(FSK^=1))return;const rdt=Math.min(.5,(now-last)/1000),dt=Math.min(.05,rdt);last=now;const t=now/1000;if(started&&!idl)adapt(rdt);if(VIS.f){VIS.f(dt,rdt,t);return}if(PRD.on){if(!prWarm)prFrame(dt,rdt,t);return}for(const f of ONF)try{f(dt,t)}catch(e){console.error(e);ONF.splice(ONF.indexOf(f),1)}
  const mh=root.scrollHeight-innerHeight;
  if(keys.u)scrollBy(0,dt*innerHeight*1.5);if(keys.d)scrollBy(0,-dt*innerHeight*1.8);
  const tS=S0+(mh>0?scrollY/mh:0)*(S1-S0);
@@ -3662,7 +3677,7 @@ async function boot(){
  // rien n'est dessiné tant que les shaders compilent en parallèle et que les textures montent par tranches : la page de départ reste fluide
  const rP=Promise.all([wP,iP,...IMG]).then(([l])=>{NEAR.push(...l);updEnv(0,true);return STG.near(ST0)}).then(l=>uploadTextures(R,NEAR.concat(l))).catch(e=>console.warn('warm',e)).then(async()=>{try{finM.uniforms.grK.value=.1;finM.uniforms.spd.value=0;render();await calib()}catch(e){console.warn('1re image',e)}BLD.rdy=true;performance.mark('pret');skies()});
  cam.position.copy(SP[0]).add(V(-3,1.2,-5));camLook.copy(SP[0]);
- scrollTo(0,0);requestAnimationFrame(frame);
+ scrollTo(0,0);requestAnimationFrame(loop);
  rP.then(()=>fP).then(()=>STG.far(()=>bike.position,l=>uploadTextures(R,l,5))).then(()=>lateP).then(async L4=>{const old=new Set(S.children);const q=i=>L4[i]&&L4[i].scene;Object.assign(MODELS,{grass2:q(0),flower:q(1),fern:q(2),rocks:q(3)});try{BLD.late&&BLD.late()}catch(e){console.warn('late',e)}const nw=S.children.filter(o=>!old.has(o)&&o.visible);for(const o of nw)o.visible=false;await warmA();await uploadTextures(R,S);for(const o of nw)o.visible=true}).then(()=>new Promise(r=>(window.requestIdleCallback||(f=>setTimeout(f,60)))(r,{timeout:1500}))).then(()=>{const rk=[splitNear(T,S,TC,ROCK),splitNear(T,S,TC,FERN,40,230,.07)];TC.scan();window.__lod=0;TC.lods().then(async()=>{for(const f of rk)await f();farDone();SLIM.free();window.__lod=1}).catch(e=>console.warn('lod',e));HIRES.unshift([TX.imp,'fir_imp_col.webp'],[TX.impN,'fir_imp_nor.webp'],[r[7],'alps_field_bg.webp']);return hires()});
  const idle=window.requestIdleCallback||(f=>setTimeout(f,1));setTimeout(()=>idle(()=>PRJ.forEach((p,j)=>{if(!PMOD[p.k])import('./env/'+p.k+'.js').then(m=>PMOD[p.k]=PMOD[p.k]||m).catch(()=>{})})),9000);
 /* lien direct vers une section (#parcours, #competences…) : on y va sans la cinématique de départ */
