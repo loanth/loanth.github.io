@@ -63,10 +63,10 @@ const QL=window.__QL=window.ltQ!=null?window.ltQ:(()=>{let o=null;try{o=localSto
  let g='';try{const x=R.getContext(),d=x.getExtension('WEBGL_debug_renderer_info');g=String(d?x.getParameter(d.UNMASKED_RENDERER_WEBGL):x.getParameter(x.RENDERER))}catch(e){}window.__GPU=g;
  const c=navigator.hardwareConcurrency||4,m=navigator.deviceMemory||8;
  if(/swiftshader|llvmpipe|software|basic render|mali|adreno|powervr|gma|intel.*\b(hd|uhd) graphics/i.test(g)||c<=2||m<=2)return 0;
- if(/intel|iris|radeon(\(tm\))? graphics|vega \d\b|geforce (mx|gt )|mx\d{3}/i.test(g)||c<=4||m<=4||MOBUI)return 1;return /rtx|\brx ?[5679]\d{3}|radeon pro w\d|gtx 1(66|07|08)\d|arc\W.{0,6}[ab]\d{3}|apple m\d+ (pro|max|ultra)/i.test(g)?2:1})();/* haute : seulement les cartes puissantes reconnues */
+ if(/intel|iris|radeon(\(tm\))? graphics|vega \d\b|geforce (mx|gt )|mx\d{3}/i.test(g)||c<=4||m<=4||MOBUI)return 1;let up=null;try{up=localStorage.getItem('lt-up')}catch(e){}return up||/rtx|\brx ?[5679]\d{3}|radeon pro w\d|gtx 1(66|07|08)\d|arc\W.{0,6}[ab]\d{3}|apple m\d+ (pro|max|ultra)/i.test(g)?2:1})();/* haute : seulement les cartes puissantes reconnues */
 const QAUTO=(()=>{try{return !localStorage.getItem('lt-q')}catch(e){return true}})();
 const MOB=MOBUI||QL===0;/* définition plafonnée en nombre de pixels : un écran 1440p ou 4K coûterait sinon deux à quatre fois plus qu'un écran 1080p */
-const PXM=[.95e6,1.45e6,2.1e6][QL],dprMax=()=>Math.min(devicePixelRatio,QL===2?1.25:1,Math.sqrt(PXM/(innerWidth*innerHeight)));let DPR0=dprMax(),DPR=DPR0;R.setPixelRatio(DPR);R.setSize(innerWidth,innerHeight);
+const PXM=[.95e6,1.45e6,2.1e6][QL],dprMax=()=>Math.min(devicePixelRatio,QL===2||PXB>1?1.25:1,Math.sqrt(PXM*PXB/(innerWidth*innerHeight)));let PXB=1,DPR0=dprMax(),DPR=DPR0;R.setPixelRatio(DPR);R.setSize(innerWidth,innerHeight);
 const HF=(R.capabilities.isWebGL2&&(R.extensions.has('EXT_color_buffer_float')||R.extensions.has('EXT_color_buffer_half_float')))||R.extensions.has('EXT_color_buffer_half_float')?T.HalfFloatType:T.UnsignedByteType;R.shadowMap.enabled=QL>0;R.shadowMap.type=QL===2?T.PCFSoftShadowMap:T.PCFShadowMap;R.toneMapping=T.NoToneMapping;
 const S=window.__S=new T.Scene();S.fog=new T.FogExp2(0xa9b6c4,.00085);
 /* aerial perspective: exponential height fog + sun in-scattering (main scene only; project rides keep linear Fog) */
@@ -3465,7 +3465,11 @@ function setRung(i){RGI=AD.r=Math.max(0,Math.min(RG.length-1,i));setLV(RG[RGI][0
 const fitRung=(dt,goal,from=RGI)=>{let j=from;while(j<RG.length-1&&dt*RC[j]/RC[RGI]>goal)j++;return j};
 setRung(0);
 /* avant le départ : quelques images chronométrées jusqu'au bout par la carte graphique, pour partir tout de suite au bon cran */
-async function calib(){if(AD.hold>5)return;const g=R.getContext(),px=new Uint8Array(4);let m=1e9;for(let i=0;i<5;i++){const t=performance.now();render();g.readPixels(0,0,1,1,g.RGBA,g.UNSIGNED_BYTE,px);const d=performance.now()-t;if(i)m=Math.min(m,d);/* la 1re vide la file d'attente : non comptée */AD.cal=m;if(m<1e9&&m>120)break;await breathe()}setRung(Math.max(3,fitRung(m/1000,.007)))/* départ léger : on ne monte que si la fluidité tient */}
+async function calib(){if(AD.hold>5)return;const g=R.getContext(),px=new Uint8Array(4);let m=1e9,gp=1e9,cp=1e9;for(let i=0;i<7;i++){const t=performance.now();render();const c=performance.now()-t;g.readPixels(0,0,1,1,g.RGBA,g.UNSIGNED_BYTE,px);const d=performance.now()-t;
+  /* la 1re vide la file d'attente : non comptée. Processeur et carte graphique travaillent en même temps : on les juge séparément */
+  if(i){m=Math.min(m,d);cp=Math.min(cp,c);gp=Math.min(gp,Math.max(d-c,d*.35))}AD.cal=m;AD.calG=gp;AD.calC=cp;if(m<1e9&&m>120)break;await breathe()}
+ /* départ au plus beau cran que la machine tient, avec une marge ; carte très rapide : image plus nette que le plafond habituel */
+ const j=Math.max(fitRung(gp/1000,.0105),cp>22?3:cp>13?1:0);if(!j&&gp<5&&QL>0){PXB=Math.min(2,8/gp);DPR0=dprMax()}setRung(j);AD.st=j}
 /* pendant le trajet : moyenne sur une seconde, sans les pires images (accrocs isolés) ; on descend d'un coup au cran qui convient, on remonte cran par cran */
 AD.f=[];AD.floor=0;AD.cpu=0;
 function adapt(rdt){if(document.hidden||prWarm)return;AD.hold-=rdt;if(AD.hold>0){AD.f.length=0;AD.t=0;return}AD.f.push(rdt);AD.t+=rdt;if(AD.t<.9||AD.f.length<4)return;
@@ -3473,10 +3477,13 @@ function adapt(rdt){if(document.hidden||prWarm)return;AD.hold-=rdt;if(AD.hold>0)
  // 30 images/s pile malgré deux allègements : plafond du navigateur (économie d'énergie), inutile de sacrifier l'image
  if(AD.cap){if(c30)return;AD.cap=0;AD.n30=0;if(fps<30)AD.nocap=1}
  if(AD.floor&&now-AD.fT>15e4)AD.floor=0;
+ if(QAUTO&&!AD.mem&&window.__lod===1){const g=GPT.ms;if(QL===1&&!RGI&&fps>57&&g&&g<5&&AD.cpu<8){if((AD.fine=(AD.fine||0)+1)>12){AD.mem=1;try{localStorage.setItem('lt-up','1')}catch(e){}}}else if(QL===2&&RGI>3){AD.mem=1;try{localStorage.removeItem('lt-up')}catch(e){}}else AD.fine=0}
  if(fps<50||rough){AD.ok=0;
   if(c30&&!AD.nocap){if(!AD.n30)AD.r30=RGI;AD.n30=(AD.n30||0)+1;if(AD.n30>2||RGI===last){AD.cap=1;setRung(AD.r30);AD.hold=2;return}}else AD.n30=0;
   if(AD.up&&now-AD.up<1e4){AD.floor=RGI+1;AD.fT=now}AD.up=0;
-  if(RGI<last){setRung(Math.max(c30?Math.min(last,RGI+2):RGI+1,fps>=50||fps>20&&window.__lod!==1?RGI+1:fitRung(dt,.0155,RGI+1)));AD.hold=.7}
+  /* pendant la préparation, ou quand la carte graphique a de la marge, baisser l'image n'aide pas : on s'arrête tôt */
+  const low=GPT.ms&&GPT.ms<9?Math.max(3,AD.st||0):window.__lod!==1&&(fps>18||(AD.vs=(AD.vs||0)+1)<3)?Math.min(last,(AD.st||0)+2):last;if(RGI>=low&&low<last){AD.bad=0;return}
+  if(RGI<last){setRung(Math.min(low,Math.max(c30?Math.min(last,RGI+2):RGI+1,fps>=50||fps>20&&window.__lod!==1?RGI+1:fitRung(dt,.0155,RGI+1))));AD.hold=.7}
   else if(fps<24){if(++AD.bad>=3&&!AD.asked){AD.asked=true;slowAsk()}}else AD.bad=0}
  else{AD.n30=0;AD.bad=0;if(fps>57&&RGI>AD.floor&&!(window.__stg&&window.__stg.left)){/* de la marge mesurée : on monte vite ; sinon prudemment */const sure=GPT.ms&&GPT.ms*RC[RGI-1]/RC[RGI]<9&&AD.cpu<9;if(++AD.ok>=(sure?2:5)){setRung(RGI-1);AD.up=now;AD.ok=0;AD.hold=.7}}else AD.ok=0}}
 /* mesures affichées à l'écran (menu ≡ ou ?diag) : rien n'est envoyé */

@@ -21,11 +21,11 @@
 (function(){var q=location.search,h=document.documentElement,M=null;try{M=sessionStorage.getItem('lt-mode')||(sessionStorage.getItem('lt-full')?'3d':null)}catch(e){}
 if(!M){if(/[?&]full\b/.test(q))M='3d';else if(/[?&](m|lite)\b/.test(q))M='rb';else if(matchMedia('(pointer:coarse)').matches&&Math.min(screen.width,screen.height)<600)M='rb';else if(navigator.connection&&navigator.connection.saveData)M='rb'}
 /* pas de WebGL, ou WebGL logiciel (très lent) : roadbook par défaut, la 3D reste au choix */
-var Q=null;try{var o=localStorage.getItem('lt-q');if(o==='0'||o==='1'||o==='2')Q=+o}catch(e){}
+var Q=null,U=null;try{U=localStorage.getItem('lt-up');var o=localStorage.getItem('lt-q');if(o==='0'||o==='1'||o==='2')Q=+o}catch(e){}
 if(!M){try{var P={failIfMajorPerformanceCaveat:true,powerPreference:'high-performance'},c=document.createElement('canvas'),g=c.getContext('webgl2',P)||c.getContext('webgl',P);if(!g)M='rb';else{
 /* niveau de qualité (mêmes règles que QL dans app.js) : connu ici, il évite de précharger des textures inutiles */
 if(Q===null){var d=g.getExtension('WEBGL_debug_renderer_info'),G=String(g.getParameter(d?d.UNMASKED_RENDERER_WEBGL:g.RENDERER)),n=navigator.hardwareConcurrency||4,y=navigator.deviceMemory||8;window.__GPU=G;
-Q=/swiftshader|llvmpipe|software|basic render|mali|adreno|powervr|gma|intel.*\b(hd|uhd) graphics/i.test(G)||n<=2||y<=2?0:/intel|iris|radeon(\(tm\))? graphics|vega \d\b|geforce (mx|gt )|mx\d{3}/i.test(G)||n<=4||y<=4||matchMedia('(pointer:coarse)').matches||Math.min(innerWidth,innerHeight)<700||!/rtx|\brx ?[5679]\d{3}|radeon pro w\d|gtx 1(66|07|08)\d|arc\W.{0,6}[ab]\d{3}|apple m\d+ (pro|max|ultra)/i.test(G)?1:2}
+Q=/swiftshader|llvmpipe|software|basic render|mali|adreno|powervr|gma|intel.*\b(hd|uhd) graphics/i.test(G)||n<=2||y<=2?0:/intel|iris|radeon(\(tm\))? graphics|vega \d\b|geforce (mx|gt )|mx\d{3}/i.test(G)||n<=4||y<=4||matchMedia('(pointer:coarse)').matches||Math.min(innerWidth,innerHeight)<700||!(U||/rtx|\brx ?[5679]\d{3}|radeon pro w\d|gtx 1(66|07|08)\d|arc\W.{0,6}[ab]\d{3}|apple m\d+ (pro|max|ultra)/i.test(G))?1:2}
 var x=g.getExtension('WEBGL_lose_context');x&&x.loseContext()}}catch(e){M='rb'}}
 if(Q!==null)window.ltQ=Q;
 window.ltMode=function(m){var ok=false,h='';try{h=window.ltHash?window.ltHash():''}catch(e){}try{sessionStorage.setItem('lt-mode',m);ok=true}catch(e){}if(ok&&!/[?&](full|m|lite)\b/.test(location.search)){try{history.replaceState(null,'',location.pathname+location.search+h)}catch(e){}location.reload()}else location.href=location.pathname+(m==='rb'?'?m':'?full')+h};
