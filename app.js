@@ -1460,7 +1460,7 @@ function gorgeCliffs(){const g=new T.Group();S.add(g);let sd0=77;const rr=()=>(s
     rc=mix(rc,gr*.85,clamp(lp*.7+ld,0.,.85));rc=mix(rc,vec3(.09,.16,.07)*(.6+.6*mn),dp*(1.-gw));diffuseColor.rgb*=rc;`)
    .replace('#include <normal_fragment_maps>','#include <normal_fragment_maps>\n{vec3 wn0=normalize(vWN),bw2=pow(abs(wn0),vec3(4.));bw2/=bw2.x+bw2.y+bw2.z;vec3 wn1=triN(vWP,wn0,bw2,.125)'+(QL>0?';wn1=normalize(wn1+triN(vWP,wn0,bw2,.47)-wn0)':'')+';normal=normalize((viewMatrix*vec4(mix(wn0,wn1,.85),0.)).xyz);}')};
  gm.customProgramCacheKey=()=>'gorge3';
- const cl=new T.Mesh(mg,gm);cl.castShadow=cl.receiveShadow=true;g.add(cl);
+ const cl=new T.Mesh(mg,gm);cl.castShadow=cl.receiveShadow=true;cl.renderOrder=5.5;/* après la route et le sol : la roche cachée dessous n'est plus calculée */g.add(cl);
  // shrubs on ledges (collected here and by the tunnel) -> one instanced draw
  {let tries=0,got=0;const want=MOB?90:180;while(got<want&&tries++<4000){const j=Math.floor(Math.pow(rr(),1.6)*NR*.5)+(rr()<.5?0:Math.floor(NR*.5)),i=Math.floor(rr()*NC),k=j*NC+i,A=Math.abs(COLS[i]),ny=nA.getY(k);if(A<9.5||A>34||ny<.6||Math.abs(ROWS[j])>520||Math.abs(ROWS[j])<W+5)continue;
    GSH.push([pos[k*3],pos[k*3+1]-.15,pos[k*3+2],.3+rr()*.7,rr()]);got++}}
