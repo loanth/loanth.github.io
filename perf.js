@@ -450,7 +450,13 @@ export async function swapTexture(T, R, t, url) {
 }
 
 /* Ombre portée d'un objet fait de nombreuses pièces : une seule silhouette par partie mobile, sommets fusionnés à 1,5 cm près (la carte d'ombre est plus grossière). */
-export function shadowProxy(T, root, cell = .015) {
+/* R : les silhouettes ne sont retenues que pendant le calcul des ombres, jamais dessinées dans l'image */
+const PXY = { on: false };
+export function shadowOnly(R, m) {
+  if (!R.shadowMap._pxy) { const f = R.shadowMap.render; R.shadowMap._pxy = true; R.shadowMap.render = function (...a) { PXY.on = true; try { return f.apply(this, a); } finally { PXY.on = false; } }; }
+  m.layers.test = l => PXY.on && (m.layers.mask & l.mask) !== 0;
+}
+export function shadowProxy(T, root, R, cell = .015) {
   const byP = new Map(), v = new T.Vector3(), mat = new T.MeshBasicMaterial({ colorWrite: false, depthWrite: false, depthTest: false, shadowSide: T.DoubleSide }); let n = 0;
   root.traverse(o => { if (o.isMesh && !o.isSkinnedMesh && !o.isInstancedMesh && o.castShadow && o.visible && !Array.isArray(o.material) && !o.material.transparent && !o.customDepthMaterial && o.geometry.attributes.position.array) { const l = byP.get(o.parent); l ? l.push(o) : byP.set(o.parent, [o]); } });
   for (const [p, l] of byP) {
@@ -462,7 +468,7 @@ export function shadowProxy(T, root, cell = .015) {
       o.castShadow = false;
     }
     const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(P, 3)); g.setIndex(I); g.computeBoundingSphere();
-    const m = new T.Mesh(g, mat); m.castShadow = true; m.renderOrder = 9; p.add(m); n += l.length - 1;
+    const m = new T.Mesh(g, mat); m.castShadow = true; m.renderOrder = 9; if (R) shadowOnly(R, m); p.add(m); n += l.length - 1;
   }
   return n;
 }
