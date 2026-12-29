@@ -37,7 +37,7 @@ export function verge(o){
   mt.customProgramCacheKey=()=>'verge1';
   // semis : espèces par taches, plantes basses au ras de la route, hautes herbes au-dehors
   const v=new T.Vector3(),q=new T.Quaternion(),sc=new T.Vector3(),m=new T.Matrix4(),UP=new T.Vector3(0,1,0),seg=Math.max(4,Math.round(55/dm)),per=(QL===2?5.4:QL===1?3.6:2.4)*dm;
-  for(const sd of[-1,1])for(let i0=0;i0<N;i0+=seg){const M=[],K=[];for(let i=i0;i<Math.min(N,i0+seg);i++){const u=i/N;if(o.skip(u))continue;
+  for(const sd of[-1,1])for(let i0=0;i0<N;i0+=seg){const M=[],K=[];for(let i=i0;i<Math.min(N,i0+seg);i++){const u=i/N;if(o.skip(u)||o.side(u,sd))continue;
     const near=o.campus.some(c=>c[1]===sd&&Math.abs(c[0]-u)*L<24),cl=vn(i*dm*.045+sd*31,3.3),n=per*(.55+.9*cl);
     for(let k=Math.floor(n+rr());k>0;k--){const e=Math.pow(rr(),.85),lat=W+.5+e*(near?1.6:3.2);at(i+rr(),sd,lat,v);if(snowK(v.z)>.04)continue;
      const g=hAt(v.x,v.z);v.y=(lat<W+2.6?Math.max(v.y+.01,g):g)-.02;
