@@ -3202,11 +3202,10 @@ $('#again').onclick=()=>scrollTo({top:0,behavior:RM?'auto':'smooth'});
  h+='<div class="h">Études et entreprise</div>'+CAMPUS.map(b=>it(b.u-.015,b.t)).join('');
  h+='<div class="h">Projets</div>'+PROJ.map((p,j)=>it(PF[j]-.02,p[0])).join('');
  const QN=['Basse','Moyenne','Haute'];h+='<div class="h">Qualité graphique</div><div class="qsel" role="group" aria-label="Qualité graphique">'+[['a','Auto ('+QN[QL].toLowerCase()+')'],['2','Haute'],['1','Moyenne'],['0','Basse']].map(([k,t])=>`<button type="button" data-q="${k}" aria-pressed="${QAUTO?k==='a':k===String(QL)}">${t}</button>`).join('')+'</div>';
- h+='<button type="button" data-dg="1">Afficher les mesures (lag)</button>';
  if(matchMedia('(pointer:fine)').matches){const K=(k,t)=>`<li><span>${k.split(' ').map(x=>`<kbd>${x}</kbd>`).join(' ')}</span>${t}</li>`;h+='<div class="h">Clavier</div><ul class="kb">'+K('↑ ↓','avancer, reculer')+K('← →','changer de file')+K('Q E','tourner la caméra')+K('C','changer de vue')+K('H','klaxon')+K('P','photo de la scène')+K('L','appel de phares')+K('?','ouvrir ce menu')+K('Échap','fermer')+'</ul>'}
  h+='<div class="h achh">Succès</div><ul class="achl"></ul>';h+='<div class="h rah" hidden>Album des flashs</div><div class="ralb" hidden></div>';
  gl.innerHTML=h;ralbInit();achList();const tog=o=>{gp.hidden=!o;gb.setAttribute('aria-expanded',o)};addEventListener('keydown',e=>{if(e.key!=='?'||(e.target.closest&&e.target.closest('input,textarea'))||PRD.on)return;e.preventDefault();tog(gp.hidden);if(!gp.hidden){const f=gl.querySelector('button');f&&f.focus()}});
- gl.addEventListener('click',e=>{if(e.target.closest('[data-dg]')){e.stopPropagation();window.__diag&&window.__diag(true);tog(false);return}const q=e.target.closest('[data-q]');if(!q)return;e.stopPropagation();try{if(q.dataset.q==='a')localStorage.removeItem('lt-q');else localStorage.setItem('lt-q',q.dataset.q)}catch(_){}location.reload()},true);
+ gl.addEventListener('click',e=>{const q=e.target.closest('[data-q]');if(!q)return;e.stopPropagation();try{if(q.dataset.q==='a')localStorage.removeItem('lt-q');else localStorage.setItem('lt-q',q.dataset.q)}catch(_){}location.reload()},true);
  gb.onclick=()=>tog(gp.hidden);gl.onclick=e=>{const b=e.target.closest('button');if(!b)return;const f=+b.dataset.f;f?goF(f):scrollTo({top:0,behavior:RM?'auto':'smooth'});tog(false)};
  addEventListener('keydown',e=>{if(e.key==='Escape')tog(false)});addEventListener('pointerdown',e=>{if(!gp.hidden&&!e.target.closest('#goto,#goto-b'))tog(false)})}
 /* ---------- mini-carte ---------- */
@@ -3486,9 +3485,6 @@ function adapt(rdt){if(document.hidden||prWarm)return;AD.hold-=rdt;if(AD.hold>0)
   if(RGI<last){setRung(Math.min(low,Math.max(c30?Math.min(last,RGI+2):RGI+1,fps>=50||fps>20&&window.__lod!==1?RGI+1:fitRung(dt,.0155,RGI+1))));AD.hold=.7}
   else if(fps<24){if(++AD.bad>=3&&!AD.asked){AD.asked=true;slowAsk()}}else AD.bad=0}
  else{AD.n30=0;AD.bad=0;if(fps>57&&RGI>AD.floor&&!(window.__stg&&window.__stg.left)){/* de la marge mesurée : on monte vite ; sinon prudemment */const sure=GPT.ms&&GPT.ms*RC[RGI-1]/RC[RGI]<9&&AD.cpu<9;if(++AD.ok>=(sure?2:5)){setRung(RGI-1);AD.up=now;AD.ok=0;AD.hold=.7}}else AD.ok=0}}
-/* mesures affichées à l'écran (menu ≡ ou ?diag) : rien n'est envoyé */
-function diag(on){try{on?sessionStorage.setItem('lt-diag','1'):sessionStorage.removeItem('lt-diag')}catch(e){}if(DIAG){DIAG.off();DIAG=null}if(!on)return;
- import('./diag.js').then(m=>{DIAG=m.default({R,AD,GT:GPT,RI,QL,QAUTO,close:()=>diag(false),get:()=>({rung:RGI,lv:LV,dpr:DPR,u:s/L,kmh:kmhE.textContent,started,where:PRD.on?'projet '+(PRD.j+1):VIS.f?'visite':'route',left:window.__stg?window.__stg.left:-1,lod:window.__lod})})}).catch(e=>console.warn('diag',e))}window.__diag=diag;
 function slowAsk(){const d=document.createElement('div');d.className='slow';d.setAttribute('role','alertdialog');d.setAttribute('aria-label','Affichage lent');
  d.innerHTML='<p><b>Ton ordinateur a du mal avec la 3D.</b> Tu peux passer en qualité basse ou lire la version roadbook.</p><div class="row"></div>';const row=d.querySelector('.row');
  const b=(t,f,c)=>{const e=document.createElement('button');e.type='button';e.className='btn'+(c?' go':'');e.textContent=t;e.onclick=f;row.appendChild(e)};
@@ -3502,7 +3498,7 @@ R.domElement.addEventListener('webglcontextlost',e=>{e.preventDefault();R.domEle
  document.body.appendChild(d);setTimeout(()=>{const f=d.querySelector('button');f&&f.focus()},50)},false);
 /* au repos (aucune action depuis 6 s, moto arrêtée) : une image sur deux, la machine respire */
 let LACT=performance.now(),FSK=0;let PNL=0,VOF=0,VOFa=0;for(const ev of['scroll','pointermove','pointerdown','keydown','wheel','touchstart'])addEventListener(ev,()=>{LACT=performance.now()},{passive:true});
-let DIAG=null;function loop(now){requestAnimationFrame(loop);const a=performance.now();frame(now);const j=performance.now()-a;AD.cpu=AD.cpu*.95+j*.05;if(DIAG)DIAG.tick(now,j)}
+function loop(now){requestAnimationFrame(loop);const a=performance.now();frame(now);const j=performance.now()-a;AD.cpu=AD.cpu*.95+j*.05;}
 function frame(now){if(!BLD.rdy||document.documentElement.classList.contains('lite-on')){last=now;return}pollGP();const idl=started&&cine<0&&!PRD.on&&!VIS.f&&now-LACT>6000&&Math.abs(vel)<.5;if(idl&&(FSK^=1))return;const rdt=Math.min(.5,(now-last)/1000),dt=Math.min(.05,rdt);last=now;const t=now/1000;if(started&&!idl)adapt(rdt);if(VIS.f){VIS.f(dt,rdt,t);return}if(PRD.on){if(!prWarm)prFrame(dt,rdt,t);return}for(const f of ONF)try{f(dt,t)}catch(e){console.error(e);ONF.splice(ONF.indexOf(f),1)}
  const mh=root.scrollHeight-innerHeight;
  if(keys.u)scrollBy(0,dt*innerHeight*1.5);if(keys.d)scrollBy(0,-dt*innerHeight*1.8);
@@ -3684,7 +3680,7 @@ async function boot(){
  // rien n'est dessiné tant que les shaders compilent en parallèle et que les textures montent par tranches : la page de départ reste fluide
  const rP=Promise.all([wP,iP,...IMG]).then(([l])=>{NEAR.push(...l);updEnv(0,true);return STG.near(ST0)}).then(l=>uploadTextures(R,NEAR.concat(l))).catch(e=>console.warn('warm',e)).then(async()=>{try{finM.uniforms.grK.value=.1;finM.uniforms.spd.value=0;render();await calib()}catch(e){console.warn('1re image',e)}BLD.rdy=true;performance.mark('pret');skies()});
  cam.position.copy(SP[0]).add(V(-3,1.2,-5));camLook.copy(SP[0]);
- scrollTo(0,0);requestAnimationFrame(loop);try{if(/[?&]diag\b/.test(location.search)||sessionStorage.getItem('lt-diag')==='1')diag(true)}catch(e){console.warn('diag',e)}
+ scrollTo(0,0);requestAnimationFrame(loop);
  rP.then(()=>fP).then(()=>STG.far(()=>bike.position,l=>uploadTextures(R,l,5))).then(()=>lateP).then(async L4=>{const old=new Set(S.children);const q=i=>L4[i]&&L4[i].scene;Object.assign(MODELS,{grass2:q(0),flower:q(1),fern:q(2),rocks:q(3)});try{BLD.late&&BLD.late()}catch(e){console.warn('late',e)}const nw=S.children.filter(o=>!old.has(o)&&o.visible);for(const o of nw)o.visible=false;await warmA();await uploadTextures(R,S);for(const o of nw)o.visible=true}).then(()=>new Promise(r=>(window.requestIdleCallback||(f=>setTimeout(f,60)))(r,{timeout:1500}))).then(()=>{const rk=[splitNear(T,S,TC,ROCK),splitNear(T,S,TC,FERN,40,230,.07)];TC.scan();window.__lod=0;TC.lods().then(async()=>{for(const f of rk)await f();farDone();SLIM.free();window.__lod=1}).catch(e=>console.warn('lod',e));HIRES.unshift([TX.imp,'fir_imp_col.webp'],[TX.impN,'fir_imp_nor.webp'],[r[7],'alps_field_bg.webp']);return hires()});
  const idle=window.requestIdleCallback||(f=>setTimeout(f,1));setTimeout(()=>idle(()=>PRJ.forEach((p,j)=>{if(!PMOD[p.k])import('./env/'+p.k+'.js').then(m=>PMOD[p.k]=PMOD[p.k]||m).catch(()=>{})})),9000);
 /* lien direct vers une section (#parcours, #competences…) : on y va sans la cinématique de départ */
