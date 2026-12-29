@@ -385,7 +385,7 @@ export function farGroups(T, max) {
   };
 }
 
-/* Géométrie allégée : normales et couleurs sur 8 bits (4 octets au lieu de 12), uv retirées si aucune image ne les lit.
+/* Géométrie allégée : normales sur 8 bits (4 octets au lieu de 12), uv retirées si aucune image ne les lit.
    free() vide ensuite les copies gardées en mémoire vive, une fois la carte graphique servie. */
 export function slimmer(T) {
   const M = new WeakMap(), all = new Set(), mark = b => { if (!all.has(b)) { all.add(b); b.onUploadCallback = function () { this.up = 1; if (this.fr) drop(this); }; } return b; };
@@ -396,7 +396,7 @@ export function slimmer(T) {
     if (s.constructor === Float32Array && !a.isInterleavedBufferAttribute && a.itemSize === 3 && a.usage === T.StaticDrawUsage && !a.version) {
       const d = new C(n * 4); let ok = true;
       for (let i = 0; i < n && ok; i++) for (let j = 0; j < 3; j++) { const v = s[i * 3 + j]; if (!(v <= 1.004 && v >= (k === 127 ? -1.004 : 0))) { ok = false; break; } d[i * 4 + j] = Math.max(-127, Math.min(k, Math.round(v * k))); }
-      if (ok) r = new T.InterleavedBufferAttribute(new T.InterleavedBuffer(d, 4), 3, 0, true);
+      if (ok) r = new T.InterleavedBufferAttribute(new T.InterleavedBuffer(d, 4), 4, 0, true); // quatre composantes : format natif de Direct3D, pas de conversion au premier dessin
     }
     M.set(a, r); return r;
   };
@@ -408,7 +408,6 @@ export function slimmer(T) {
         const g = o.geometry, A = g.attributes; if (g.isInstancedBufferGeometry || !A.position || A.position.count < 300 || g.morphAttributes.position) return;
         if (!g.boundingSphere) g.computeBoundingSphere();
         if (A.normal) A.normal = pack(A.normal, Int8Array, 127);
-        if (A.color) A.color = pack(A.color, Uint8Array, 255);
         if (!far) return;
         if (A.uv && plain(o.material) && !(o.customDepthMaterial)) g.deleteAttribute('uv');
         for (const k in A) if (A[k].usage !== T.DynamicDrawUsage) mark(A[k].isInterleavedBufferAttribute ? A[k].data : A[k]);
