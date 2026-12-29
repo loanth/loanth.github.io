@@ -3,8 +3,9 @@ import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 import {RoundedBoxGeometry} from 'three/addons/geometries/RoundedBoxGeometry.js';
 import {Reflector} from 'three/addons/objects/Reflector.js';
-import {prefetcher,skyEnv,splitStatic,vnF,grassCuller,tinyCuller,uploadTextures,mergeStatic,shareImages,posters,breathe,stager,splitNear,farDone,thinGrass,farGroups,slimmer,swapTexture,shadowProxy,impGeo,byRoad} from './perf.js';
+import {prefetcher,skyEnv,splitStatic,vnF,grassCuller,tinyCuller,uploadTextures,mergeStatic,shareImages,posters,breathe,stager,splitNear,farDone,thinGrass,farGroups,slimmer,swapTexture,shadowProxy,packParts,impGeo,byRoad} from './perf.js';
 import {verge} from './verge.js';
+import {portique} from './portique.js';
 import {campusArch} from './campus-arch.js';
 import {standEx,standBuild} from './stand.js';
 import {TOLL_U,tollEx,tollBuild as tollMk,tollWid} from './toll.js';
@@ -2055,31 +2056,18 @@ function stalls(){const sv=[...document.querySelectorAll('#p-services .svc div')
   FACE2D.push({g,i,lat:W+5.4,p0:g.position.clone(),q0:g.quaternion.clone(),sc:1,dy:0,sd})})}
 
 // steel lattice leg + box-truss beam builders (merged into one vertex-coloured mesh per gantry)
-LM.lattice=(mg,x,z,wd,H,n,col)=>{const V=(a,b,c)=>new T.Vector3(a,b,c),hw=wd/2,ph=H/n,cn=[[-hw,-hw],[hw,-hw],[hw,hw],[-hw,hw]];
- for(const [a,b] of cn)mg.box(.1,H,.1,x+a,H/2,z+b,col);
- for(let k=0;k<=n;k++)for(let c=0;c<4;c++){const A=cn[c],B=cn[(c+1)%4];mg.bar(V(x+A[0],k*ph,z+A[1]),V(x+B[0],k*ph,z+B[1]),.05,col)}
- for(let k=0;k<n;k++)for(let c=0;c<4;c++){const A=cn[c],B=cn[(c+1)%4],s=(k+c)%2;mg.bar(V(x+(s?A[0]:B[0]),k*ph,z+(s?A[1]:B[1])),V(x+(s?B[0]:A[0]),(k+1)*ph,z+(s?B[1]:A[1])),.04,col)}};
 LM.truss=(mg,x0,x1,yc,hh,dd,n,col)=>{const V=(a,b,c)=>new T.Vector3(a,b,c),pw=(x1-x0)/n;
  for(const sy of[-1,1])for(const sz of[-1,1])mg.bar(V(x0,yc+sy*hh/2,sz*dd/2),V(x1,yc+sy*hh/2,sz*dd/2),.1,col);
  for(let k=0;k<=n;k++){const x=x0+k*pw;for(const sz of[-1,1])mg.bar(V(x,yc-hh/2,sz*dd/2),V(x,yc+hh/2,sz*dd/2),.05,col);mg.bar(V(x,yc+hh/2,-dd/2),V(x,yc+hh/2,dd/2),.05,col);mg.bar(V(x,yc-hh/2,-dd/2),V(x,yc-hh/2,dd/2),.05,col)}
  for(let k=0;k<n;k++){const xa=x0+k*pw,xb=xa+pw,s=k%2;for(const sz of[-1,1])mg.bar(V(s?xa:xb,yc-hh/2,sz*dd/2),V(s?xb:xa,yc+hh/2,sz*dd/2),.04,col)}};
 LM.footing=(mg,x,z,wd)=>{mg.box(wd+.8,.5,wd+.8,x,.2,z,0x9a9893);mg.box(wd+.3,.05,wd+.3,x,.47,z,0x5a5f66);for(const sx of[-1,1])for(const sz of[-1,1]){mg.cyl(.028,.028,.14,x+sx*(wd/2+.02),.55,z+sz*(wd/2+.02),0xb8bcc0,6);mg.box(.07,.04,.07,x+sx*(wd/2+.02),.52,z+sz*(wd/2+.02),0x8a8e93)}};
-function gates(){const stripM=new T.MeshStandardMaterial({color:0x220000,emissive:0xff3b1f,emissiveIntensity:1});emis.push([stripM,1,6]);const stM=LM.steelM(),ST2=0x6b7077,GR=0x2b2e33;
- for(const s of SECS){if(s.g==null)continue;const i=at(s.g),p=SP[i],g=new T.Group();g.position.copy(p);g.lookAt(p.clone().add(TG[i]));S.add(g);
- const fin=s.id==='contact',LX=W+2.4,HL=8.6,st=LM.mg(),sp=LM.mg();
- const t=tex(1024,160,(x,w,h)=>{if(fin){for(let k=0;k<32;k++)for(let r=0;r<4;r++){x.fillStyle=(k+r)%2?'#111':'#f4f0e8';x.fillRect(k*32,r*40,32,40)}x.fillStyle='#c8200c';x.fillRect(150,18,724,124)}else{const gr=x.createLinearGradient(0,0,0,h);gr.addColorStop(0,'#d8260f');gr.addColorStop(1,'#a8180a');x.fillStyle=gr;x.fillRect(0,0,w,h)}
-  x.fillStyle='#fff';x.font='800 108px "Saira Condensed",sans-serif';x.textAlign='center';x.textBaseline='middle';x.fillText(fin?'Arrivée':s.n,w/2,h/2+6);
-  x.fillStyle='rgba(0,0,0,.10)';for(let k=0;k<w;k+=5)x.fillRect(k,0,1,h);for(let k=0;k<h;k+=5)x.fillRect(0,k,w,1)});
- for(const sd of[-1,1]){const x=sd*LX;LM.lattice(st,x,0,.8,HL,9,ST2);LM.footing(st,x,0,.8);st.box(.95,.12,.95,x,HL+.06,0,GR);st.box(.5,.8,.3,x,1.4,-.55*sd*0-.55,0x7a8087);st.box(.52,.04,.32,x,1.82,-.55,GR);
-  sp.box(.08,6.8,.08,x-sd*.5,3.9,-.5,0x220000);
-  st.cyl(.03,.03,1.8,x,HL+.9,0,0xd8dade,6)}
- LM.truss(st,-LX-.4,LX+.4,HL-.55,1.0,.6,16,ST2);st.box(2*LX+1.2,.14,.9,0,HL+.02,0,GR);
- // LED cabinet hung under the truss: dark frame, banner printed on both faces
- st.box(2*W+5.5,1.6,.5,0,6.7,0,0x15171a);st.box(2*W+5.7,.1,.6,0,7.55,0,ST2);st.box(2*W+5.7,.1,.6,0,5.85,0,ST2);for(const sd of[-1,1]){st.box(.1,1.8,.6,sd*(W+2.8),6.7,0,ST2);for(const hx of[-4,0,4])st.bar(new T.Vector3(hx+sd*.01,7.55,0),new T.Vector3(hx,7.95,0),.05,ST2)}
- st.build(stM,g);sp.build(stripM,g,false);
- const b=new T.Mesh(new T.PlaneGeometry(2*W+5.2,1.45),new T.MeshBasicMaterial({map:t,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-4}));b.position.set(0,6.7,-.26);b.rotation.y=PI;g.add(b);
- const b2=b.clone();b2.position.z=.26;b2.rotation.y=0;g.add(b2);GATES.push({g,b,b2,xw:new T.Vector3().crossVectors(UP,TG[i]).normalize()});
- for(const sd of[-1,1]){const fl=new T.Mesh(new T.PlaneGeometry(1.8,1,10,1),Ph(sd<0?0xc8200c:0xf4f0e8,{side:T.DoubleSide,roughness:.8}));fl.position.set(sd*LX,HL+1.5,.9);fl.rotation.y=-PI/2;g.add(fl);flags.push(fl)}}}
+let PQ=null;const pqO=()=>{if(PQ)return PQ;const strip=new T.MeshStandardMaterial({color:0x220000,emissive:0xff3b1f,emissiveIntensity:1}),lamp=new T.MeshStandardMaterial({color:0x222222,emissive:0xfff2dc,emissiveIntensity:.6});
+ const pt=tex(128,128,x=>{const gr=x.createRadialGradient(64,64,0,64,64,64);gr.addColorStop(0,'#fff');gr.addColorStop(.45,'#6a6a6a');gr.addColorStop(1,'#000');x.fillStyle=gr;x.fillRect(0,0,128,128)}),pool=new T.MeshStandardMaterial({color:0,roughness:1,emissive:0xffe2b8,emissiveMap:pt,emissiveIntensity:0,transparent:true,blending:T.AdditiveBlending,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-8});
+ emis.push([strip,1,6],[lamp,.6,9],[pool,0,.55]);
+ const ck=tex(256,160,(x,w,h)=>{for(let k=0;k<8;k++)for(let r=0;r<5;r++){x.fillStyle=(k+r)%2?'#141518':'#f4f0e8';x.fillRect(k*32,r*32,32,32)}});
+ return PQ={T,LM,QL,W,tex,strip,lamp,pool,steel:LM.dirt(new T.MeshStandardMaterial({vertexColors:true,roughness:.42,metalness:.4,envMapIntensity:1.1})),flagA:Ph(0xc8200c,{side:T.DoubleSide,roughness:.8}),flagB:Ph(0xffffff,{map:ck,side:T.DoubleSide,roughness:.8})}};
+function gates(){let n=0;for(const s of SECS){if(s.g==null)continue;const i=at(s.g),p=SP[i],g=new T.Group();g.position.copy(p);g.lookAt(p.clone().add(TG[i]));S.add(g);
+ const fin=s.id==='contact',q=portique(pqO(),g,fin?'Arrivée':s.n,{num:''+(++n),fin});GATES.push({g});flags.push(...q.flags)}}
 const PST=posters(T,R,{near:1024,far:512,load:520});
 function billboards(){const stM=LM.steelM();PROJ.forEach((pr,j)=>{const i=at(PF[j]),side=j%2?-1:1,p=SP[i].clone().addScaledVector(SD[i],side*(W+7.5));const g=new T.Group();g.position.copy(p);
  const back=SP[Math.max(0,i-30)].clone().addScaledVector(SD[i],side*1.5);back.y=p.y;g.lookAt(back);S.add(g);
@@ -2341,19 +2329,11 @@ function fireworks(dt,on){if(!FW.n)return;FW.t-=dt;
 /* ---------- start gantry with five lights ---------- */
 const ST={lights:[],k:-1};
 function startGate(){const i=at((S0+12)/L),p=SP[i],g=new T.Group();g.position.copy(p);g.lookAt(p.clone().add(TG[i]));S.add(g);ST.g=g;
- const st=LM.mg(),sp=LM.mg(),stM=LM.steelM(),ST2=0x6b7077,GR=0x23262a,LX=W+2.2,HL=8.6,V=(a,b,c)=>new T.Vector3(a,b,c);
- ST.strip=ST.strip||new T.MeshStandardMaterial({color:0x220000,emissive:0xff3b1f,emissiveIntensity:1.2});
- for(const sd of[-1,1]){const x=sd*LX;LM.lattice(st,x,0,.7,HL,9,ST2);LM.footing(st,x,0,.7);st.box(.85,.12,.85,x,HL+.06,0,GR);sp.box(.08,6.8,.08,x-sd*.45,3.9,-.45,0x220000)}
- LM.truss(st,-LX-.4,LX+.4,7.5,.9,.55,14,ST2);st.box(2*LX+1.2,.12,.8,0,7.99,0,GR);
- // light housing hung under the truss, hoods + rings around the five lenses
- st.box(6.8,1.3,.5,0,6.35,0,0x16181b);for(const hx of[-3,-1,1,3])st.bar(V(hx,7.05,0),V(hx,6.95,0),.06,ST2);st.box(6.9,.08,.6,0,7.0,0,ST2);
+ const st=LM.mg(),ST2=0x9da2a8,GR=0x23262a,q=portique(pqO(),g,'DÉPART',{fin:true,up:1.5});flags.push(...q.flags);
+ // boîtier des cinq feux suspendu sous l'écran : casquettes et bagues
+ const top=q.SY-q.SH/2-.15;st.box(6.8,1.3,.5,0,6.35,0,0x16181b);for(const hx of[-3,-1,1,3])st.box(.08,top-6.95,.08,hx,(top+6.95)/2,0,ST2);st.box(6.9,.08,.6,0,7.0,0,ST2);
  for(let k=0;k<5;k++){const x=(2-k)*1.22;st.box(1.0,.06,.38,x,6.98,-.32,GR);st.box(.06,.5,.3,x-.5,6.75,-.28,GR);st.box(.06,.5,.3,x+.5,6.75,-.28,GR);st.add(new T.TorusGeometry(.45,.045,6,24),0x40454b,LM.mx(x,6.35,-.265,0,0,0))}
- // banner cabinet on top of the truss
- st.box(8.6,1.3,.34,0,8.9,0,0x16181b);for(const sx of[-3.6,-1.2,1.2,3.6])st.box(.12,.32,.2,sx,8.09,0,ST2);
- st.build(stM,g);sp.build(ST.strip,g,false);
- const t=tex(1024,128,(x,w,h)=>{for(let k=0;k<32;k++)for(let r=0;r<4;r++){x.fillStyle=(k+r)%2?'#111':'#f4f0e8';x.fillRect(k*32,r*32,32,32)}x.fillStyle='#c8200c';x.fillRect(250,10,524,108);x.fillStyle='#fff';x.font='800 96px "Saira Condensed",sans-serif';x.textAlign='center';x.textBaseline='middle';x.fillText('DÉPART',w/2,h/2+4);
-  x.fillStyle='rgba(0,0,0,.10)';for(let k=0;k<w;k+=5)x.fillRect(k,0,1,h);for(let k=0;k<h;k+=5)x.fillRect(0,k,w,1)});
- const bn=new T.Mesh(new T.PlaneGeometry(8.2,1),new T.MeshBasicMaterial({map:t,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-4}));bn.position.set(0,8.9,-.18);bn.rotation.y=PI;g.add(bn);
+ st.build(PQ.steel,g);
  const lg=new T.CircleGeometry(.4,32);for(let k=0;k<5;k++){const m=new T.MeshStandardMaterial({color:0x120404,roughness:.25,metalness:.3,emissive:0xff1a0a,emissiveIntensity:0});const l=new T.Mesh(lg,m);l.position.set((2-k)*1.22,6.35,-.27);l.rotation.y=PI;g.add(l);ST.lights.push(m)}
  ST.pl=ZL;g.updateMatrixWorld(true);ST.pw=g.localToWorld(new T.Vector3(0,6.2,-1.2))}
 
@@ -3666,7 +3646,7 @@ async function boot(){
  {const done=new Set();bike.traverse(o=>{if(!o.isMesh)return;for(const m of[].concat(o.material)){if(!m||!m.isMeshStandardMaterial||done.has(m))continue;done.add(m);const ob=m._obc,ck=m.customProgramCacheKey;
   m.onBeforeCompile=function(sh,r){if(ob)ob.call(this,sh,r);sh.fragmentShader=sh.fragmentShader.replace('#include <lights_fragment_end>','#include <lights_fragment_end>\n#ifdef FOG_EXP2\n{vec3 vv=normalize(vViewPosition);float fr=pow(1.-clamp(dot(normal,vv),0.,1.),3.);vec3 sd=normalize((viewMatrix*vec4(fogSunD,0.)).xyz);float bk=max(dot(sd,-vv),0.);reflectedLight.indirectSpecular+=fogSunC*fr*(.3+1.4*bk);}\n#endif')};
   m.customProgramCacheKey=function(){return (ck?ck.call(this):'')+'|rim'};m.needsUpdate=true}})}
- for(const f of[build,gates,startGate,billboards,tunnel,campus,balloons,pitlane,finale,eggBuild,radBuild,pedBuild,tollBuild]){f();await breathe()}for(const _ of deco())await breathe();if(location.hash.length>1)for(const f of FARB.splice(0)){f();await breathe()}splitStatic(T,S);if(QL)shadowProxy(T,bike);FARG.add(S.children.filter(g=>g.isGroup&&g.children.length>4&&g!==bike&&g!==FIN.g&&!BAL.some(q=>q.g===g)),320);for(const o of S.children)if(o!==bike)SLIM.run(o);prog(100);await breathe();
+ for(const f of[build,gates,startGate,billboards,tunnel,campus,balloons,pitlane,finale,eggBuild,radBuild,pedBuild,tollBuild]){f();await breathe()}for(const _ of deco())await breathe();if(location.hash.length>1)for(const f of FARB.splice(0)){f();await breathe()}splitStatic(T,S);if(QL){shadowProxy(T,bike);packParts(T,bike)}bike.traverse(o=>{o.userData.pres=1});FARG.add(S.children.filter(g=>g.isGroup&&g.children.length>4&&g!==bike&&g!==FIN.g&&!BAL.some(q=>q.g===g)),320);for(const o of S.children)if(o!==bike)SLIM.run(o);prog(100);await breathe();
  // bouton utilisable tout de suite ; le ciel vient avant les shaders, sinon chaque matière est compilée deux fois (sans puis avec reflets)
  goB.disabled=muteB.disabled=false;goB.textContent='Démarrer le moteur';goB.focus();
  // modèles secondaires : demandés une fois la scène construite, ils ne disputent plus le réseau aux premiers fichiers

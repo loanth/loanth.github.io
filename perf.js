@@ -124,7 +124,7 @@ export function tinyCuller(T, S) {
         if (!(o.isMesh || o.isLine) || !o.frustumCulled || !o.layers.mask || !o.material || [].concat(o.material).some(m => m.isShaderMaterial)) return;
         if (o.isInstancedMesh) { if (!o.boundingSphere) o.computeBoundingSphere(); } else if (!o.geometry.boundingSphere) o.geometry.computeBoundingSphere();
         const l = o.userData.lod || (o.userData.lod = o.isInstancedMesh ? crowd(o) : o.geometry.boundingSphere.radius * o.matrixWorld.getMaxScaleOnAxis() > 3 ? heavy(o) : null);
-        L.push({ o, l, m: o.layers.mask, t: [].concat(o.material).some(m => m.isMeshBasicMaterial || m.emissiveIntensity > 1) ? .6 : 1.4 });
+        L.push({ o, l, m: o.layers.mask, t: [].concat(o.material).some(m => m.isMeshBasicMaterial || m.emissiveIntensity > 1) ? .6 : 1.4, p: o.userData.pres });
       });
     },
     run(cam, hpx) {
@@ -132,7 +132,7 @@ export function tinyCuller(T, S) {
       for (const f of SC) f(c);
       for (let n = Math.min(L.length, 240); n--;) {
         const e = L[i = (i + 1) % L.length], o = e.o; s.copy(o.isInstancedMesh ? o.boundingSphere : o.geometry.boundingSphere).applyMatrix4(o.matrixWorld);
-        o.layers.mask = s.radius >= 0 && s.radius * k < s.center.distanceTo(c) * e.t * C ? 0 : e.m;
+        o.layers.mask = s.radius >= 0 && s.radius * k < s.center.distanceTo(c) * e.t * (e.p ? Math.min(C, 1.2) : C) ? 0 : e.m; // moto et pilote (pres) : jamais allégés jusqu'à perdre le casque
         if (e.l && (e.l.g || e.l.m)) { // trois niveaux : complet, intermédiaire, lointain ; petite marge pour ne pas osciller
           const l = e.l, d = s.center.distanceTo(c) - s.radius, G = o.geometry, h = x => d > (x * k / PX) / C * (G === l.g0 ? 1 : G === l.g || x === l.mid ? .94 : 1);
           o.geometry = l.g && h(l.cell) ? l.g : l.m && h(l.mid) ? l.m : l.g0;
@@ -458,6 +458,35 @@ export function shadowProxy(T, root, cell = .015) {
     }
     const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(P, 3)); g.setIndex(I); g.computeBoundingSphere();
     const m = new T.Mesh(g, mat); m.castShadow = true; m.renderOrder = 9; p.add(m); n += l.length - 1;
+  }
+  return n;
+}
+
+/* Pièces fixes d'une même partie mobile, matières sans image : un seul maillage, réglages (couleur, rugosité, métal, vernis) rangés dans les sommets. */
+export function packParts(T, root) {
+  const by = new Map(); let n = 0;
+  root.traverse(o => {
+    const m = o.material; if (!o.isMesh || o.isSkinnedMesh || o.isInstancedMesh || !m || !m.isMeshPhysicalMaterial || !o.visible || o.children.length || !o.geometry.attributes.normal || !o.geometry.attributes.position.array) return;
+    if (m.map || m.normalMap || m.bumpMap || m.roughnessMap || m.metalnessMap || m.alphaMap || m.aoMap || m.envMap || m.transparent || m.sheen || m.iridescence || m.transmission || m.vertexColors || m.side || m.flatShading || m.polygonOffset || m.emissive.getHex() || m.envMapIntensity !== 1 || m.ior !== 1.5) return;
+    o.updateMatrix(); if (o.matrix.determinant() <= 0) return;
+    const k = o.renderOrder + ',' + o.receiveShadow + ',' + o.castShadow + ',' + o.layers.mask, q = by.get(o.parent) || by.set(o.parent, new Map()).get(o.parent), l = q.get(k); l ? l.push(o) : q.set(k, [o]);
+  });
+  let mat = null; const nm = new T.Matrix3(), v = new T.Vector3();
+  for (const [p, q] of by) for (const l of q.values()) {
+    if (l.length < 2) continue; let nv = 0, ni = 0; for (const o of l) { nv += o.geometry.attributes.position.count; ni += o.geometry.index ? o.geometry.index.count : o.geometry.attributes.position.count; }
+    const P = new Float32Array(nv * 3), N = new Float32Array(nv * 3), C = new Float32Array(nv * 3), K = new Float32Array(nv * 4), I = nv > 65535 ? new Uint32Array(ni) : new Uint16Array(ni); let a = 0, b = 0;
+    if (!mat) { const m0 = l[0].material, f = m0.onBeforeCompile; mat = new T.MeshPhysicalMaterial({ vertexColors: true, clearcoat: 1 }); mat.onBeforeCompile = function (sh, r) {
+      f.call(this, sh, r); sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 pk;varying vec4 vPk;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvPk=pk;');
+      sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec4 vPk;').replace('#include <roughnessmap_fragment>', 'float roughnessFactor=vPk.x;').replace('#include <metalnessmap_fragment>', 'float metalnessFactor=vPk.y;')
+        .replace('#include <lights_physical_fragment>', '#include <lights_physical_fragment>\nmaterial.clearcoat=vPk.z;material.clearcoatRoughness=min(max(vPk.w,.0525)+geometryRoughness,1.);'); }; mat.customProgramCacheKey = () => 'pack1'; }
+    for (const o of l) {
+      const g = o.geometry, m = o.material, A = g.attributes.position, B = g.attributes.normal, X = g.index; nm.getNormalMatrix(o.matrix);
+      for (let i = 0; i < A.count; i++) { const j = a + i; v.fromBufferAttribute(A, i).applyMatrix4(o.matrix).toArray(P, j * 3); v.fromBufferAttribute(B, i).applyMatrix3(nm).normalize().toArray(N, j * 3); C[j * 3] = m.color.r; C[j * 3 + 1] = m.color.g; C[j * 3 + 2] = m.color.b; K[j * 4] = m.roughness; K[j * 4 + 1] = m.metalness; K[j * 4 + 2] = m.clearcoat; K[j * 4 + 3] = m.clearcoatRoughness; }
+      if (X) for (let i = 0; i < X.count; i++) I[b++] = a + X.getX(i); else for (let i = 0; i < A.count; i++) I[b++] = a + i;
+      a += A.count; o.visible = false; o.layers.mask = 0;
+    }
+    const g = new T.BufferGeometry(); g.setAttribute('position', new T.BufferAttribute(P, 3)); g.setAttribute('normal', new T.BufferAttribute(N, 3)); g.setAttribute('color', new T.BufferAttribute(C, 3)); g.setAttribute('pk', new T.BufferAttribute(K, 4)); g.setIndex(new T.BufferAttribute(I, 1));
+    const o = new T.Mesh(g, mat), r = l[0]; o.renderOrder = r.renderOrder; o.receiveShadow = r.receiveShadow; o.castShadow = r.castShadow; p.add(o); n += l.length - 1;
   }
   return n;
 }
