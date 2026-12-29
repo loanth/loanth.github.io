@@ -12,6 +12,7 @@ import {atelierBuild} from './atelier.js';
 import {lakeR,LKG,lakeBuild} from './lake.js';
 import {RAIL_U,railPlan,railBuild} from './rail.js';
 import {castlePlan,castleBuild} from './castle.js';
+import {fairPlan,fairBuild} from './fair.js';
 import {alpinePlan,alpineBuild} from './alpine.js';
 import {villagePlan,villageBuild,farmBuild} from './village.js';
 {
@@ -178,7 +179,7 @@ const PX=new Float32Array(N+1),PZ=new Float32Array(N+1);SP.forEach((p,i)=>{PX[i]
 const near=(x,z)=>{let bi=0,bd=1e18;for(let i=0;i<=N;i+=2){const dx=x-PX[i],dz=z-PZ[i],q=dx*dx+dz*dz;if(q<bd){bd=q;bi=i}}return[bi,Math.sqrt(bd)]};
 const nz=(x,z)=>{let a=0,f=.006,am=22;for(let o=0;o<5;o++){a+=Math.sin(x*f+o*1.7+Math.cos(z*f*.7))*Math.cos(z*f*1.13+o*2.3)*am;f*=2.03;am*=.45}return a};
 const gh0=(x,z,ry,d)=>ry-.25+sm(9,80,d)*(nz(x,z)*.3+2+Math.min(d,500)*.025)+sm(200,520,d)*Math.max(0,nz(x*.5,z*.5))*1.2;
-const RAIL=railPlan({SP,TG,N}),CAST=castlePlan({SP,SD,N});
+const RAIL=railPlan({SP,TG,N}),CAST=castlePlan({SP,SD,N}),FAIR=fairPlan({SP,SD,N});
 // finish: flat belvedere plaza at the end of the road, then the ground falls away into a valley
 const SEu=(L-26)/L,PE=curve.getPointAt(SEu),TE=curve.getTangentAt(SEu).setY(0).normalize(),PC=PE.clone().addScaledVector(TE,12),PR=16;
 const gh=(x,z,ry,d)=>{let y=gh0(x,z,ry,d);const px=x-PC.x,pz=z-PC.z,pd=Math.hypot(px,pz),al=px*TE.x+pz*TE.z,lat=Math.abs(-px*TE.z+pz*TE.x);
@@ -1446,7 +1447,7 @@ function gorgeCliffs(){const g=new T.Group();S.add(g);let sd0=77;const rr=()=>(s
 }
 // lake on the right, just before the first project signs
 const LKi=at(DU.lake),LK={r:40};{const p=SP[LKi].clone().addScaledVector(SD[LKi],W+61);LK.x=p.x;LK.z=p.z;LK.y=SP[LKi].y-1.3}
-EX.push(...RAIL.ex,...CAST.ex);EX.push({x:LK.x,z:LK.z,r:LK.r+8,y:LK.y,flat:false,lake:true});
+EX.push(...RAIL.ex,...CAST.ex,...FAIR.ex);EX.push({x:LK.x,z:LK.z,r:LK.r+8,y:LK.y,flat:false,lake:true});
 const lakeY=(x,z,y)=>{const dx=x-LK.x,dz=z-LK.z,d=Math.hypot(dx,dz);if(d>LK.r+22)return y;const R=lakeR(LK.r,dx,dz);return lerp(LK.y-2.6+nz(x*3,z*3)*.02,y,sm(R-6,R+16,d))};
 // Ardèche stone village on the right
 const VILG=villagePlan({T,SP,SD,W,i:at(DU.vil),near,gh0}),VIL=[...VILG.houses];EX.push(...VILG.ex);
@@ -2690,6 +2691,7 @@ function* deco(){
    yield;DECO.alp=alpineBuild({T,S,ARCH,LM,QL,MOB,emis,mergeGeometries,snowM:snM,puff:puffT},ALP);yield;
    DECO.rail=railBuild({T,S,ARCH,LM,QL,MOB,emis,mergeGeometries,A:RAIL});yield;
    DECO.cast=castleBuild({T,S,ARCH,LM,QL,MOB,emis,mergeGeometries,A:CAST,hAt:TX.hAt||hAtG,rock:TX.rock});yield;
+   DECO.fair=fairBuild({T,S,LM,QL,MOB,RM,emis,mergeGeometries,A:FAIR,hAt:TX.hAt||hAtG});yield;
    DECO.stand=standBuild({T,S,ARCH,LM,QL,MOB,emis,mergeGeometries,SP,SD,TG,W,i:at(PITU),titles:[...document.querySelectorAll('#p-services .svc div')].map(d=>d.textContent.trim())});yield;
    // wind-shaped drifts in the snow fields
    const dg=bumpG(),dI=new T.InstancedMesh(dg,snM,MOB?40:120),m4=new T.Matrix4(),q4=new T.Quaternion();let nd=0;
@@ -2939,7 +2941,7 @@ function decoUpd(dt,t,u,spd){if(!DECO.rain)return;const tt=RM?0:t;if(DECO.stand)
  // water
  if(DECO.rv)for(const [x,sp] of DECO.rv)x.offset.y=tt*sp;if(DECO.wf)DECO.wf.forEach((x,k)=>x.offset.y=tt*(1.4+k*.6));
  if(DECO.mist&&Math.abs(s-DU.bridge*L)<260){const D=DECO.mist,a_=D.mp,o=D.mo;for(let k=0;k<D.n;k++){const ph=o[k*4+3]*6.28,f=((o[k*4]+tt*(.05+o[k*4+1]*.06))%1);const r=(o[k*4+1]-.5)*9+Math.sin(tt*.6+ph)*1.2;a_[k*3]=D.c.x+D.S.x*(r*.2-f*2)+D.A.x*(o[k*4+2]-.5)*11;a_[k*3+1]=D.c.y+f*16;a_[k*3+2]=D.c.z+D.S.z*(r*.2-f*2)+D.A.z*(o[k*4+2]-.5)*11}D.o.geometry.attributes.position.needsUpdate=true;D.o.material.opacity=.3+.06*Math.sin(tt*.8)}
- if(DECO.cast)DECO.cast.upd(tt);if(DECO.rail)DECO.rail.upd(tt,RAIL_U*L-s);
+ if(DECO.cast)DECO.cast.upd(tt);if(DECO.fair)DECO.fair.upd(tt,cam.position);if(DECO.rail)DECO.rail.upd(tt,RAIL_U*L-s);
  if(DECO.lakeB&&DECO.lake.visible)DECO.lakeB.upd(tt);
  if(DECO.pyl)for(const p of DECO.pyl)p.visible=!(VIEW===1&&b2k>.3&&cam.position.distanceTo(p.position)<34);
  DECO.lake.visible=Math.abs(s-DU.lake*L)<(VIEW===1?600:380);if(DECO.lakeU)DECO.lakeU.value=tt;
