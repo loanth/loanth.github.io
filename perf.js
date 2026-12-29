@@ -381,7 +381,7 @@ export function thinGrass(T, g, wide = 1.75) {
 export function farGroups(T, max) {
   const L = [], b = new T.Box3();
   return {
-    add(list) { for (const g of list) { if (!g.isGroup || g.userData.loin) continue; let light = 0; g.traverse(o => { if (o.isLight) light = 1; }); if (light) continue; b.setFromObject(g); const c = b.getCenter(new T.Vector3()); if (!isFinite(c.x)) continue; L.push({ g, c, r: Math.min(140, b.getSize(new T.Vector3()).length() / 2), v: true }); } },
+    add(list, big = 1e9) { for (const g of list) { if (!g.isGroup || g.userData.loin) continue; let light = 0; g.traverse(o => { if (o.isLight) light = 1; }); if (light) continue; b.setFromObject(g); const c = b.getCenter(new T.Vector3()); if (!isFinite(c.x) || b.getSize(new T.Vector3()).length() > big) continue; L.push({ g, c, r: Math.min(140, b.getSize(new T.Vector3()).length() / 2), v: true }); } },
     run(p) { for (const e of L) { const d = Math.hypot(e.c.x - p.x, e.c.z - p.z) - e.r, v = d < max + (e.v ? 15 : 0); if (v !== e.v) e.g.visible = e.v = v; } }
   };
 }
@@ -436,4 +436,22 @@ export async function swapTexture(T, R, t, url) {
   gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, t.magFilter === T.NearestFilter ? gl.NEAREST : gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, mip ? gl.LINEAR_MIPMAP_LINEAR : t.minFilter === T.NearestFilter ? gl.NEAREST : gl.LINEAR);
   const e = R.extensions.get('EXT_texture_filter_anisotropic'); if (e && t.anisotropy > 1) gl.texParameterf(gl.TEXTURE_2D, e.TEXTURE_MAX_ANISOTROPY_EXT, Math.min(t.anisotropy, R.capabilities.getMaxAnisotropy()));
   const old = pr.__webglTexture; b.close(); await wait(); pr.__webglTexture = x; G.unbindTexture(); gl.deleteTexture(old); return true;
+}
+
+/* Ombre portée d'un objet fait de nombreuses pièces : une seule silhouette par partie mobile, sommets fusionnés à 1,5 cm près (la carte d'ombre est plus grossière). */
+export function shadowProxy(T, root, cell = .015) {
+  const byP = new Map(), v = new T.Vector3(), mat = new T.MeshBasicMaterial({ colorWrite: false, depthWrite: false, depthTest: false, shadowSide: T.DoubleSide }); let n = 0;
+  root.traverse(o => { if (o.isMesh && !o.isSkinnedMesh && !o.isInstancedMesh && o.castShadow && o.visible && !Array.isArray(o.material) && !o.material.transparent && !o.customDepthMaterial && o.geometry.attributes.position.array) { const l = byP.get(o.parent); l ? l.push(o) : byP.set(o.parent, [o]); } });
+  for (const [p, l] of byP) {
+    if (l.length < 2) continue; const M = new Map(), P = [], I = [];
+    for (const o of l) {
+      o.updateMatrix(); const a = o.geometry.attributes.position, ix = o.geometry.index, id = new Uint32Array(a.count);
+      for (let i = 0; i < a.count; i++) { v.fromBufferAttribute(a, i).applyMatrix4(o.matrix); const k = Math.round(v.x / cell) + ',' + Math.round(v.y / cell) + ',' + Math.round(v.z / cell); let q = M.get(k); if (q === undefined) { M.set(k, q = P.length / 3); P.push(v.x, v.y, v.z); } id[i] = q; }
+      for (let i = 0, c = ix ? ix.count : a.count; i < c; i += 3) { const x = id[ix ? ix.getX(i) : i], y = id[ix ? ix.getX(i + 1) : i + 1], z = id[ix ? ix.getX(i + 2) : i + 2]; if (x !== y && y !== z && x !== z) I.push(x, y, z); }
+      o.castShadow = false;
+    }
+    const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(P, 3)); g.setIndex(I); g.computeBoundingSphere();
+    const m = new T.Mesh(g, mat); m.castShadow = true; m.renderOrder = 9; p.add(m); n += l.length - 1;
+  }
+  return n;
 }
