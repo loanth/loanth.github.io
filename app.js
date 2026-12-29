@@ -3,7 +3,7 @@ import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 import {RoundedBoxGeometry} from 'three/addons/geometries/RoundedBoxGeometry.js';
 import {Reflector} from 'three/addons/objects/Reflector.js';
-import {prefetcher,skyEnv,splitStatic,vnF,grassCuller,tinyCuller,uploadTextures,mergeStatic,shareImages,posters,breathe,stager,splitNear,farDone} from './perf.js';
+import {prefetcher,skyEnv,splitStatic,vnF,grassCuller,tinyCuller,uploadTextures,mergeStatic,shareImages,posters,breathe,stager,splitNear,farDone,thinGrass} from './perf.js';
 import {verge} from './verge.js';
 import {campusArch} from './campus-arch.js';
 import {standEx,standBuild} from './stand.js';
@@ -19,6 +19,7 @@ import {AERO_IN,aeroPlan,aeroBuild} from './aero.js';
 import {SCI_IN,sciPlan,sciBuild} from './scierie.js';
 import {envolPlan,envolBuild} from './envol.js';
 import {vignePlan,vigneBuild} from './vigne.js';
+import {placePlan,placeBuild} from './place.js';
 import {alpinePlan,alpineBuild} from './alpine.js';
 import {villagePlan,villageBuild,farmBuild} from './village.js';
 {
@@ -185,7 +186,7 @@ const PX=new Float32Array(N+1),PZ=new Float32Array(N+1);SP.forEach((p,i)=>{PX[i]
 const near=(x,z)=>{let bi=0,bd=1e18;for(let i=0;i<=N;i+=2){const dx=x-PX[i],dz=z-PZ[i],q=dx*dx+dz*dz;if(q<bd){bd=q;bi=i}}return[bi,Math.sqrt(bd)]};
 const nz=(x,z)=>{let a=0,f=.006,am=22;for(let o=0;o<5;o++){a+=Math.sin(x*f+o*1.7+Math.cos(z*f*.7))*Math.cos(z*f*1.13+o*2.3)*am;f*=2.03;am*=.45}return a};
 const gh0=(x,z,ry,d)=>ry-.25+sm(9,80,d)*(nz(x,z)*.3+2+Math.min(d,500)*.025)+sm(200,520,d)*Math.max(0,nz(x*.5,z*.5))*1.2;
-const RAIL=railPlan({SP,TG,N}),CAST=castlePlan({SP,SD,N}),FAIR=fairPlan({SP,SD,N}),REL=relaisPlan({SP,SD,N}),AERO=aeroPlan({SP,SD,N}),SCI=sciPlan({SP,SD,N}),ENV=envolPlan({SP,SD,N}),VIG=vignePlan({SP,SD,N}),MOUL=moulinPlan({SP,N,near,gh0,W:6});
+const RAIL=railPlan({SP,TG,N}),CAST=castlePlan({SP,SD,N}),FAIR=fairPlan({SP,SD,N}),REL=relaisPlan({SP,SD,N}),AERO=aeroPlan({SP,SD,N}),SCI=sciPlan({SP,SD,N}),ENV=envolPlan({SP,SD,N}),VIG=vignePlan({SP,SD,N}),PLA=placePlan({SP,SD,N}),MOUL=moulinPlan({SP,N,near,gh0,W:6});
 // finish: flat belvedere plaza at the end of the road, then the ground falls away into a valley
 const SEu=(L-26)/L,PE=curve.getPointAt(SEu),TE=curve.getTangentAt(SEu).setY(0).normalize(),PC=PE.clone().addScaledVector(TE,12),PR=16;
 // zones réservées rangées par cases de 32 m : on ne teste que les voisines (gh est appelé des centaines de milliers de fois au démarrage)
@@ -411,7 +412,7 @@ if(sc.a<.5)discard;
   for(let i=0;i<=N;i++){const p=SP[i],ix0=Math.max(0,Math.floor((p.x-62-gx0)/cx)),ix1=Math.min(GW-1,Math.ceil((p.x+62-gx0)/cx)),iz0=Math.max(0,Math.floor((p.z-62-gz0)/cz)),iz1=Math.min(GHt-1,Math.ceil((p.z+62-gz0)/cz));
    for(let iz=iz0;iz<=iz1;iz++){const dz=gz0+iz*cz-p.z;for(let ix=ix0;ix<=ix1;ix++){const dx=gx0+ix*cx-p.x,d=Math.sqrt(dx*dx+dz*dz),k=(iz*GW+ix)*4+1;if(d<dat[k])dat[k]=d}}}
   {const r0=PR+40;for(let iz=0;iz<GHt;iz++){const z=gz0+iz*cz;if(Math.abs(z-PC.z)>r0)continue;for(let ix=0;ix<GW;ix++){const x=gx0+ix*cx,h=Math.hypot(x-PC.x,z-PC.z);if(h>r0)continue;const k=(iz*GW+ix)*4+1;dat[k]=Math.min(dat[k],Math.max(0,W+(h-PR-1.2)))}}
-   for(const e of [...EX,MOUL.mow,REL.mow,...AERO.mow,...SCI.mow,...ENV.mow,VIG.mow]){if(e.pre)continue;const r1=e.flat?e.r-2:e.r+2;for(let iz=0;iz<GHt;iz++){const z=gz0+iz*cz;if(Math.abs(z-e.z)>r1)continue;for(let ix=0;ix<GW;ix++){const x=gx0+ix*cx,dx=x-e.x,dz=z-e.z;let h=Math.hypot(dx,dz);if(h>r1)continue;if(e.box){const [nx,nz,hw,b0,b1]=e.box,a=Math.abs(dx*nz-dz*nx)-hw,q=dx*nx+dz*nz,c=Math.max(-q-b0,q-b1);h=r1+Math.max(a,c);if(h>r1+6)continue}if(!e.flat){const [al,lt]=tunLoc(x,z);if(domeH(al,lt)<9)continue}const k=(iz*GW+ix)*4+1;dat[k]=Math.min(dat[k],e.flat?Math.max(0,W+(h-r1)):0)}}}}
+   for(const e of [...EX,MOUL.mow,REL.mow,...AERO.mow,...SCI.mow,...ENV.mow,VIG.mow,PLA.mow]){if(e.pre)continue;const r1=e.flat?e.r-2:e.r+2;for(let iz=0;iz<GHt;iz++){const z=gz0+iz*cz;if(Math.abs(z-e.z)>r1)continue;for(let ix=0;ix<GW;ix++){const x=gx0+ix*cx,dx=x-e.x,dz=z-e.z;let h=Math.hypot(dx,dz);if(h>r1)continue;if(e.box){const [nx,nz,hw,b0,b1]=e.box,a=Math.abs(dx*nz-dz*nx)-hw,q=dx*nx+dz*nz,c=Math.max(-q-b0,q-b1);h=r1+Math.max(a,c);if(h>r1+6)continue}if(!e.flat){const [al,lt]=tunLoc(x,z);if(domeH(al,lt)<9)continue}const k=(iz*GW+ix)*4+1;dat[k]=Math.min(dat[k],e.flat?Math.max(0,W+(h-r1)):0)}}}}
   decoGrass(dat,GW,GHt,gx0,gz0,cx,cz);
   const gw=200,gzS=380,TW=x1-x0+pad*2,TZ=z1-z0+pad*2,tx0=(x0+x1)/2-TW/2,tz0=(z0+z1)/2-TZ/2,sx=TW/gw,sz=TZ/gzS;
   const hAt=(X,Z)=>{const fx=(X-tx0)/sx,fz=(Z-tz0)/sz,ix=Math.min(gw-1,Math.max(0,Math.floor(fx))),iz=Math.min(gzS-1,Math.max(0,Math.floor(fz))),u=fx-ix,w=fz-iz,R=gw+1;
@@ -423,9 +424,11 @@ if(sc.a<.5)discard;
  const field=(list,total,s0,s1,amp,dmin,gt=GT,ck='')=>{list=list.filter(o=>o.geometry.attributes.position.count<1100);if(!list.length)return;
   // densité selon la qualité ; en dessous de « haute », seules les touffes les plus légères
   if(QL<2){const lt=list.filter(o=>o.geometry.attributes.position.count<520);if(lt.length)list=lt}const cnt=Math.round(total*(MOB?(QL===0?.6:1):QL===1?.3:.42)/list.length);
+  // anneau lointain : une feuille sur deux, élargie d'autant
+  if(gt===GT&&!ck)list=list.flatMap(o=>{const f=thinGrass(T,o.geometry);return f?[{geometry:o.geometry,material:o.material,rf:14},{geometry:f,material:o.material,rn:14,H:o.geometry}]:[o]});let aP=null;
   list.forEach(o=>{const g=new T.InstancedBufferGeometry();g.index=o.geometry.index;for(const a of['position','normal','uv'])g.setAttribute(a,o.geometry.attributes[a]);g.instanceCount=cnt;
-   o.geometry.computeBoundingBox();const H=Math.max(.05,o.geometry.boundingBox.max.y);
-   const a=new Float32Array(cnt*4);for(let j=0;j<cnt;j++)a.set([(rnd()-.5)*gt,(rnd()-.5)*gt,rnd()*6.283,s0+rnd()*(s1-s0)],j*4);const bs_=o.geometry.boundingBox.getBoundingSphere(new T.Sphere());GC.add(g,a,{gt,r:bs_.center.length()+bs_.radius+amp*1.4,r1:gt*.49,keep:ck.startsWith('fl')?(a,j)=>{const f=a[j*4+2]*7.31;return f-Math.floor(f)>=.449}:null,mask:ck.startsWith('fl')?(x,z)=>vnF(x*.07+ +ck.slice(2),z*.07+ +ck.slice(2))*.7+vnF(x*.29,z*.29)*.3>.598:null});
+   o.geometry.computeBoundingBox();if(o.H)o.geometry.boundingBox=o.H.boundingBox;const H=Math.max(.05,o.geometry.boundingBox.max.y);
+   const a=o.rn?aP:new Float32Array(cnt*4);if(!o.rn)for(let j=0;j<cnt;j++)a.set([(rnd()-.5)*gt,(rnd()-.5)*gt,rnd()*6.283,s0+rnd()*(s1-s0)],j*4);aP=a;const bs_=o.geometry.boundingBox.getBoundingSphere(new T.Sphere());GC.add(g,a,{gt,r:bs_.center.length()+bs_.radius+amp*1.4,r0:o.rn||0,r1:o.rf||gt*.49,keep:ck.startsWith('fl')?(a,j)=>{const f=a[j*4+2]*7.31;return f-Math.floor(f)>=.449}:null,mask:ck.startsWith('fl')?(x,z)=>vnF(x*.07+ +ck.slice(2),z*.07+ +ck.slice(2))*.7+vnF(x*.29,z*.29)*.3>.598:null});
    const mt=o.material.clone();prep(mt);mt.normalMap=null;mt.envMapIntensity=1.2;mt.alphaTest=.38;mt.alphaToCoverage=!MOB&&QL===2;mt.color.setRGB(1.04,1.2,.8);if(ck.startsWith('fl'))mt.color.setRGB(1.,.92,.95);mt.onBeforeCompile=sh=>{Object.assign(sh.uniforms,GF,DZ,{uNz:NZT,gfH:{value:H},gfF:{value:ck.startsWith('fl')?+ck.slice(2):0}});sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nvarying float vGy,vGh;varying vec3 vMc;').replace('#include <normal_fragment_begin>','float faceDirection=1.0;vec3 normal=normalize(vNormal);vec3 nonPerturbedNormal=normal;').replace('#include <color_fragment>','#include <color_fragment>\ndiffuseColor.rgb*=mix(.38,1.,smoothstep(0.,.4,vGy))*mix(vec3(.8,.98,.76),vec3(1.15,1.05,.78),vGh);'+(ck.startsWith('f')?'':'diffuseColor.rgb=mix(diffuseColor.rgb,vMc*mix(.42,1.55,vGy)*mix(.78,1.24,vGh),.72);'));
     sh.vertexShader=sh.vertexShader.replace('#include <common>',`#include <common>
 attribute vec4 ofs;varying float vGy,vGh;varying vec3 vMc;uniform vec4 uAu;uniform float uW;
@@ -1457,7 +1460,7 @@ function gorgeCliffs(){const g=new T.Group();S.add(g);let sd0=77;const rr=()=>(s
 }
 // lake on the right, just before the first project signs
 const LKi=at(DU.lake),LK={r:40};{const p=SP[LKi].clone().addScaledVector(SD[LKi],W+61);LK.x=p.x;LK.z=p.z;LK.y=SP[LKi].y-1.3}
-EX.push(...RAIL.ex,...CAST.ex,...FAIR.ex,...MOUL.ex,...REL.ex,...AERO.ex,...SCI.ex,...ENV.ex,...VIG.ex);EX.push({x:LK.x,z:LK.z,r:LK.r+8,y:LK.y,flat:false,lake:true});
+EX.push(...RAIL.ex,...CAST.ex,...FAIR.ex,...MOUL.ex,...REL.ex,...AERO.ex,...SCI.ex,...ENV.ex,...VIG.ex,...PLA.ex);EX.push({x:LK.x,z:LK.z,r:LK.r+8,y:LK.y,flat:false,lake:true});
 const lakeY=(x,z,y)=>{const dx=x-LK.x,dz=z-LK.z,d=Math.hypot(dx,dz);if(d>LK.r+22)return y;const R=lakeR(LK.r,dx,dz);return lerp(LK.y-2.6+nz(x*3,z*3)*.02,y,sm(R-6,R+16,d))};
 // Ardèche stone village on the right
 const VILG=villagePlan({T,SP,SD,W,i:at(DU.vil),near,gh0}),VIL=[...VILG.houses];EX.push(...VILG.ex);
@@ -2708,6 +2711,7 @@ function* deco(){
    FARB.push(()=>{DECO.aero=aeroBuild({T,S,ARCH,LM,QL,MOB,RM,emis,mergeGeometries,TX,A:AERO,hAt:TX.hAt||hAtG})});
    FARB.push(()=>{DECO.sci=sciBuild({T,S,ARCH,LM,QL,MOB,RM,emis,mergeGeometries,TX,A:SCI,hAt:TX.hAt||hAtG})});
    FARB.push(()=>{DECO.envol=envolBuild({T,S,LM,QL,MOB,RM,mergeGeometries,A:ENV,hAt:TX.hAt||hAtG})});
+   FARB.push(()=>{DECO.pla=placeBuild({T,S,ARCH,LM,QL,MOB,RM,emis,mergeGeometries,tileRoofG,A:PLA,hAt:TX.hAt||hAtG})});
    FARB.push(()=>{DECO.vig=vigneBuild({T,S,ARCH,LM,QL,MOB,RM,emis,mergeGeometries,tileRoofG,A:VIG,hAt:TX.hAt||hAtG})});
    FARB.push(()=>{DECO.moul=moulinBuild({T,S,ARCH,LM,QL,MOB,RM,emis,mergeGeometries,tileRoofG,A:MOUL,hAt:TX.hAt||hAtG})});
    FARB.push(()=>{DECO.stand=standBuild({T,S,ARCH,LM,QL,MOB,emis,mergeGeometries,SP,SD,TG,W,i:at(PITU),titles:[...document.querySelectorAll('#p-services .svc div')].map(d=>d.textContent.trim())})});
@@ -2959,7 +2963,7 @@ function decoUpd(dt,t,u,spd){if(!DECO.rain)return;const tt=RM?0:t;if(DECO.stand)
  // water
  if(DECO.rv)for(const [x,sp] of DECO.rv)x.offset.y=tt*sp;if(DECO.wf)DECO.wf.forEach((x,k)=>x.offset.y=tt*(1.4+k*.6));
  if(DECO.mist&&Math.abs(s-DU.bridge*L)<260){const D=DECO.mist,a_=D.mp,o=D.mo;for(let k=0;k<D.n;k++){const ph=o[k*4+3]*6.28,f=((o[k*4]+tt*(.05+o[k*4+1]*.06))%1);const r=(o[k*4+1]-.5)*9+Math.sin(tt*.6+ph)*1.2;a_[k*3]=D.c.x+D.S.x*(r*.2-f*2)+D.A.x*(o[k*4+2]-.5)*11;a_[k*3+1]=D.c.y+f*16;a_[k*3+2]=D.c.z+D.S.z*(r*.2-f*2)+D.A.z*(o[k*4+2]-.5)*11}D.o.geometry.attributes.position.needsUpdate=true;D.o.material.opacity=.3+.06*Math.sin(tt*.8)}
- if(DECO.cast)DECO.cast.upd(tt);if(DECO.fair)DECO.fair.upd(tt,cam.position);if(DECO.moul)DECO.moul.upd(tt,cam.position);if(DECO.aero)DECO.aero.upd(tt,cam.position);if(DECO.sci)DECO.sci.upd(tt,cam.position);if(DECO.envol)DECO.envol.upd(tt,cam.position);if(DECO.vig)DECO.vig.upd(tt,cam.position);if(DECO.rail)DECO.rail.upd(tt,RAIL_U*L-s);
+ if(DECO.cast)DECO.cast.upd(tt);if(DECO.fair)DECO.fair.upd(tt,cam.position);if(DECO.moul)DECO.moul.upd(tt,cam.position);if(DECO.aero)DECO.aero.upd(tt,cam.position);if(DECO.sci)DECO.sci.upd(tt,cam.position);if(DECO.envol)DECO.envol.upd(tt,cam.position);if(DECO.vig)DECO.vig.upd(tt,cam.position);if(DECO.pla)DECO.pla.upd(tt,cam.position);if(DECO.rail)DECO.rail.upd(tt,RAIL_U*L-s);
  if(DECO.lakeB&&DECO.lake.visible)DECO.lakeB.upd(tt);
  if(DECO.pyl)for(const p of DECO.pyl)p.visible=!(VIEW===1&&b2k>.3&&cam.position.distanceTo(p.position)<34);
  DECO.lake.visible=Math.abs(s-DU.lake*L)<(VIEW===1?600:380);if(DECO.lakeU)DECO.lakeU.value=tt;
@@ -3637,10 +3641,11 @@ async function boot(){
  // lien direct vers une section : on ne sait pas quelle partie de la route sera vue d'abord, tout est préparé
  const STG=stager(T,R,S,cam,()=>rtM,240),ST0=location.hash.length>1?null:SP[0],NEAR=[];window.__stg=STG;STG.todo=FARB.length;
  const wP=new Promise(r=>requestAnimationFrame(()=>setTimeout(r))).then(()=>{day(0);updEnv(0,true);return STG.near(ST0)});
- const fP=wP.then(async()=>{for(const f of FARB.splice(0)){try{f()}catch(e){console.warn('loin',e)}splitStatic(T,S);STG.near(ST0);STG.todo--;await breathe()}});
+ // si on a déjà cliqué, la première image passe avant ; sinon les ensembles se construisent pendant la lecture de l'écran de départ
+ const fP=wP.then(async()=>{for(const f of FARB.splice(0)){while(started&&!BLD.rdy)await new Promise(r=>setTimeout(r,40));const n0=S.children.length;try{f()}catch(e){console.warn('loin',e)}const nw=S.children.slice(n0);splitStatic(T,{updateMatrixWorld(){nw.forEach(o=>o.updateMatrixWorld(true))},traverse(g){nw.forEach(o=>o.traverse(g))}});STG.near(ST0);STG.todo--;await(started?new Promise(r=>setTimeout(r,90)):breathe())}});
  const iP=import('./interact.js').then(m=>m.default({T,S,R,cam,PI,V,UP,W,SP,SD,TG,N,L,at,tex,emis,graph,BAL,PIT,PICK,ACT,ONF,FACE2D,PROJ,PF,enterPR,goF,toast,RM,MOB:MOBUI,$,visit,VIS,state:()=>({s,u:s/L,started,view:VIEW,pr:PRD.on,bike:bike.position,lane})})).catch(e=>console.warn('interact',e));
  // rien n'est dessiné tant que les shaders compilent en parallèle et que les textures montent par tranches : la page de départ reste fluide
- const rP=Promise.all([wP,iP,...IMG]).then(([l])=>{NEAR.push(...l);updEnv(0,true);return STG.near(ST0)}).then(l=>uploadTextures(R,NEAR.concat(l))).catch(e=>console.warn('warm',e)).then(()=>{try{finM.uniforms.grK.value=.1;finM.uniforms.spd.value=0;render()}catch(e){console.warn('1re image',e)}BLD.rdy=true;skies()});
+ const rP=Promise.all([wP,iP,...IMG]).then(([l])=>{NEAR.push(...l);updEnv(0,true);return STG.near(ST0)}).then(l=>uploadTextures(R,NEAR.concat(l))).catch(e=>console.warn('warm',e)).then(()=>{try{finM.uniforms.grK.value=.1;finM.uniforms.spd.value=0;render()}catch(e){console.warn('1re image',e)}BLD.rdy=true;performance.mark('pret');skies()});
  cam.position.copy(SP[0]).add(V(-3,1.2,-5));camLook.copy(SP[0]);
  scrollTo(0,0);requestAnimationFrame(frame);
  rP.then(()=>fP).then(()=>STG.far(()=>bike.position,l=>uploadTextures(R,l,5))).then(()=>lateP).then(async L4=>{const old=new Set(S.children);const q=i=>L4[i]&&L4[i].scene;Object.assign(MODELS,{grass2:q(0),flower:q(1),fern:q(2),rocks:q(3)});try{BLD.late&&BLD.late()}catch(e){console.warn('late',e)}const nw=S.children.filter(o=>!old.has(o)&&o.visible);for(const o of nw)o.visible=false;await warmA();await uploadTextures(R,S);for(const o of nw)o.visible=true}).then(()=>new Promise(r=>(window.requestIdleCallback||(f=>setTimeout(f,60)))(r,{timeout:1500}))).then(()=>{const rk=[splitNear(T,S,TC,ROCK),splitNear(T,S,TC,FERN,40,230,.07)];TC.scan();window.__lod=0;TC.lods().then(async()=>{for(const f of rk)await f();farDone();window.__lod=1}).catch(e=>console.warn('lod',e));HIRES.unshift([TX.imp,'fir_imp_col.webp'],[TX.impN,'fir_imp_nor.webp'],[r[7],'alps_field_bg.webp']);return hires()});

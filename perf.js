@@ -342,3 +342,21 @@ export function stager(T, R, S, cam, rt, r0) {
   };
   return api;
 }
+
+/* Touffe d'herbe vue de loin : on garde une feuille sur deux (composantes séparées du maillage), élargie pour couvrir la même surface. */
+export function thinGrass(T, g, wide = 1.75) {
+  const P = g.attributes.position, ix = g.index; if (!ix || !P.array || P.isInterleavedBufferAttribute) return null;
+  const n = P.count, up = new Int32Array(n).map((_, i) => i), root = i => { while (up[i] !== i) i = up[i] = up[up[i]]; return i; };
+  for (let i = 0; i < ix.count; i += 3) { const a = root(ix.getX(i)); up[root(ix.getX(i + 1))] = a; up[root(ix.getX(i + 2))] = a; }
+  const C = new Map(); for (let i = 0; i < ix.count; i += 3) { const r = root(ix.getX(i)); let c = C.get(r); if (!c) C.set(r, c = []); c.push(ix.getX(i), ix.getX(i + 1), ix.getX(i + 2)); }
+  if (C.size < 8) return null;
+  const pos = new Float32Array(n * 3), out = []; for (let i = 0; i < n; i++) { pos[i * 3] = P.getX(i); pos[i * 3 + 1] = P.getY(i); pos[i * 3 + 2] = P.getZ(i); }
+  let k = 0; for (const c of [...C.values()].sort((a, b) => b.length - a.length)) {
+    if (k++ % 2) continue; out.push(...c);
+    // élargie autour de son axe, tranche par tranche de hauteur
+    const V = [...new Set(c)], S = new Map(); let y0 = 1e9, y1 = -1e9; for (const v of V) { y0 = Math.min(y0, P.getY(v)); y1 = Math.max(y1, P.getY(v)); }
+    const h = (y1 - y0) / 6 || 1, key = v => Math.round((P.getY(v) - y0) / h); for (const v of V) { const q = S.get(key(v)) || [0, 0, 0]; q[0] += P.getX(v); q[1] += P.getZ(v); q[2]++; S.set(key(v), q); }
+    for (const v of V) { const q = S.get(key(v)); if (q[2] < 2) continue; const x = q[0] / q[2], z = q[1] / q[2]; pos[v * 3] = x + (P.getX(v) - x) * wide; pos[v * 3 + 2] = z + (P.getZ(v) - z) * wide; }
+  }
+  const f = new T.BufferGeometry(); for (const a in g.attributes) f.setAttribute(a, g.attributes[a]); f.setAttribute('position', new T.BufferAttribute(pos, 3)); f.setIndex(out); f.userData = { avant: ix.count / 3, apres: out.length / 3, feuilles: C.size }; return f;
+}
