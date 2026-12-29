@@ -145,14 +145,15 @@ export function tinyCuller(T, S) {
 /* Version lointaine d'un maillage : mêmes sommets, index allégé. Les triangles plus petits qu'une maille (moins de deux pixels à cette distance) disparaissent ;
    les longues barres fines gardent leurs triangles d'origine. */
 function farCalc({ p, m, ix, cell, big16 }) {
-  const n = ix ? ix.length : p.length / 3, M = new Map(), out = [], id = new Float64Array(p.length / 3).fill(-1), big = 48 * cell * cell, q = 1 / cell, rd = Math.round;
+  const n = ix ? ix.length : p.length / 3, M = new Map(), out = [], id = new Float64Array(p.length / 3).fill(-1), big = 48 * cell * cell, flat = 12 * cell * cell, q = 1 / cell, rd = Math.round;
   const key = i => { let r = id[i]; if (r < 0) { const j = i * 3, k = ((((rd(p[j] * q) + 4096) * 8192 + rd(p[j + 1] * q) + 4096) * 8192 + rd(p[j + 2] * q) + 4096) * 27) + (rd(m[j]) + 1) * 9 + (rd(m[j + 1]) + 1) * 3 + rd(m[j + 2]) + 1; r = M.get(k); if (r === undefined) M.set(k, r = i); id[i] = r; } return r; };
   const same = (a, b) => rd(p[a * 3] * q) === rd(p[b * 3] * q) && rd(p[a * 3 + 1] * q) === rd(p[b * 3 + 1] * q) && rd(p[a * 3 + 2] * q) === rd(p[b * 3 + 2] * q);
   const len = (a, b) => { const x = p[a * 3] - p[b * 3], y = p[a * 3 + 1] - p[b * 3 + 1], z = p[a * 3 + 2] - p[b * 3 + 2]; return x * x + y * y + z * z; };
   for (let i = 0; i < n; i += 3) {
     const a = ix ? ix[i] : i, b = ix ? ix[i + 1] : i + 1, c = ix ? ix[i + 2] : i + 2;
     if (same(a, b) || same(b, c) || same(a, c)) { if (Math.max(len(a, b), len(b, c), len(a, c)) > big) out.push(a, b, c); continue; }
-    out.push(key(a), key(b), key(c));
+    // grande face (façade, panneau) : sommets d'origine, sinon elle avance de quelques centimètres et cache l'affiche posée devant
+    if (Math.max(len(a, b), len(b, c), len(a, c)) > flat) out.push(a, b, c); else out.push(key(a), key(b), key(c));
   }
   return out.length > n * .7 ? null : big16 ? new Uint32Array(out) : new Uint16Array(out);
 }
