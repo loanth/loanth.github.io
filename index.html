@@ -370,6 +370,12 @@ body.pr-on .panel,body.pr-on .map,body.pr-on #mm,body.pr-on .egg,body.pr-on #got
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.158.0/build/three.module.min.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.158.0/examples/jsm/"}}</script>
 <script>/* 3D : modules demandés tout de suite, sans attendre la chaîne d'imports */
 if(!document.documentElement.classList.contains('m')){var B='https://cdn.jsdelivr.net/npm/three@0.158.0/';[B+'build/three.module.min.js','app.js','perf.js','verge.js','campus-arch.js','village.js','alpine.js','stand.js','toll.js','atelier.js','lake.js','rail.js','castle.js','fair.js','moulin.js','relais.js','aero.js','scierie.js','envol.js','vigne.js','place.js','moisson.js','interact.js'].concat(['loaders/GLTFLoader','utils/BufferGeometryUtils','geometries/RoundedBoxGeometry','objects/Reflector'].map(function(n){return B+'examples/jsm/'+n+'.js'})).forEach(function(u){var l=document.createElement('link');l.rel='modulepreload';l.href=u;document.head.appendChild(l)})}</script>
-<script type="module">import(document.documentElement.classList.contains('m')?'./mobile.js':'./app.js')</script>
+<script type="module">
+/* un fichier ancien resté en mémoire du navigateur peut empêcher le démarrage : on les redemande tous une fois, puis on propose la version sans 3D */
+const m=document.documentElement.classList.contains('m');
+import(m?'./mobile.js':'./app.js').catch(async e=>{console.error(e);let k='1';try{k=sessionStorage.getItem('lt-boot');sessionStorage.setItem('lt-boot','1');sessionStorage.removeItem('lt-diag')}catch(_){}
+ if(!k){const L=new Set(['./app.js','./index.html',...performance.getEntriesByType('resource').map(r=>r.name).filter(u=>u.startsWith(location.origin)&&/\.js(\?|$)/.test(u))]);await Promise.all([...L].map(u=>fetch(u,{cache:'reload'}).catch(()=>{})));location.reload();return}
+ if(m)return;const d=document.createElement('div');d.className='slow';d.setAttribute('role','alertdialog');d.setAttribute('aria-label','Chargement impossible');d.innerHTML='<p><b>La 3D n\u2019a pas pu démarrer.</b> Recharge la page ou lis la version roadbook.</p><div class="row"></div>';
+ for(const [t,f] of [['Recharger',()=>{try{sessionStorage.removeItem('lt-boot')}catch(_){}location.reload()}],['Version roadbook',()=>window.ltMode('rb')]]){const b=document.createElement('button');b.type='button';b.className='btn';b.textContent=t;b.onclick=f;d.querySelector('.row').appendChild(b)}document.body.appendChild(d)}).then(()=>{if(window.__R)try{sessionStorage.removeItem('lt-boot')}catch(_){}})</script>
 </body>
 </html>
