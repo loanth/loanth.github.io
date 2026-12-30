@@ -116,6 +116,8 @@ export function tinyCuller(T, S) {
       const seen = new Map(), mids = new Map();
       for (const e of L.slice()) if (e.l && !e.l.g && !e.l.no) { let g = seen.get(e.l.g0); if (g === undefined) seen.set(e.l.g0, g = await farIndex(T, e.l.g0, e.l.cell / e.o.matrixWorld.getMaxScaleOnAxis())); if (g) e.l.g = g; else e.l.no = 1; if (e.l.mid) { let h = mids.get(e.l.g0); if (h === undefined) mids.set(e.l.g0, h = await farIndex(T, e.l.g0, e.l.mid / e.o.matrixWorld.getMaxScaleOnAxis())); e.l.m = h; } }
     },
+    maskOf: o => { const e = L && L.find(e => e.o === o); return e ? e.m : o.layers.mask; },
+    *variants() { for (const e of L || []) if (e.l) for (const g of [e.l.g, e.l.m]) if (g) yield [e.o, g]; },
     /* f(position caméra) : appelé à chaque image */
     each(f) { SC.push(f); },
     scan() {
@@ -200,6 +202,30 @@ export async function uploadTextures(R, S, slice = 9) {
     // machine lente : tranches plus grosses, sinon l'attente entre deux images s'éternise
     if (performance.now() - t > s1) { const w = performance.now(); await new Promise(r => setTimeout(r)); t = performance.now(); s1 = Math.max(slice, Math.min(60, (t - w) * .4)); }
   }
+}
+
+/* Tout dessiner une fois avant le départ, par petits lots : la carte graphique reçoit chaque maillage, chaque version lointaine, chaque image et finit ses shaders.
+   Sinon ce travail tombe pendant la conduite, au premier passage devant chaque décor. */
+export async function warmDraw(T, R, S, cam, rt, TC, step = () => {}, slice = 24) {
+  const L = [], vis = new Map(), lay = new Map(), cul = new Map(), geo = new Map(), show = o => { if (!o.visible) { vis.set(o, false); o.visible = true; } };
+  S.traverse(o => { if (o.isLight) { let v = true; for (let q = o; q; q = q.parent) if (!q.visible) v = false; if (!v) { lay.set(o, o.layers.mask); o.layers.mask = 0; } } });
+  S.traverse(o => { if (o.isReflector || o === S || !(o.isMesh || o.isLine || o.isPoints || o.isSprite) || !o.material) { if (o.isReflector) { lay.set(o, o.layers.mask); o.layers.mask = 0; } return; } L.push([o, TC.maskOf(o)]); });
+  for (const [o] of L) { for (let q = o; q && q !== S; q = q.parent) show(q); lay.set(o, o.layers.mask); o.layers.mask = 0; cul.set(o, o.frustumCulled); o.frustumCulled = false; }
+  const jobs = []; for (const [o, m] of L) jobs.push([o, m, null]); for (const [o, g] of TC.variants()) if (cul.has(o)) jobs.push([o, 1, g]);
+  const auto = R.shadowMap.autoUpdate; R.shadowMap.autoUpdate = false; let n = 40, i = 0;
+  const put = () => { for (const [o, m] of vis) o.visible = m; for (const [o, m] of lay) o.layers.mask = m; for (const [o, c] of cul) o.frustumCulled = c; vis.clear(); lay.clear(); cul.clear(); R.shadowMap.autoUpdate = auto; };
+  try {
+    while (i < jobs.length) {
+      const t = performance.now(), B = jobs.slice(i, i + n), g0 = []; i += B.length;
+      for (const [o, m, g] of B) { if (g) { g0.push([o, o.geometry]); o.geometry = g; } o.layers.mask = m || 1; }
+      const old = R.getRenderTarget(); R.shadowMap.needsUpdate = true; R.setRenderTarget(rt()); try { R.render(S, cam); } catch (e) { console.warn('dessin', e); } R.setRenderTarget(old);
+      for (const [o, g] of g0) o.geometry = g; for (const [o] of B) o.layers.mask = 0;
+      /* attendre vraiment la carte graphique : sinon le travail s'empile et retombe après le départ */
+      const gl = R.getContext(), f = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0); gl.flush(); const t1 = performance.now(); do await new Promise(r => setTimeout(r)); while (gl.getSyncParameter(f, gl.SYNC_STATUS) !== gl.SIGNALED && performance.now() - t1 < 4000); gl.deleteSync(f);
+      const d = performance.now() - t; n = Math.max(8, Math.min(160, d < slice ? n * 2 : d > slice * 3 ? n >> 1 : n)); step(i / jobs.length);
+    }
+  } finally { put(); }
+  return jobs.length;
 }
 
 /* Reflets du ciel (PMREM), étalés sur plusieurs images. three.js refait tout d'un bloc et recompile un shader à chaque fois : un à-coup régulier sur la route.

@@ -52,7 +52,7 @@ precision highp float;uniform sampler2D t;uniform float l;out vec4 o;void main()
 const BW = 2048;
 
 /* gets() : objets three (scènes) à parcourir ; idle() : vrai quand on peut travailler */
-export function compactTextures(T, R, gets, { BH = 64, idle = () => true } = {}) {
+export function compactTextures(T, R, gets, { BH = 64, idle = () => true, fast = false } = {}) {
   const gl = R.getContext(), ext = gl.getExtension('EXT_texture_compression_bptc'); if (!ext || !gl.fenceSync) return null;
   const sh = (k, s) => { const x = gl.createShader(k); gl.shaderSource(x, s); gl.compileShader(x); return x; }, pg = gl.createProgram();
   gl.attachShader(pg, sh(gl.VERTEX_SHADER, VS)); gl.attachShader(pg, sh(gl.FRAGMENT_SHADER, FS)); gl.linkProgram(pg);
@@ -60,7 +60,7 @@ export function compactTextures(T, R, gets, { BH = 64, idle = () => true } = {})
   const MIP = new Set([T.LinearMipmapLinearFilter, T.LinearMipmapNearestFilter, T.NearestMipmapLinearFilter, T.NearestMipmapNearestFilter]);
   const F = { [T.NearestFilter]: gl.NEAREST, [T.LinearFilter]: gl.LINEAR, [T.LinearMipmapLinearFilter]: gl.LINEAR_MIPMAP_LINEAR, [T.LinearMipmapNearestFilter]: gl.LINEAR_MIPMAP_NEAREST, [T.NearestMipmapLinearFilter]: gl.NEAREST_MIPMAP_LINEAR, [T.NearestMipmapNearestFilter]: gl.NEAREST_MIPMAP_NEAREST };
   const Wr = { [T.RepeatWrapping]: gl.REPEAT, [T.ClampToEdgeWrapping]: gl.CLAMP_TO_EDGE, [T.MirroredRepeatWrapping]: gl.MIRRORED_REPEAT };
-  let U, vao, fb, rt, pbo, buf, dead = false, job = null, fly = null, next = 0, quiet = 0, todo = []; const st = { n: 0, mo: 0, done: false };
+  let U, vao, fb, rt, pbo, buf, dead = false, job = null, fly = null, next = 0, quiet = 0, todo = []; const st = { n: 0, mo: 0, done: false, fast };
   const init = () => {
     if (!gl.getProgramParameter(pg, gl.LINK_STATUS)) { console.warn('compact', gl.getProgramInfoLog(pg)); return false; }
     U = {}; for (const k of ['t', 'lv', 'org', 'y0', 'sz', 'srgb']) U[k] = gl.getUniformLocation(pg, k);
@@ -86,7 +86,7 @@ export function compactTextures(T, R, gets, { BH = 64, idle = () => true } = {})
       const L = [...l], v = L[0]; let s = seen.get(v); if (s && s.no || !L.every(fits)) continue;
       const ver = L.map(q => q.version).join(); if (!s) { seen.set(v, { ver, x, t: now }); wait = true; continue; }
       if (s.ver !== ver || s.x !== x) { s.ver = ver; s.x = x; s.t = now; s.ch = (s.ch || 0) + 1; if (s.ch > 3) s.no = 1; wait = true; continue; }
-      if (now - s.t < 6000) { wait = true; continue; }
+      if (now - s.t < (st.fast ? 150 : 6000)) { wait = true; continue; }
       s.w = dim(v);
       if (s.w[0] < 256 || s.w[1] < 128 || s.w[0] % 4 || s.w[1] % 4 || s.w[0] > BW * 4) { s.no = 1; continue; }
       Q.push({ x, L, ver, w: s.w[0], h: s.w[1], s });
@@ -143,15 +143,15 @@ export function compactTextures(T, R, gets, { BH = 64, idle = () => true } = {})
   const watch = [];
   const sweep = () => { for (let i = watch.length; i--;) { const [v, y, off] = watch[i]; if (PR.get(v).__webglTexture !== y) { watch.splice(i, 1); v.removeEventListener('dispose', off); off.call(); } } };
   const step = () => {
-    if (dead) return; requestAnimationFrame(step);
-    if (gl.isContextLost()) { dead = true; return; }
-    if (!U) { if (par && !gl.getProgramParameter(pg, par.COMPLETION_STATUS_KHR)) return; if (!init()) dead = true; return; }
+    if (dead) return; if (st.fast) setTimeout(step); else requestAnimationFrame(step);
+    if (gl.isContextLost()) { st.done = dead = true; return; }
+    if (!U) { if (par && !gl.getProgramParameter(pg, par.COMPLETION_STATUS_KHR)) return; if (!init()) st.done = dead = true; return; }
     if (fly) { if (gl.getSyncParameter(fly.f, gl.SYNC_STATUS) !== gl.SIGNALED) return; land(job); if (job.k >= job.q.length) { swap(job); job = null; } return; }
     if (!idle()) return;
     if (job) { encode(job); return; }
     while (todo.length) { const b = todo.shift(); if (same(b)) { job = begin(b); R.resetState(); return; } }
     const now = performance.now(); if (now < next) return; sweep(); const w = scan(); if (todo.length) { st.done = false; return; }
-    next = now + (w ? 2500 : 45000); st.done = !w || ++quiet > 3;
+    next = now + (w ? st.fast ? 200 : 2500 : 45000); st.done = !w || ++quiet > 3;
   };
   requestAnimationFrame(step); return st;
 }

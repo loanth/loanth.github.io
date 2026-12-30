@@ -3,7 +3,7 @@ import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 import {RoundedBoxGeometry} from 'three/addons/geometries/RoundedBoxGeometry.js';
 import {Reflector} from 'three/addons/objects/Reflector.js';
-import {prefetcher,skyEnv,splitStatic,vnF,grassCuller,tinyCuller,uploadTextures,mergeStatic,shareImages,posters,breathe,stager,splitNear,farDone,thinGrass,farGroups,slimmer,swapTexture,shadowOnly,shadowProxy,packParts,impGeo,byRoad,farTwin,farIndex,weldAll} from './perf.js';
+import {prefetcher,skyEnv,splitStatic,vnF,grassCuller,tinyCuller,uploadTextures,mergeStatic,shareImages,posters,breathe,stager,splitNear,farDone,thinGrass,farGroups,slimmer,swapTexture,shadowOnly,shadowProxy,packParts,impGeo,byRoad,farTwin,farIndex,weldAll,warmDraw} from './perf.js';
 import {verge} from './verge.js';
 import {portique} from './portique.js';
 import {panKit,panImage} from './panneau.js';
@@ -3392,7 +3392,7 @@ R.domElement.addEventListener('webglcontextlost',e=>{e.preventDefault();R.domEle
 /* au repos (aucune action depuis 6 s, moto arrêtée) : une image sur deux, la machine respire */
 let LACT=performance.now(),FSK=0;let PNL=0,VOF=0,VOFa=0;for(const ev of['scroll','pointermove','pointerdown','keydown','wheel','touchstart'])addEventListener(ev,()=>{LACT=performance.now()},{passive:true});
 function loop(now){requestAnimationFrame(loop);const a=performance.now();frame(now);const j=performance.now()-a;AD.cpu=AD.cpu*.95+j*.05;}
-function frame(now){if(!BLD.rdy||document.documentElement.classList.contains('lite-on')){last=now;return}pollGP();const idl=started&&cine<0&&!PRD.on&&!VIS.f&&now-LACT>6000&&Math.abs(vel)<.5;if(idl&&(FSK^=1))return;const rdt=Math.min(.5,(now-last)/1000),dt=Math.min(.05,rdt);last=now;const t=now/1000;if(started&&!idl)adapt(rdt);if(VIS.f){VIS.f(dt,rdt,t);return}if(PRD.on){if(!prWarm)prFrame(dt,rdt,t);return}for(const f of ONF)try{f(dt,t)}catch(e){console.error(e);ONF.splice(ONF.indexOf(f),1)}
+function frame(now){if(!BLD.all||document.documentElement.classList.contains('lite-on')){last=now;return}pollGP();const idl=started&&cine<0&&!PRD.on&&!VIS.f&&now-LACT>6000&&Math.abs(vel)<.5;if(idl&&(FSK^=1))return;const rdt=Math.min(.5,(now-last)/1000),dt=Math.min(.05,rdt);last=now;const t=now/1000;if(started&&!idl)adapt(rdt);if(VIS.f){VIS.f(dt,rdt,t);return}if(PRD.on){if(!prWarm)prFrame(dt,rdt,t);return}for(const f of ONF)try{f(dt,t)}catch(e){console.error(e);ONF.splice(ONF.indexOf(f),1)}
  const mh=root.scrollHeight-innerHeight;
  if(keys.u)scrollBy(0,dt*innerHeight*1.5);if(keys.d)scrollBy(0,-dt*innerHeight*1.8);
  const tS=S0+(mh>0?scrollY/mh:0)*(S1-S0);
@@ -3538,7 +3538,7 @@ async function glb(GL,n){const j=await (await fetch('assets/'+n+'/'+n+'.q.json')
  dv.setUint32(0,0x46546C67,true);dv.setUint32(4,2,true);dv.setUint32(8,buf.byteLength,true);dv.setUint32(12,jl,true);dv.setUint32(16,0x4E4F534A,true);u8.fill(32,20,20+jl);u8.set(js,20);
  dv.setUint32(20+jl,bl,true);dv.setUint32(24+jl,0x004E4942,true);u8.set(bin,28+jl);return GL.parseAsync(buf,'assets/'+n+'/')}
 async function boot(){
- const LM=new T.LoadingManager();LM.onProgress=(u,l,t)=>prog(5+l/t*78);
+ const LM=new T.LoadingManager();LM.onProgress=(u,l,t)=>{if(!BLD.scn)prog(5+l/t*19)};
  const TL=new T.TextureLoader(LM),GL=new GLTFLoader(LM);
  // les images arrivent pendant que la scène se construit et que les shaders compilent : on ne les attend (IMG) que juste avant la première image
  const IMG=[],tq=f=>{let t;IMG.push(new Promise(r=>{t=TL.load('assets/'+f,r,undefined,()=>{console.warn('image',f);r()})}));return t};
@@ -3554,36 +3554,47 @@ async function boot(){
  const sc_=i=>r[i]&&r[i].scene;Object.assign(MODELS,{grass:sc_(13)});Object.assign(TX,{imp:r[18],impN:r[19],gcard:r[20]});if(r[20])r[20].wrapS=r[20].wrapT=T.ClampToEdgeWrapping;for(const q of[r[18],r[19]])q.wrapS=q.wrapT=T.ClampToEdgeWrapping;
  {const mt=(f,c)=>{const t=tq(f);if(c)t.colorSpace=T.SRGBColorSpace;t.wrapS=T.RepeatWrapping;t.minFilter=T.LinearFilter;t.generateMipmaps=false;HIRES.push([t,f.replace('_s','')]);return t};Object.assign(skyMat.uniforms,{mC:{value:mt('mt_col_s.webp',1)},mN:{value:mt('mt_nor_s.webp')},cT:{value:mt('cl_dome_s.webp')},mtK:{value:1}})}
  ['d0','d1','d2'].forEach((k,i)=>{skyMat.uniforms[k].value=r[7];envMat.uniforms[k].value=r[10]});envMat.uniforms.rg.value=1;
- const skies=()=>{if(QL===2)new T.TextureLoader().loadAsync('assets/alps_field_env.png').then(e=>{e.wrapS=T.RepeatWrapping;e.minFilter=e.magFilter=T.NearestFilter;e.generateMipmaps=false;try{R.initTexture(e)}catch(_){}envMat.uniforms.d0.value=e;envK=-1}).catch(()=>{});[['d1','champagne_castle_1'],['d2','rogland_clear_night']].forEach(([k,n])=>{const L2=new T.TextureLoader();Promise.all([L2.loadAsync('assets/'+n+'_bg'+SFX),L2.loadAsync('assets/'+n+'_env'+ESFX)]).then(([b,e])=>{b.colorSpace=T.SRGBColorSpace;b.wrapS=T.RepeatWrapping;b.minFilter=T.LinearFilter;b.generateMipmaps=false;e.wrapS=T.RepeatWrapping;e.minFilter=e.magFilter=T.NearestFilter;e.generateMipmaps=false;try{R.initTexture(b);R.initTexture(e)}catch(_){}skyMat.uniforms[k].value=b;envMat.uniforms[k].value=e;envK=-1}).catch(()=>{})})};
- prog(88);await new Promise(res=>setTimeout(res,30));
+ const skies=()=>{const W=[];if(QL===2)W.push(new T.TextureLoader().loadAsync('assets/alps_field_env.png').then(e=>{e.wrapS=T.RepeatWrapping;e.minFilter=e.magFilter=T.NearestFilter;e.generateMipmaps=false;try{R.initTexture(e)}catch(_){}envMat.uniforms.d0.value=e;envK=-1}).catch(()=>{}));[['d1','champagne_castle_1'],['d2','rogland_clear_night']].forEach(([k,n])=>{const L2=new T.TextureLoader();W.push(Promise.all([L2.loadAsync('assets/'+n+'_bg'+SFX),L2.loadAsync('assets/'+n+'_env'+ESFX)]).then(([b,e])=>{b.colorSpace=T.SRGBColorSpace;b.wrapS=T.RepeatWrapping;b.minFilter=T.LinearFilter;b.generateMipmaps=false;e.wrapS=T.RepeatWrapping;e.minFilter=e.magFilter=T.NearestFilter;e.generateMipmaps=false;try{R.initTexture(b);R.initTexture(e)}catch(_){}skyMat.uniforms[k].value=b;envMat.uniforms[k].value=e;envK=-1}).catch(()=>{}))});return Promise.all(W)};
+ BLD.scn=1;prog(25);await new Promise(res=>setTimeout(res,30));
  {const done=new Set();bike.traverse(o=>{if(!o.isMesh)return;for(const m of[].concat(o.material)){if(!m||!m.isMeshStandardMaterial||done.has(m))continue;done.add(m);const ob=m._obc,ck=m.customProgramCacheKey;
   m.onBeforeCompile=function(sh,r){if(ob)ob.call(this,sh,r);sh.fragmentShader=sh.fragmentShader.replace('#include <lights_fragment_end>','#include <lights_fragment_end>\n#ifdef FOG_EXP2\n{vec3 vv=normalize(vViewPosition);float fr=pow(1.-clamp(dot(normal,vv),0.,1.),3.);vec3 sd=normalize((viewMatrix*vec4(fogSunD,0.)).xyz);float bk=max(dot(sd,-vv),0.);reflectedLight.indirectSpecular+=fogSunC*fr*(.3+1.4*bk);}\n#endif')};
   m.customProgramCacheKey=function(){return (ck?ck.call(this):'')+'|rim'};m.needsUpdate=true}})}
- for(const f of[build,gates,startGate,billboards,tunnel,campus,balloons,pitlane,finale,eggBuild,radBuild,pedBuild,tollBuild]){f();await breathe()}for(const _ of deco())await breathe();if(location.hash.length>1)for(const f of FARB.splice(0)){f();await breathe()}splitStatic(T,S);if(QL){shadowProxy(T,bike,R);packParts(T,bike,[gloss])}bike.traverse(o=>{o.userData.pres=1});if(DECO.pont)FARG.add([DECO.pont],1e9,470);FARG.add(S.children.filter(g=>g.isGroup&&g.children.length>4&&g!==bike&&g!==FIN.g&&!BAL.some(q=>q.g===g)),320);for(const o of S.children)if(o!==bike)SLIM.run(o);prog(100);await breathe();
- // bouton utilisable tout de suite ; le ciel vient avant les shaders, sinon chaque matière est compilée deux fois (sans puis avec reflets)
- goB.disabled=muteB.disabled=false;goB.textContent='Démarrer le moteur';goB.focus();
+ for(const f of[build,gates,startGate,billboards,tunnel,campus,balloons,pitlane,finale,eggBuild,radBuild,pedBuild,tollBuild]){f();await breathe()}for(const _ of deco())await breathe();if(location.hash.length>1)for(const f of FARB.splice(0)){f();await breathe()}splitStatic(T,S);if(QL){shadowProxy(T,bike,R);packParts(T,bike,[gloss])}bike.traverse(o=>{o.userData.pres=1});if(DECO.pont)FARG.add([DECO.pont],1e9,470);FARG.add(S.children.filter(g=>g.isGroup&&g.children.length>4&&g!==bike&&g!==FIN.g&&!BAL.some(q=>q.g===g)),320);for(const o of S.children)if(o!==bike)SLIM.run(o);
+ /* demande de loan (30/12) : plutôt un chargement plus long qu'un départ qui accroche. Le bouton ne s'ouvre qu'une fois TOUT prêt (décors, shaders, images, versions lointaines) */
+ const load=p=>{p=Math.max(load.p||0,Math.min(100,p));load.p=p;prog(p);goB.textContent='Chargement '+Math.floor(p)+' %'};load(30);await breathe();
+ // le ciel vient avant les shaders, sinon chaque matière est compilée deux fois (sans puis avec reflets)
  // modèles secondaires : demandés une fois la scène construite, ils ne disputent plus le réseau aux premiers fichiers
  /* rochers et plantes d'appoint : téléchargés une fois le départ prêt, pour ne pas le retarder */
  const GL2=new GLTFLoader(),lateL=()=>Promise.all([opt(glb(GL2,'grass_medium_02')),opt(glb(GL2,'celandine_01')),opt(glb(GL2,'fern_02')),opt(glb(GL2,'rock_moss_set_01'))]);
  // lien direct vers une section : on ne sait pas quelle partie de la route sera vue d'abord, tout est préparé
- const STG=stager(T,R,S,cam,()=>rtM,240),ST0=location.hash.length>1?null:SP[0],NEAR=[];window.__stg=STG;STG.todo=FARB.length;
+ const STG=stager(T,R,S,cam,()=>rtM,240),ST0=null,NEAR=[];window.__stg=STG;STG.todo=FARB.length;
  const wP=new Promise(r=>requestAnimationFrame(()=>setTimeout(r))).then(()=>{day(0);updEnv(0,true);return STG.near(ST0)});
  // si on a déjà cliqué, la première image passe avant ; sinon les ensembles se construisent pendant la lecture de l'écran de départ
- const fP=wP.then(async()=>{for(const f of FARB.splice(0)){while(started&&!BLD.rdy)await new Promise(r=>setTimeout(r,40));const n0=S.children.length;try{f()}catch(e){console.warn('loin',e)}const nw=S.children.slice(n0);FARG.add(nw);splitStatic(T,{updateMatrixWorld(){nw.forEach(o=>o.updateMatrixWorld(true))},traverse(g){nw.forEach(o=>o.traverse(g))}});for(const o of nw)SLIM.run(o,1);STG.near(ST0);STG.todo--;await(started?new Promise(r=>setTimeout(r,90)):breathe())}});
+ const NP=[],nF=FARB.length;const fP=wP.then(async()=>{for(const f of FARB.splice(0)){const n0=S.children.length;try{f()}catch(e){console.warn('loin',e)}const nw=S.children.slice(n0);FARG.add(nw);splitStatic(T,{updateMatrixWorld(){nw.forEach(o=>o.updateMatrixWorld(true))},traverse(g){nw.forEach(o=>o.traverse(g))}});for(const o of nw)SLIM.run(o,1);NP.push(STG.near(ST0));STG.todo--;load(30+25*(1-STG.todo/nF));await breathe()}await Promise.all(NP)});
  const iP=import('./interact.js').then(m=>m.default({T,S,R,cam,PI,V,UP,W,SP,SD,TG,N,L,at,tex,emis,graph,BAL,PIT,PICK,ACT,ONF,FACE2D,PROJ,PF,enterPR,goF,toast,RM,MOB:MOBUI,$,visit,VIS,state:()=>({s,u:s/L,started,view:VIEW,pr:PRD.on,bike:bike.position,lane})})).catch(e=>console.warn('interact',e));
  // rien n'est dessiné tant que les shaders compilent en parallèle et que les textures montent par tranches : la page de départ reste fluide
- const rP=Promise.all([wP,iP,...IMG]).then(([l])=>{NEAR.push(...l);updEnv(0,true);return STG.near(ST0)}).then(l=>uploadTextures(R,NEAR.concat(l))).catch(e=>console.warn('warm',e)).then(async()=>{try{finM.uniforms.grK.value=.1;finM.uniforms.spd.value=0;render();await calib()}catch(e){console.warn('1re image',e)}BLD.rdy=true;performance.mark('pret');skies()});
+ const rP=Promise.all([wP,iP,...IMG]).then(([l])=>{NEAR.push(...l);updEnv(0,true);return STG.near(ST0)}).then(l=>uploadTextures(R,NEAR.concat(l))).catch(e=>console.warn('warm',e)).then(async()=>{try{finM.uniforms.grK.value=.1;finM.uniforms.spd.value=0;render()}catch(e){console.warn('1re image',e)}BLD.rdy=true;return skies()});
  cam.position.copy(SP[0]).add(V(-3,1.2,-5));camLook.copy(SP[0]);
  scrollTo(0,0);requestAnimationFrame(loop);
- const lateP=rP.then(lateL);
- rP.then(()=>fP).then(()=>STG.far(()=>bike.position,l=>uploadTextures(R,l,5))).then(()=>lateP).then(async L4=>{const old=new Set(S.children);const q=i=>L4[i]&&L4[i].scene;Object.assign(MODELS,{grass2:q(0),flower:q(1),fern:q(2),rocks:q(3)});try{BLD.late&&BLD.late()}catch(e){console.warn('late',e)}const nw=S.children.filter(o=>!old.has(o)&&o.visible);for(const o of nw)o.visible=false;await warmA();await uploadTextures(R,S);for(const o of nw)o.visible=true}).then(()=>new Promise(r=>(window.requestIdleCallback||(f=>setTimeout(f,60)))(r,{timeout:1500}))).then(async()=>{try{window.__wd=await weldAll(T,S,SLIM)}catch(e){console.warn('sommets',e)}const rk=[splitNear(T,S,TC,ROCK),splitNear(T,S,TC,FERN,40,230,.07)];TC.scan();window.__lod=0;TC.lods().then(async()=>{for(const f of rk)await f();await riders();farDone();twins();SLIM.free();window.__lod=1}).catch(e=>console.warn('lod',e));HIRES.unshift([TX.imp,'fir_imp_col.webp'],[TX.impN,'fir_imp_nor.webp'],[r[7],'alps_field_bg.webp']);return hires()}).then(async()=>{while(window.__lod!==1)await new Promise(r=>setTimeout(r,500));/* images comprimées en mémoire vidéo, après le départ (inutile sans vraie carte graphique) */
-  const e=R.getContext().getExtension('WEBGL_debug_renderer_info');if(!window.__bc&&/swiftshader|llvmpipe|software|basic render/i.test(e?R.getContext().getParameter(e.UNMASKED_RENDERER_WEBGL):''))return;const{compactTextures}=await import('./compact.js');window.__cpt=compactTextures(T,R,()=>[S],{BH:QL>1?64:QL?32:16})}).catch(e=>console.warn('compact',e));
+ const lateP=wP.then(lateL);
+ const allP=rP.then(()=>fP).then(()=>STG.far(()=>bike.position,l=>uploadTextures(R,l,5))).then(()=>lateP).then(async L4=>{const old=new Set(S.children);const q=i=>L4[i]&&L4[i].scene;Object.assign(MODELS,{grass2:q(0),flower:q(1),fern:q(2),rocks:q(3)});try{BLD.late&&BLD.late()}catch(e){console.warn('late',e)}const nw=S.children.filter(o=>!old.has(o)&&o.visible);for(const o of nw)o.visible=false;load(60);await warmA();load(68);await uploadTextures(R,S,40);load(74);for(const o of nw)o.visible=true}).catch(e=>console.warn('fin',e)).then(async()=>{try{window.__wd=await weldAll(T,S,SLIM)}catch(e){console.warn('sommets',e)}load(78);const rk=[splitNear(T,S,TC,ROCK),splitNear(T,S,TC,FERN,40,230,.07)];TC.scan();window.__lod=0;
+  try{await TC.lods();for(const f of rk)await f();load(83);await riders();farDone();twins();await breathe();
+   /* motards et versions de loin ajoutés à l'instant : leurs shaders aussi */
+   await warmA();await uploadTextures(R,S,40);TC.scan()}catch(e){console.warn('lod',e)}load(86);
+  HIRES.unshift([TX.imp,'fir_imp_col.webp'],[TX.impN,'fir_imp_nor.webp'],[r[7],'alps_field_bg.webp']);
+  /* grandes images puis compression en mémoire vidéo : avant le départ si ça tient dans le temps imparti, sinon la suite se fait doucement en route */
+  const lim=ms=>new Promise(r=>setTimeout(r,ms)),hP=hires();await Promise.race([hP,lim(9000)]);load(91);
+  const cP=hP.then(async()=>{const e=R.getContext().getExtension('WEBGL_debug_renderer_info');if(!window.__bc&&/swiftshader|llvmpipe|software|basic render/i.test(e?R.getContext().getParameter(e.UNMASKED_RENDERER_WEBGL):''))return;const{compactTextures}=await import('./compact.js');const c=window.__cpt=compactTextures(T,R,()=>[S],{BH:QL>1?64:QL?32:16,fast:!BLD.all});if(!c)return;while(!c.done)await lim(50)}).catch(e=>console.warn('compact',e));
+  await Promise.race([cP,lim(8000)]);if(window.__cpt)window.__cpt.fast=false;load(95);
+  try{const n=await warmDraw(T,R,S,cam,()=>rtM,TC,p=>load(95+4*p));window.__wn=n}catch(e){console.warn('tour',e)}
+  SLIM.free();try{render();await calib()}catch(e){console.warn('calibrage',e)}window.__lod=1;BLD.all=true;performance.mark('pret');
+  prog(100);goB.disabled=muteB.disabled=false;goB.textContent='Démarrer le moteur';goB.focus()});
  const idle=window.requestIdleCallback||(f=>setTimeout(f,1));setTimeout(()=>idle(()=>PRJ.forEach((p,j)=>{if(!PMOD[p.k])import('./env/'+p.k+'.js').then(m=>PMOD[p.k]=PMOD[p.k]||m).catch(()=>{})})),9000);
 /* lien direct vers une section (#parcours, #competences…) : on y va sans la cinématique de départ */
  const HS={parcours:'parcours',competences:'comp',projets:'projets',services:'services',contact:'contact'},HR=Object.fromEntries(Object.entries(HS).map(([k,v])=>[v,k]));
  window.ltHash=()=>HR[window.__act]?'#'+HR[window.__act]:'';
  const go=snd=>{audio(snd);started=true;document.body.classList.add('go');const S=SECS.find(x=>x.id===HS[location.hash.slice(1)]);if(S){cine=-1;setTimeout(()=>window.__to(S.a+.006),30)}else if(/^#projet-\d+$/.test(location.hash)){const j=+location.hash.slice(8)-1;if(j>=0&&j<PROJ.length){cine=-1;setTimeout(()=>{window.__to(PF[j]-.02);setTimeout(()=>enterPR(j),300)},30)}}else if(!RM)cine=0;$('#start').classList.add('off')};
- const st=(b,snd)=>{if(goB.disabled)return;goB.disabled=muteB.disabled=true;if(!BLD.rdy)b.textContent='Préparation…';rP.then(()=>go(snd))};
+ const st=(b,snd)=>{if(goB.disabled)return;goB.disabled=muteB.disabled=true;allP.then(()=>go(snd))};
  goB.onclick=()=>st(goB,true);muteB.onclick=()=>st(muteB,false)}
 const MODELS={},BLD={};
 /* qualité haute : on démarre avec les versions légères, puis les grandes images les remplacent une à une, sans bloquer (sauf connexion lente ou économie de données) */
