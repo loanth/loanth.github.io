@@ -446,7 +446,7 @@ export async function swapTexture(T, R, t, url) {
   gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, W[t.wrapS]); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, W[t.wrapT]);
   gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, t.magFilter === T.NearestFilter ? gl.NEAREST : gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, mip ? gl.LINEAR_MIPMAP_LINEAR : t.minFilter === T.NearestFilter ? gl.NEAREST : gl.LINEAR);
   const e = R.extensions.get('EXT_texture_filter_anisotropic'); if (e && t.anisotropy > 1) gl.texParameterf(gl.TEXTURE_2D, e.TEXTURE_MAX_ANISOTROPY_EXT, Math.min(t.anisotropy, R.capabilities.getMaxAnisotropy()));
-  const old = pr.__webglTexture; b.close(); await wait(); pr.__webglTexture = x; G.unbindTexture(); gl.deleteTexture(old); return true;
+  const old = pr.__webglTexture; b.close(); await wait(); pr.__webglTexture = x; pr.__size = [w, h]; G.unbindTexture(); gl.deleteTexture(old); return true;
 }
 
 /* Ombre portée d'un objet fait de nombreuses pièces : une seule silhouette par partie mobile, sommets fusionnés à 1,5 cm près (la carte d'ombre est plus grossière). */
