@@ -609,6 +609,8 @@ export function byRoad(n, ip, others) {
 /* Doublure lointaine d'un décor fait de nombreuses pièces : au-delà de dist, ses pièces opaques et fixes sont remplacées par un seul maillage
    (couleur moyenne de chaque image, rugosité et métal dans les sommets, détails de moins de small mètres retirés).
    Restent dessinées à part : pièces lumineuses, transparentes, répétées, textes (grandes faces planes à image) et tout ce qui bouge (skip). */
+/* hors de farTwin : une fonction créée dans add() garderait en mémoire tous ses tableaux de travail */
+function VU() { this.up = 1; if (this.fr) this.array = new this.array.constructor(0); }
 export function farTwin(T) {
   const L = []; let mat = null, x1 = null;
   const mean = t => { if (!t || !t.image || !(t.image.width || t.image.naturalWidth)) return null; if (t.userData.mean) return t.userData.mean; if (!x1) { const c = document.createElement('canvas'); c.width = c.height = 8; x1 = c.getContext('2d', { willReadFrequently: true }); }
@@ -642,9 +644,12 @@ export function farTwin(T) {
       const G = new T.BufferGeometry(), f = (k, w, s) => G.setAttribute(k, new T.Float32BufferAttribute(w, s)); f('position', P, 3); f('normal', N, 3); f('color', C, 3); f('rm', K, 2); G.setIndex(I); G.computeBoundingSphere();
       /* au-delà de 450 m : mêmes sommets, sans les triangles plus petits qu'un pixel ou deux */
       let g2 = null; if (I.length > 24e3 && I2.length < I.length * .8) { g2 = new T.BufferGeometry(); for (const k in G.attributes) g2.setAttribute(k, G.attributes[k]); g2.setIndex(I2); g2.boundingSphere = G.boundingSphere; }
+      for (const g of [G, g2]) if (g) for (const b of [...Object.values(g.attributes), g.index]) b.onUploadCallback = VU;
       const o = new T.Mesh(G, mat); o.userData.net = 1; o.visible = false; g.add(o); const w = G.boundingSphere.center.clone().applyMatrix4(g.matrixWorld);
       L.push({ o, g1: G, g2, t2: I2.length / 3, vf: false, parts, w, r: G.boundingSphere.radius, dist, far: false, t: I.length / 3 }); return parts.length;
     },
+    /* versions lointaines : une fois sur la carte graphique, leurs tableaux ne servent plus */
+    free() { for (const e of L) for (const g of [e.g1, e.g2]) if (g) for (const b of [...Object.values(g.attributes), g.index]) if (b) { if (b.up) b.array = new b.array.constructor(0); else b.fr = 1; } },
     run(p) { for (const e of L) { const d = Math.hypot(e.w.x - p.x, e.w.z - p.z) - e.r, far = d > e.dist + (e.far ? -6 : 0); if (e.g2) { const vf = d > 450 + (e.vf ? -15 : 0); if (vf !== e.vf) { e.vf = vf; e.o.geometry = vf ? e.g2 : e.g1; } } if (far === e.far) continue; e.far = far; e.o.visible = far; for (const o of e.parts) o.visible = !far; } }
   };
 }
