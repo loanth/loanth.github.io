@@ -60,7 +60,7 @@ export function compactTextures(T, R, gets, { BH = 64, idle = () => true, fast =
   const MIP = new Set([T.LinearMipmapLinearFilter, T.LinearMipmapNearestFilter, T.NearestMipmapLinearFilter, T.NearestMipmapNearestFilter]);
   const F = { [T.NearestFilter]: gl.NEAREST, [T.LinearFilter]: gl.LINEAR, [T.LinearMipmapLinearFilter]: gl.LINEAR_MIPMAP_LINEAR, [T.LinearMipmapNearestFilter]: gl.LINEAR_MIPMAP_NEAREST, [T.NearestMipmapLinearFilter]: gl.NEAREST_MIPMAP_LINEAR, [T.NearestMipmapNearestFilter]: gl.NEAREST_MIPMAP_NEAREST };
   const Wr = { [T.RepeatWrapping]: gl.REPEAT, [T.ClampToEdgeWrapping]: gl.CLAMP_TO_EDGE, [T.MirroredRepeatWrapping]: gl.MIRRORED_REPEAT };
-  let U, vao, fb, rt, pbo, buf, dead = false, job = null, fly = null, next = 0, quiet = 0, todo = []; const st = { n: 0, mo: 0, done: false, fast };
+  let U, vao, fb, rt, pbo, buf, dead = false, job = null, fly = null, hot = false, next = 0, quiet = 0, todo = []; const st = { n: 0, mo: 0, done: false, fast };
   const init = () => {
     if (!gl.getProgramParameter(pg, gl.LINK_STATUS)) { console.warn('compact', gl.getProgramInfoLog(pg)); return false; }
     U = {}; for (const k of ['t', 'lv', 'org', 'y0', 'sz', 'srgb']) U[k] = gl.getUniformLocation(pg, k);
@@ -84,14 +84,14 @@ export function compactTextures(T, R, gets, { BH = 64, idle = () => true, fast =
     const now = performance.now(), Q = []; let wait = false;
     for (const [x, l] of live()) {
       const L = [...l], v = L[0]; let s = seen.get(v); if (s && s.no || !L.every(fits)) continue;
-      const ver = L.map(q => q.version).join(); if (!s) { seen.set(v, { ver, x, t: now }); wait = true; continue; }
+      const ver = L.map(q => q.version).join(); if (!s) { seen.set(v, s = { ver, x, t: hot ? -1e9 : now }); if (!hot) { wait = true; continue; } }
       if (s.ver !== ver || s.x !== x) { s.ver = ver; s.x = x; s.t = now; s.ch = (s.ch || 0) + 1; if (s.ch > 3) s.no = 1; wait = true; continue; }
       if (now - s.t < (st.fast ? 150 : 6000)) { wait = true; continue; }
       s.w = dim(v);
       if (s.w[0] < 256 || s.w[1] < 128 || s.w[0] % 4 || s.w[1] % 4 || s.w[0] > BW * 4) { s.no = 1; continue; }
       Q.push({ x, L, ver, w: s.w[0], h: s.w[1], s });
     }
-    todo = Q.sort((a, b) => b.w * b.h - a.w * a.h); return wait;
+    hot = false; todo = Q.sort((a, b) => b.w * b.h - a.w * a.h); return wait;
   };
   /* taille réelle : l'image d'origine peut avoir été remplacée par une plus grande */
   const dim = v => { const i = v.image; return PR.get(v).__size || [i.naturalWidth || i.width, i.naturalHeight || i.height]; };
@@ -143,7 +143,7 @@ export function compactTextures(T, R, gets, { BH = 64, idle = () => true, fast =
   const watch = [];
   const mc = new MessageChannel(); mc.port1.onmessage = () => step();
   /* des images viennent d'être rendues disponibles : relire la liste tout de suite */
-  st.kick = () => { next = 0; quiet = 0; st.done = false; };
+  st.kick = () => { next = 0; quiet = 0; st.done = false; todo = []; hot = true; };
   const sweep = () => { for (let i = watch.length; i--;) { const [v, y, off] = watch[i]; if (PR.get(v).__webglTexture !== y) { watch.splice(i, 1); v.removeEventListener('dispose', off); off.call(); } } };
   const step = () => {
     if (dead) return; if (st.fast) { if (fly || !job && !todo.length) setTimeout(step); else mc.port2.postMessage(0); } else requestAnimationFrame(step);

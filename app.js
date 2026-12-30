@@ -1727,7 +1727,7 @@ const LEAFN=(wm,tile,fol)=>`vec4 ld=vec4(.5);float mg=fwidth(iuv.y)*float(textur
 function impFringe(me,m,key){if(QL<2)return;if(!m.userData.fr){const f=m.clone();f.userData={};f.transparent=true;f.depthWrite=false;f.onBeforeCompile=sh=>{m.onBeforeCompile(sh);sh.fragmentShader='#define FRG\n'+sh.fragmentShader};f.customProgramCacheKey=()=>key+'f';m.userData.fr=f}
  const q=new T.Mesh(me.geometry,m.userData.fr);q.frustumCulled=false;q.receiveShadow=true;q.layers.set(1);q.visible=LV<1;FRGL.push(q);me.add(q)}
 const HIRES=[];let BRM=null;function broadImp(L,TN){const n=L.length/4;
- if(!BRM){const ld=new T.TextureLoader(),c=ld.load('assets/broad_imp_col_s.webp'),nm=ld.load('assets/broad_imp_nor_s.webp');HIRES.push([c,'broad_imp_col.webp'],[nm,'broad_imp_nor.webp']);c.colorSpace=T.SRGBColorSpace;c.anisotropy=ANI;
+ if(!BRM){const ld=new T.TextureLoader(),c=hiT('broad_imp_col_s.webp')||ld.load('assets/broad_imp_col_s.webp'),nm=hiT('broad_imp_nor_s.webp')||ld.load('assets/broad_imp_nor_s.webp');HIRES.push([c,'broad_imp_col.webp'],[nm,'broad_imp_nor.webp']);c.colorSpace=T.SRGBColorSpace;c.anisotropy=ANI;
   const vs=(s0)=>s0.replace('#include <common>','#include <common>\nattribute vec4 ip;attribute float iy;attribute vec4 h0,h1;attribute vec4 itn;uniform float uW;uniform vec4 uSn;varying float vFr,vYaw,vSp,vHs,vSz;varying vec2 vQ,vDd;varying vec4 vTn;')
    .replace('#include <begin_vertex>',`vec2 tc=cameraPosition.xz-ip.xz;float tl=max(length(tc),1e-3);vec2 dd=tc/tl;vSp=ip.w<0.?3.:floor(fract(sin(dot(ip.xz,vec2(12.9898,78.233)))*43758.5453)*3.);float Hs=(vSp<.5?7.8:vSp<1.5?6.4:vSp<2.5?7.1:4.87)*abs(ip.w);vec2 hp=vSp<.5?h0.xy:vSp<1.5?h0.zw:vSp<2.5?h1.xy:h1.zw;
  vec3 rg=vec3(dd.y,0.,-dd.x);vec3 transformed=ip.xyz+rg*(hp.x*Hs)+vec3(0.,hp.y*Hs*(vSp>2.5?.5:1.),0.);
@@ -3540,7 +3540,7 @@ function frame(now){if(!BLD.all||document.documentElement.classList.contains('li
 
 /* ---------- boot ---------- */
 const goB=$('#go'),muteB=$('#mute');
-const SFX=MOB?'_m.webp':'.webp';const ESFX=QL<2?'_s.png':'.png';
+const SFX=MOB?'_m.webp':'.webp';const ESFX=QL<2?'_s.webp':'.webp';
 const opt=p=>p.catch(e=>{console.warn(e);return null});
 /* modèles allégés : sommets quantifiés (positions/UV en 16 bits, normales en 8 bits), remis en flottants ici */
 function unq(j){const q=Uint8Array.from(atob(j._qb),c=>c.charCodeAt(0)),bin=new Uint8Array(j.buffers[0].byteLength),qb=q.buffer;
@@ -3559,20 +3559,20 @@ async function boot(){
  const LM=new T.LoadingManager();LM.onProgress=(u,l,t)=>{if(!BLD.scn)prog(5+l/t*19)};
  const TL=new T.TextureLoader(LM),GL=new GLTFLoader(LM);
  // les images arrivent pendant que la scène se construit et que les shaders compilent : on ne les attend (IMG) que juste avant la première image
- const IMG=[],tq=f=>{let t;IMG.push(new Promise(r=>{t=TL.load('assets/'+f,r,undefined,()=>{console.warn('image',f);r()})}));return t};
+ const IMG=[],tq=f=>{let t=hiT(f);if(t)return t;IMG.push(new Promise(r=>{t=TL.load('assets/'+f,r,undefined,()=>{console.warn('image',f);r()})}));return t};
  const lt=(f,srgb=true)=>{const t=tq(f);if(srgb)t.colorSpace=T.SRGBColorSpace;t.wrapS=t.wrapT=T.RepeatWrapping;t.anisotropy=ANI;return t};
  const bg=f=>{const t=tq(f);t.colorSpace=T.SRGBColorSpace;t.wrapS=T.RepeatWrapping;t.minFilter=T.LinearFilter;t.generateMipmaps=false;return t};
  const hd=f=>TL.loadAsync('assets/'+f).then(t=>{t.wrapS=T.RepeatWrapping;t.minFilter=t.magFilter=T.NearestFilter;t.generateMipmaps=false;return t});
  const fonts=Promise.race([document.fonts?Promise.all([document.fonts.load('800 80px "Saira Condensed"'),document.fonts.load('italic 900 80px "Saira Condensed"'),document.fonts.load('600 30px Saira')]):Promise.resolve(),new Promise(r=>setTimeout(r,2500))]);
   const r=await Promise.all([lt('aerial_grass_rock_diffuse.webp'),lt('aerial_grass_rock_nor_gl.webp',false),lt(QL>0?'ph/marble_cliff_03_diff.webp':'rock_face_diffuse.webp'),lt(QL>0?'ph/asphalt_01_diff'+(QL<2?'_s':'')+'.webp':'asphalt_02_diffuse.webp'),lt(QL>0?'ph/asphalt_01_nor_gl.webp':'asphalt_02_nor_gl.webp',false),lt(QL>0?'ph/asphalt_01_rough.webp':'asphalt_02_rough.webp',false),lt('gravel_road_diffuse.webp'),
-  bg('alps_field_bg_m.webp'),null,null,hd('alps_field_env_s.png'),null,null,
+  bg('alps_field_bg_m.webp'),null,null,hd('alps_field_env'+ESFX),null,null,
   opt(glb(GL,'grass_medium_01')),null,null,null,null,
   lt('fir_imp_col_s.webp'),lt('fir_imp_nor_s.webp',false),lt('grass_cards.webp'),Promise.resolve(null),fonts]);
  Object.assign(TX,{grass:r[0],grassN:r[1],rock:r[2],asph:r[3],asphN:r[4],asphR:r[5],grav:r[6]});{const t=new T.DataTexture(new Uint8Array([128,128,255,255]),1,1);t.needsUpdate=true;TX.gravN=t;TX.gravMs=[];if(QL>0)new T.TextureLoader().loadAsync('assets/gravel_road_nor_gl.webp').then(n=>{n.wrapS=n.wrapT=T.RepeatWrapping;n.anisotropy=ANI;TX.gravN=n;for(const m of TX.gravMs){n.repeat.copy(m.map.repeat);m.normalMap=n}}).catch(()=>{})}
  const sc_=i=>r[i]&&r[i].scene;Object.assign(MODELS,{grass:sc_(13)});Object.assign(TX,{imp:r[18],impN:r[19],gcard:r[20]});if(r[20])r[20].wrapS=r[20].wrapT=T.ClampToEdgeWrapping;for(const q of[r[18],r[19]])q.wrapS=q.wrapT=T.ClampToEdgeWrapping;
  {const mt=(f,c)=>{const t=tq(f);if(c)t.colorSpace=T.SRGBColorSpace;t.wrapS=T.RepeatWrapping;t.minFilter=T.LinearFilter;t.generateMipmaps=false;HIRES.push([t,f.replace('_s','')]);return t};Object.assign(skyMat.uniforms,{mC:{value:mt('mt_col_s.webp',1)},mN:{value:mt('mt_nor_s.webp')},cT:{value:mt('cl_dome_s.webp')},mtK:{value:1}})}
  ['d0','d1','d2'].forEach((k,i)=>{skyMat.uniforms[k].value=r[7];envMat.uniforms[k].value=r[10]});envMat.uniforms.rg.value=1;
- const skies=()=>{const W=[];if(QL===2)W.push(new T.TextureLoader().loadAsync('assets/alps_field_env.png').then(e=>{e.wrapS=T.RepeatWrapping;e.minFilter=e.magFilter=T.NearestFilter;e.generateMipmaps=false;try{R.initTexture(e)}catch(_){}envMat.uniforms.d0.value=e;envK=-1}).catch(()=>{}));[['d1','champagne_castle_1'],['d2','rogland_clear_night']].forEach(([k,n])=>{const L2=new T.TextureLoader();W.push(Promise.all([L2.loadAsync('assets/'+n+'_bg'+SFX),L2.loadAsync('assets/'+n+'_env'+ESFX)]).then(([b,e])=>{b.colorSpace=T.SRGBColorSpace;b.wrapS=T.RepeatWrapping;b.minFilter=T.LinearFilter;b.generateMipmaps=false;e.wrapS=T.RepeatWrapping;e.minFilter=e.magFilter=T.NearestFilter;e.generateMipmaps=false;try{R.initTexture(b);R.initTexture(e)}catch(_){}skyMat.uniforms[k].value=b;envMat.uniforms[k].value=e;envK=-1}).catch(()=>{}))});return Promise.all(W)};
+ const skies=()=>{const W=[];[['d1','champagne_castle_1'],['d2','rogland_clear_night']].forEach(([k,n])=>{const L2=new T.TextureLoader();W.push(Promise.all([L2.loadAsync('assets/'+n+'_bg'+SFX),L2.loadAsync('assets/'+n+'_env'+ESFX)]).then(([b,e])=>{b.colorSpace=T.SRGBColorSpace;b.wrapS=T.RepeatWrapping;b.minFilter=T.LinearFilter;b.generateMipmaps=false;e.wrapS=T.RepeatWrapping;e.minFilter=e.magFilter=T.NearestFilter;e.generateMipmaps=false;try{R.initTexture(b);R.initTexture(e)}catch(_){}skyMat.uniforms[k].value=b;envMat.uniforms[k].value=e;envK=-1}).catch(()=>{}))});return Promise.all(W)};
  BLD.scn=1;prog(25);await new Promise(res=>setTimeout(res,30));
  {const done=new Set();bike.traverse(o=>{if(!o.isMesh)return;for(const m of[].concat(o.material)){if(!m||!m.isMeshStandardMaterial||done.has(m))continue;done.add(m);const ob=m._obc,ck=m.customProgramCacheKey;
   m.onBeforeCompile=function(sh,r){if(ob)ob.call(this,sh,r);sh.fragmentShader=sh.fragmentShader.replace('#include <lights_fragment_end>','#include <lights_fragment_end>\n#ifdef FOG_EXP2\n{vec3 vv=normalize(vViewPosition);float fr=pow(1.-clamp(dot(normal,vv),0.,1.),3.);vec3 sd=normalize((viewMatrix*vec4(fogSunD,0.)).xyz);float bk=max(dot(sd,-vv),0.);reflectedLight.indirectSpecular+=fogSunC*fr*(.3+1.4*bk);}\n#endif')};
@@ -3595,8 +3595,8 @@ async function boot(){
  cam.position.copy(SP[0]).add(V(-3,1.2,-5));camLook.copy(SP[0]);
  scrollTo(0,0);requestAnimationFrame(loop);
  const lateP=wP.then(lateL);
- HIRES.unshift([TX.imp,'fir_imp_col.webp'],[TX.impN,'fir_imp_nor.webp'],[r[7],'alps_field_bg.webp']);
- const allP=rP.then(()=>fP).then(()=>STG.far(()=>bike.position,l=>uploadTextures(R,l,5))).then(()=>lateP).then(async L4=>{const old=new Set(S.children);const q=i=>L4[i]&&L4[i].scene;Object.assign(MODELS,{grass2:q(0),flower:q(1),fern:q(2),rocks:q(3)});try{BLD.late&&BLD.late()}catch(e){console.warn('late',e)}const nw=S.children.filter(o=>!old.has(o)&&o.visible);for(const o of nw)o.visible=false;load(60);await warmA();load(68);preHi();await uploadTextures(R,S,40);load(74);for(const o of nw)o.visible=true}).catch(e=>console.warn('fin',e)).then(async()=>{try{window.__wd=await weldAll(T,S,SLIM)}catch(e){console.warn('sommets',e)}load(78);const rk=[splitNear(T,S,TC,ROCK),splitNear(T,S,TC,FERN,40,230,.07)];TC.scan();window.__lod=0;
+ HIRES.unshift([TX.imp,'fir_imp_col.webp'],[TX.impN,'fir_imp_nor.webp'],[r[7],'alps_field_bg.webp']);preHi();
+ const allP=rP.then(()=>fP).then(()=>STG.far(()=>bike.position,l=>uploadTextures(R,l,5))).then(()=>lateP).then(async L4=>{const old=new Set(S.children);const q=i=>L4[i]&&L4[i].scene;Object.assign(MODELS,{grass2:q(0),flower:q(1),fern:q(2),rocks:q(3)});try{BLD.late&&BLD.late()}catch(e){console.warn('late',e)}const nw=S.children.filter(o=>!old.has(o)&&o.visible);for(const o of nw)o.visible=false;load(60);await warmA();load(68);await uploadTextures(R,S,40);load(74);for(const o of nw)o.visible=true}).catch(e=>console.warn('fin',e)).then(async()=>{try{window.__wd=await weldAll(T,S,SLIM)}catch(e){console.warn('sommets',e)}load(78);const rk=[splitNear(T,S,TC,ROCK),splitNear(T,S,TC,FERN,40,230,.07)];TC.scan();window.__lod=0;
   try{await TC.lods();for(const f of rk)await f();load(83);await riders();farDone();twins();await breathe();
    /* motards et versions de loin ajoutés à l'instant : leurs shaders aussi */
    await warmA();await uploadTextures(R,S,40);TC.scan()}catch(e){console.warn('lod',e)}load(86);
@@ -3605,7 +3605,7 @@ async function boot(){
   /* les panneaux se préparent pendant que la carte graphique travaille sur les images */
   const uP=prepUI().catch(e=>console.warn('panneaux',e));for(const[t]of HIRES)t.compact=false;hP.then(()=>{for(const[t]of HIRES)t.compact=true;if(window.__cpt)window.__cpt.kick()});
   const cP=Promise.resolve().then(async()=>{const e=R.getContext().getExtension('WEBGL_debug_renderer_info');if(!window.__bc&&/swiftshader|llvmpipe|software|basic render/i.test(e?R.getContext().getParameter(e.UNMASKED_RENDERER_WEBGL):''))return;const{compactTextures}=await import('./compact.js');const c=window.__cpt=compactTextures(T,R,()=>[S],{BH:QL>1?64:QL?32:16,fast:!BLD.all});if(!c)return;await hP;while(!c.done)await lim(50)}).catch(e=>console.warn('compact',e));
-  await Promise.race([hP,lim(9000)]);load(91);await Promise.race([cP,lim(8000)]);if(window.__cpt)window.__cpt.fast=false;load(95);
+  await Promise.race([hP,lim(6e4)]);load(91);await Promise.race([cP,lim(8000)]);if(window.__cpt)window.__cpt.fast=false;load(95);
   try{const n=await warmDraw(T,R,S,cam,()=>rtM,TC,p=>load(95+2*p));window.__wn=n}catch(e){console.warn('tour',e)}
   SLIM.free();try{const e=R.getContext().getExtension('WEBGL_debug_renderer_info');if(window.__reh||!/swiftshader|llvmpipe|software|basic render/i.test(e?R.getContext().getParameter(e.UNMASKED_RENDERER_WEBGL):''))await rehearse(p=>load(97+2.9*p));render();await calib()}catch(e){console.warn('calibrage',e)}window.__lod=1;BLD.all=true;performance.mark('pret');
   await uP;
@@ -3619,9 +3619,13 @@ async function boot(){
  goB.onclick=()=>st(goB,true);muteB.onclick=()=>st(muteB,false)}
 const MODELS={},BLD={};
 /* qualité haute : on démarre avec les versions légères, puis les grandes images les remplacent une à une, sans bloquer (sauf connexion lente ou économie de données) */
-const HB={},hiOK=()=>{const n=navigator.connection;return !(QL<2||n&&(n.saveData||/2g|3g/.test(n.effectiveType||'')))},preHi=()=>{if(hiOK())for(const[,f]of HIRES)HB[f]=HB[f]||preBitmap('assets/'+f)};
+/* grandes images prévues : la petite version n'est plus téléchargée pour rien, une image vide tient la place jusqu'à l'échange (toujours avant le bouton) */
+const HISM=['broad_imp_col_s','broad_imp_nor_s','fir_imp_col_s','fir_imp_nor_s','mt_col_s','mt_nor_s','cl_dome_s','alps_field_bg_m'];let HIOK;
+function hiOK(){if(HIOK===undefined){const n=navigator.connection;HIOK=!(QL<2||n&&(n.saveData||/2g|3g/.test(n.effectiveType||'')))}return HIOK}
+function hiT(f){if(!hiOK()||!HISM.includes(f.slice(0,-5)))return null;const c=document.createElement('canvas');c.width=c.height=4;return new T.CanvasTexture(c)}
+const HB={},preHi=()=>{if(hiOK())for(const[,f]of HIRES)HB[f]=HB[f]||preBitmap('assets/'+f)};
 async function hires(){if(!hiOK())return;preHi();
- for(const[t,f]of HIRES)try{let ok=false;try{ok=await swapTexture(T,R,t,'assets/'+f,HB[f],()=>!BLD.all);delete HB[f]}catch(e){console.warn('bandes',e)}if(ok)continue;const i=new Image();i.src='assets/'+f;await i.decode();await new Promise(r=>(window.requestIdleCallback||(f=>setTimeout(f,60)))(r,{timeout:1500}));t.dispose();t.image=i;t.needsUpdate=true;R.initTexture(t)}catch(e){console.warn('hires',f)}}
+ for(const[t,f]of HIRES)try{let ok=false;try{ok=await swapTexture(T,R,t,'assets/'+f,HB[f],()=>!BLD.all);delete HB[f]}catch(e){console.warn('bandes',e)}if(ok)continue;const i=new Image();i.src='assets/'+f;await i.decode();await new Promise(r=>(window.requestIdleCallback||(f=>setTimeout(f,60)))(r,{timeout:1500}));t.dispose();t.image=i;t.needsUpdate=true;R.initTexture(t)}catch(e){console.warn('hires',f);try{const i=new Image();i.src='assets/'+f.replace('.webp',/^alps/.test(f)?'_m.webp':'_s.webp');await i.decode();t.dispose();t.image=i;t.needsUpdate=true}catch(_){}}}
 /* shader warm-up: compile every program and upload every texture during loading, so the launch does not stall */
 function warm(sc=S,c=cam){const hid=[],seen=new Set();sc.traverse(o=>{if(!o.visible){hid.push(o);o.visible=true}});
  const rt=R.getRenderTarget();R.setRenderTarget(rtM);try{R.compile(sc,c);R.render(sc,c)}catch(e){}R.setRenderTarget(rt);
