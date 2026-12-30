@@ -504,16 +504,19 @@ export function slimmer(T) {
 
 /* Remplace une image légère par sa grande version sans arrêter la page : décodage hors du fil principal, envoi par bandes, une par image affichée. */
 let FLIP = null;
-export async function swapTexture(T, R, t, url) {
-  const O = { imageOrientation: 'flipY', premultiplyAlpha: 'none', colorSpaceConversion: 'none' };
+const BMO = { imageOrientation: 'flipY', premultiplyAlpha: 'none', colorSpaceConversion: 'none' };
+/* téléchargement et décodage à l'avance, tous en même temps, hors du fil principal */
+export const preBitmap = url => fetch(url).then(r => r.blob()).then(b => createImageBitmap(b, BMO)).catch(() => null);
+/* pre : image déjà décodée ; quick : pendant le chargement, envoi en gros morceaux */
+export async function swapTexture(T, R, t, url, pre, quick = () => false) {
+  const O = BMO;
   if (FLIP === null) { FLIP = false; try { const d = new ImageData(1, 2); d.data.set([255, 0, 0, 255, 0, 0, 255, 255]); const b = await createImageBitmap(d, { imageOrientation: 'flipY' }), c = document.createElement('canvas'); c.width = 1; c.height = 2; const x = c.getContext('2d'); x.drawImage(b, 0, 0); FLIP = x.getImageData(0, 0, 1, 1).data[2] > 200; } catch (e) {} }
   const gl = R.getContext(), pr = R.properties.get(t); if (!FLIP || !t.flipY || !pr.__webglTexture) return false;
-  const b = await createImageBitmap(await (await fetch(url)).blob(), O), w = b.width, h = b.height; if (Math.max(w, h) > R.capabilities.maxTextureSize) { b.close(); return false; }
-  const wait = () => new Promise(r => requestAnimationFrame(() => setTimeout(r))), srgb = t.colorSpace === T.SRGBColorSpace, G = R.state, mip = t.generateMipmaps, x = gl.createTexture(), W = { [T.RepeatWrapping]: gl.REPEAT, [T.ClampToEdgeWrapping]: gl.CLAMP_TO_EDGE, [T.MirroredRepeatWrapping]: gl.MIRRORED_REPEAT };
+  const b = (pre && await pre) || await createImageBitmap(await (await fetch(url)).blob(), O), w = b.width, h = b.height; if (Math.max(w, h) > R.capabilities.maxTextureSize) { b.close(); return false; }
+  const wait = () => new Promise(r => quick() ? setTimeout(r) : requestAnimationFrame(() => setTimeout(r))), srgb = t.colorSpace === T.SRGBColorSpace, G = R.state, mip = t.generateMipmaps, x = gl.createTexture(), W = { [T.RepeatWrapping]: gl.REPEAT, [T.ClampToEdgeWrapping]: gl.CLAMP_TO_EDGE, [T.MirroredRepeatWrapping]: gl.MIRRORED_REPEAT };
   const bind = () => { G.activeTexture(gl.TEXTURE0); G.bindTexture(gl.TEXTURE_2D, x); gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false); gl.pixelStorei(gl.UNPACK_ALIGNMENT, 4); gl.pixelStorei(gl.UNPACK_COLORSPACE_CONVERSION_WEBGL, gl.NONE); };
   bind(); gl.texStorage2D(gl.TEXTURE_2D, mip ? Math.floor(Math.log2(Math.max(w, h))) + 1 : 1, srgb ? gl.SRGB8_ALPHA8 : gl.RGBA8, w, h);
-  const st = Math.max(16, Math.floor(786432 / w));
-  for (let y = 0; y < h; y += st) { const n = Math.min(st, h - y); await wait(); bind(); gl.pixelStorei(gl.UNPACK_SKIP_ROWS, y); gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, y, w, n, gl.RGBA, gl.UNSIGNED_BYTE, b); gl.pixelStorei(gl.UNPACK_SKIP_ROWS, 0); }
+  for (let y = 0, st; y < h; y += st) { st = Math.max(16, Math.floor((quick() ? 4194304 : 786432) / w)); const n = Math.min(st, h - y); await wait(); bind(); gl.pixelStorei(gl.UNPACK_SKIP_ROWS, y); gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, y, w, n, gl.RGBA, gl.UNSIGNED_BYTE, b); gl.pixelStorei(gl.UNPACK_SKIP_ROWS, 0); }
   await wait(); bind(); if (mip) gl.generateMipmap(gl.TEXTURE_2D);
   gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, W[t.wrapS]); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, W[t.wrapT]);
   gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, t.magFilter === T.NearestFilter ? gl.NEAREST : gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, mip ? gl.LINEAR_MIPMAP_LINEAR : t.minFilter === T.NearestFilter ? gl.NEAREST : gl.LINEAR);

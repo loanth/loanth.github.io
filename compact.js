@@ -141,9 +141,12 @@ export function compactTextures(T, R, gets, { BH = 64, idle = () => true, fast =
   };
   /* image repeinte : three l'a renvoyée en entier, la version comprimée est libérée */
   const watch = [];
+  const mc = new MessageChannel(); mc.port1.onmessage = () => step();
+  /* des images viennent d'être rendues disponibles : relire la liste tout de suite */
+  st.kick = () => { next = 0; quiet = 0; st.done = false; };
   const sweep = () => { for (let i = watch.length; i--;) { const [v, y, off] = watch[i]; if (PR.get(v).__webglTexture !== y) { watch.splice(i, 1); v.removeEventListener('dispose', off); off.call(); } } };
   const step = () => {
-    if (dead) return; if (st.fast) setTimeout(step); else requestAnimationFrame(step);
+    if (dead) return; if (st.fast) { if (fly || !job && !todo.length) setTimeout(step); else mc.port2.postMessage(0); } else requestAnimationFrame(step);
     if (gl.isContextLost()) { st.done = dead = true; return; }
     if (!U) { if (par && !gl.getProgramParameter(pg, par.COMPLETION_STATUS_KHR)) return; if (!init()) st.done = dead = true; return; }
     if (fly) { if (gl.getSyncParameter(fly.f, gl.SYNC_STATUS) !== gl.SIGNALED) return; land(job); if (job.k >= job.q.length) { swap(job); job = null; } return; }

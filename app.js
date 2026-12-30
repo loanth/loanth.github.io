@@ -3,7 +3,7 @@ import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 import {RoundedBoxGeometry} from 'three/addons/geometries/RoundedBoxGeometry.js';
 import {Reflector} from 'three/addons/objects/Reflector.js';
-import {prefetcher,skyEnv,splitStatic,vnF,grassCuller,tinyCuller,uploadTextures,mergeStatic,shareImages,posters,breathe,stager,splitNear,farDone,thinGrass,farGroups,slimmer,swapTexture,shadowOnly,shadowProxy,packParts,impGeo,byRoad,farTwin,farIndex,weldAll,warmDraw} from './perf.js';
+import {preBitmap,prefetcher,skyEnv,splitStatic,vnF,grassCuller,tinyCuller,uploadTextures,mergeStatic,shareImages,posters,breathe,stager,splitNear,farDone,thinGrass,farGroups,slimmer,swapTexture,shadowOnly,shadowProxy,packParts,impGeo,byRoad,farTwin,farIndex,weldAll,warmDraw} from './perf.js';
 import {verge} from './verge.js';
 import {portique} from './portique.js';
 import {panKit,panImage} from './panneau.js';
@@ -3366,9 +3366,9 @@ const REH={g:0,n:0};async function rehearse(step){const g=R.getContext(),px=new 
  cam.position.copy(p0);cam.quaternion.copy(q0);bike.position.copy(b0);cam.updateMatrixWorld();day(0);updEnv(0,true);await go(0,3);cam.position.copy(p0);cam.quaternion.copy(q0);bike.position.copy(b0);
  REH.n=G.length;if(G.length>8){G.sort((a,b)=>a-b);REH.g=G[Math.floor(G.length*.85)]}}
 /* chaque panneau est affiché puis retiré une fois pendant le chargement (invisible à l'œil), pour que le navigateur prépare textes et transitions avant le départ */
-async function prepUI(){if(started||RM)return;const ui=document.querySelector('.ui'),H=document.documentElement,w=ms=>new Promise(r=>setTimeout(r,ms)),P=[...Object.values(panels),pj,bat,toastE];const G=document.body.classList.contains('go');H.classList.add('prep');ui.inert=true;if(!G)document.body.classList.add('go');
+async function prepUI(){if(started||RM)return;const ex=R.getContext().getExtension('WEBGL_debug_renderer_info'),soft=/swiftshader|llvmpipe|software|basic render/i.test(ex?R.getContext().getParameter(ex.UNMASKED_RENDERER_WEBGL):''),rd=()=>{if(!soft)render()};/* sans carte graphique, chaque rendu pleine taille coûte plus d'une seconde */const ui=document.querySelector('.ui'),H=document.documentElement,w=ms=>new Promise(r=>setTimeout(r,ms)),P=[...Object.values(panels),pj,bat,toastE];const G=document.body.classList.contains('go');H.classList.add('prep');ui.inert=true;if(!G)document.body.classList.add('go');
  try{const k=PRJ.map(p=>p.k);if(!PMAN&&!MOB)PMAN=await Promise.race([fetch('assets/proj/manifest.json').then(r=>r.json()),w(1500)])||PMAN;if(PMAN)await Promise.race([Promise.all(k.map(n=>{const f=PMAN[n]&&PMAN[n][0];if(!f)return;const i=new Image();i.src='assets/proj/'+f[0];return i.decode().catch(()=>{})})),w(2500)]);
-  for(const e of P){e.classList.add('on');render();await w(130)}await w(450);render();for(const e of P){e.classList.remove('on');render();await w(60)}await w(500)}finally{for(const e of P)e.classList.remove('on');if(!G)document.body.classList.remove('go');ui.inert=false;H.classList.remove('prep')}}
+  for(const e of P){e.classList.add('on');rd();await w(50)}await w(450);rd();for(const e of P){e.classList.remove('on');rd();await w(40)}await w(450)}finally{for(const e of P)e.classList.remove('on');if(!G)document.body.classList.remove('go');ui.inert=false;H.classList.remove('prep')}}
 async function calib(){if(AD.hold>5)return;const g=R.getContext(),px=new Uint8Array(4);let m=1e9,gp=1e9,cp=1e9;for(let i=0;i<7;i++){const t=performance.now();render();const c=performance.now()-t;g.readPixels(0,0,1,1,g.RGBA,g.UNSIGNED_BYTE,px);const d=performance.now()-t;
   /* la 1re vide la file d'attente : non comptée. Processeur et carte graphique travaillent en même temps : on les juge séparément */
   if(i){m=Math.min(m,d);cp=Math.min(cp,c);gp=Math.min(gp,Math.max(d-c,d*.35))}AD.cal=m;AD.calG=gp;AD.calC=cp;if(m<1e9&&m>120)break;await breathe()}
@@ -3595,18 +3595,20 @@ async function boot(){
  cam.position.copy(SP[0]).add(V(-3,1.2,-5));camLook.copy(SP[0]);
  scrollTo(0,0);requestAnimationFrame(loop);
  const lateP=wP.then(lateL);
- const allP=rP.then(()=>fP).then(()=>STG.far(()=>bike.position,l=>uploadTextures(R,l,5))).then(()=>lateP).then(async L4=>{const old=new Set(S.children);const q=i=>L4[i]&&L4[i].scene;Object.assign(MODELS,{grass2:q(0),flower:q(1),fern:q(2),rocks:q(3)});try{BLD.late&&BLD.late()}catch(e){console.warn('late',e)}const nw=S.children.filter(o=>!old.has(o)&&o.visible);for(const o of nw)o.visible=false;load(60);await warmA();load(68);await uploadTextures(R,S,40);load(74);for(const o of nw)o.visible=true}).catch(e=>console.warn('fin',e)).then(async()=>{try{window.__wd=await weldAll(T,S,SLIM)}catch(e){console.warn('sommets',e)}load(78);const rk=[splitNear(T,S,TC,ROCK),splitNear(T,S,TC,FERN,40,230,.07)];TC.scan();window.__lod=0;
+ HIRES.unshift([TX.imp,'fir_imp_col.webp'],[TX.impN,'fir_imp_nor.webp'],[r[7],'alps_field_bg.webp']);
+ const allP=rP.then(()=>fP).then(()=>STG.far(()=>bike.position,l=>uploadTextures(R,l,5))).then(()=>lateP).then(async L4=>{const old=new Set(S.children);const q=i=>L4[i]&&L4[i].scene;Object.assign(MODELS,{grass2:q(0),flower:q(1),fern:q(2),rocks:q(3)});try{BLD.late&&BLD.late()}catch(e){console.warn('late',e)}const nw=S.children.filter(o=>!old.has(o)&&o.visible);for(const o of nw)o.visible=false;load(60);await warmA();load(68);preHi();await uploadTextures(R,S,40);load(74);for(const o of nw)o.visible=true}).catch(e=>console.warn('fin',e)).then(async()=>{try{window.__wd=await weldAll(T,S,SLIM)}catch(e){console.warn('sommets',e)}load(78);const rk=[splitNear(T,S,TC,ROCK),splitNear(T,S,TC,FERN,40,230,.07)];TC.scan();window.__lod=0;
   try{await TC.lods();for(const f of rk)await f();load(83);await riders();farDone();twins();await breathe();
    /* motards et versions de loin ajoutés à l'instant : leurs shaders aussi */
    await warmA();await uploadTextures(R,S,40);TC.scan()}catch(e){console.warn('lod',e)}load(86);
-  HIRES.unshift([TX.imp,'fir_imp_col.webp'],[TX.impN,'fir_imp_nor.webp'],[r[7],'alps_field_bg.webp']);
   /* grandes images puis compression en mémoire vidéo : avant le départ si ça tient dans le temps imparti, sinon la suite se fait doucement en route */
-  const lim=ms=>new Promise(r=>setTimeout(r,ms)),hP=hires();await Promise.race([hP,lim(9000)]);load(91);
-  const cP=hP.then(async()=>{const e=R.getContext().getExtension('WEBGL_debug_renderer_info');if(!window.__bc&&/swiftshader|llvmpipe|software|basic render/i.test(e?R.getContext().getParameter(e.UNMASKED_RENDERER_WEBGL):''))return;const{compactTextures}=await import('./compact.js');const c=window.__cpt=compactTextures(T,R,()=>[S],{BH:QL>1?64:QL?32:16,fast:!BLD.all});if(!c)return;while(!c.done)await lim(50)}).catch(e=>console.warn('compact',e));
-  await Promise.race([cP,lim(8000)]);if(window.__cpt)window.__cpt.fast=false;load(95);
+  const lim=ms=>new Promise(r=>setTimeout(r,ms)),hP=hires();
+  /* les panneaux se préparent pendant que la carte graphique travaille sur les images */
+  const uP=prepUI().catch(e=>console.warn('panneaux',e));for(const[t]of HIRES)t.compact=false;hP.then(()=>{for(const[t]of HIRES)t.compact=true;if(window.__cpt)window.__cpt.kick()});
+  const cP=Promise.resolve().then(async()=>{const e=R.getContext().getExtension('WEBGL_debug_renderer_info');if(!window.__bc&&/swiftshader|llvmpipe|software|basic render/i.test(e?R.getContext().getParameter(e.UNMASKED_RENDERER_WEBGL):''))return;const{compactTextures}=await import('./compact.js');const c=window.__cpt=compactTextures(T,R,()=>[S],{BH:QL>1?64:QL?32:16,fast:!BLD.all});if(!c)return;await hP;while(!c.done)await lim(50)}).catch(e=>console.warn('compact',e));
+  await Promise.race([hP,lim(9000)]);load(91);await Promise.race([cP,lim(8000)]);if(window.__cpt)window.__cpt.fast=false;load(95);
   try{const n=await warmDraw(T,R,S,cam,()=>rtM,TC,p=>load(95+2*p));window.__wn=n}catch(e){console.warn('tour',e)}
   SLIM.free();try{const e=R.getContext().getExtension('WEBGL_debug_renderer_info');if(window.__reh||!/swiftshader|llvmpipe|software|basic render/i.test(e?R.getContext().getParameter(e.UNMASKED_RENDERER_WEBGL):''))await rehearse(p=>load(97+2.9*p));render();await calib()}catch(e){console.warn('calibrage',e)}window.__lod=1;BLD.all=true;performance.mark('pret');
-  try{await prepUI()}catch(e){console.warn('panneaux',e)}
+  await uP;
   if(MES)MES.default({R,AD,GT:GPT,QL,get:()=>({started,u:s/L})});prog(100);goB.disabled=muteB.disabled=false;goB.textContent='Démarrer le moteur';goB.focus()});
  const idle=window.requestIdleCallback||(f=>setTimeout(f,1));setTimeout(()=>idle(()=>PRJ.forEach((p,j)=>{if(!PMOD[p.k])import('./env/'+p.k+'.js').then(m=>PMOD[p.k]=PMOD[p.k]||m).catch(()=>{})})),9000);
 /* lien direct vers une section (#parcours, #competences…) : on y va sans la cinématique de départ */
@@ -3617,8 +3619,9 @@ async function boot(){
  goB.onclick=()=>st(goB,true);muteB.onclick=()=>st(muteB,false)}
 const MODELS={},BLD={};
 /* qualité haute : on démarre avec les versions légères, puis les grandes images les remplacent une à une, sans bloquer (sauf connexion lente ou économie de données) */
-async function hires(){const n=navigator.connection;if(QL<2||n&&(n.saveData||/2g|3g/.test(n.effectiveType||'')))return;
- for(const[t,f]of HIRES)try{let ok=false;try{ok=await swapTexture(T,R,t,'assets/'+f)}catch(e){console.warn('bandes',e)}if(ok)continue;const i=new Image();i.src='assets/'+f;await i.decode();await new Promise(r=>(window.requestIdleCallback||(f=>setTimeout(f,60)))(r,{timeout:1500}));t.dispose();t.image=i;t.needsUpdate=true;R.initTexture(t)}catch(e){console.warn('hires',f)}}
+const HB={},hiOK=()=>{const n=navigator.connection;return !(QL<2||n&&(n.saveData||/2g|3g/.test(n.effectiveType||'')))},preHi=()=>{if(hiOK())for(const[,f]of HIRES)HB[f]=HB[f]||preBitmap('assets/'+f)};
+async function hires(){if(!hiOK())return;preHi();
+ for(const[t,f]of HIRES)try{let ok=false;try{ok=await swapTexture(T,R,t,'assets/'+f,HB[f],()=>!BLD.all);delete HB[f]}catch(e){console.warn('bandes',e)}if(ok)continue;const i=new Image();i.src='assets/'+f;await i.decode();await new Promise(r=>(window.requestIdleCallback||(f=>setTimeout(f,60)))(r,{timeout:1500}));t.dispose();t.image=i;t.needsUpdate=true;R.initTexture(t)}catch(e){console.warn('hires',f)}}
 /* shader warm-up: compile every program and upload every texture during loading, so the launch does not stall */
 function warm(sc=S,c=cam){const hid=[],seen=new Set();sc.traverse(o=>{if(!o.visible){hid.push(o);o.visible=true}});
  const rt=R.getRenderTarget();R.setRenderTarget(rtM);try{R.compile(sc,c);R.render(sc,c)}catch(e){}R.setRenderTarget(rt);
