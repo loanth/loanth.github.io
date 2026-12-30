@@ -157,7 +157,7 @@ const SHOTS={};
 async function shots(k){if(SHOTS[k])return SHOTS[k];const man=await MAN;let a=(man[k]||[]).map(([f,c])=>({src:'assets/proj/'+f,c}));
  if(!a.length&&k==='kitar')a=['Tes accords en un coup d’œil','Mes chansons et leurs accords','Sauvegarde tes chansons','Diagramme d’accord détaillé','Transposer et capo','Kitar · React · PostgreSQL'].map((c,i)=>({src:`assets/m/kitar-${i}.webp`,c}));return SHOTS[k]=a}
 async function fillGal(r){if(r._done)return;r._done=true;const a=await shots(r.dataset.k);
- a.forEach((s,i)=>{const im=el('img',{alt:'',loading:i<2?'eager':'lazy',decoding:'async',src:s.src,width:'640',height:'400'});im.onload=()=>im.classList.add('ld');
+ a.forEach((s,i)=>{const im=el('img',{alt:'',loading:i<2?'eager':'lazy',decoding:'async',srcset:s.src.replace(/^.*\//,'assets/proj/s/')+` 840w, ${s.src} 1280w`,sizes:'(max-width:760px) 65vw, 540px',src:s.src,width:'640',height:'400'});im.onerror=()=>{im.onerror=null;im.removeAttribute('srcset')};im.onload=()=>im.classList.add('ld');
   r._gal.append(el('button',{type:'button','aria-label':`${s.c} (agrandir la capture ${i+1})`,onclick:()=>openMV(r._p,a,i)},mock(im,r._p.href),el('span',{class:'cap',text:s.c})))});
  if(!a.length)r._gal.remove()}
 const gio=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){fillGal(e.target);gio.unobserve(e.target)}}),{rootMargin:'900px 0px'});
