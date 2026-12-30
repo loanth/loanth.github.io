@@ -3365,6 +3365,10 @@ const REH={g:0,n:0};async function rehearse(step){const g=R.getContext(),px=new 
  for(let k=0;k<30&&performance.now()-t0<11000;k++){PST.run(SP[0]);await new Promise(r=>setTimeout(r,16))}
  cam.position.copy(p0);cam.quaternion.copy(q0);bike.position.copy(b0);cam.updateMatrixWorld();day(0);updEnv(0,true);await go(0,3);cam.position.copy(p0);cam.quaternion.copy(q0);bike.position.copy(b0);
  REH.n=G.length;if(G.length>8){G.sort((a,b)=>a-b);REH.g=G[Math.floor(G.length*.85)]}}
+/* chaque panneau est affiché puis retiré une fois pendant le chargement (invisible à l'œil), pour que le navigateur prépare textes et transitions avant le départ */
+async function prepUI(){if(started||RM)return;const ui=document.querySelector('.ui'),H=document.documentElement,w=ms=>new Promise(r=>setTimeout(r,ms)),P=[...Object.values(panels),pj,bat,toastE];const G=document.body.classList.contains('go');H.classList.add('prep');ui.inert=true;if(!G)document.body.classList.add('go');
+ try{const k=PRJ.map(p=>p.k);if(!PMAN&&!MOB)PMAN=await Promise.race([fetch('assets/proj/manifest.json').then(r=>r.json()),w(1500)])||PMAN;if(PMAN)await Promise.race([Promise.all(k.map(n=>{const f=PMAN[n]&&PMAN[n][0];if(!f)return;const i=new Image();i.src='assets/proj/'+f[0];return i.decode().catch(()=>{})})),w(2500)]);
+  for(const e of P){e.classList.add('on');render();await w(130)}await w(450);render();for(const e of P){e.classList.remove('on');render();await w(60)}await w(500)}finally{for(const e of P)e.classList.remove('on');if(!G)document.body.classList.remove('go');ui.inert=false;H.classList.remove('prep')}}
 async function calib(){if(AD.hold>5)return;const g=R.getContext(),px=new Uint8Array(4);let m=1e9,gp=1e9,cp=1e9;for(let i=0;i<7;i++){const t=performance.now();render();const c=performance.now()-t;g.readPixels(0,0,1,1,g.RGBA,g.UNSIGNED_BYTE,px);const d=performance.now()-t;
   /* la 1re vide la file d'attente : non comptée. Processeur et carte graphique travaillent en même temps : on les juge séparément */
   if(i){m=Math.min(m,d);cp=Math.min(cp,c);gp=Math.min(gp,Math.max(d-c,d*.35))}AD.cal=m;AD.calG=gp;AD.calC=cp;if(m<1e9&&m>120)break;await breathe()}
@@ -3372,7 +3376,9 @@ async function calib(){if(AD.hold>5)return;const g=R.getContext(),px=new Uint8Ar
  if(REH.g)gp=Math.max(gp,Math.min(gp*2.5,REH.g-cp*.5));const j=Math.max(fitRung(gp/1000,.0105),cp>22?3:cp>13?1:0);if(!j&&gp<5&&QL>0){PXB=Math.min(2,8/gp);DPR0=dprMax()}setRung(j);AD.st=j}
 /* pendant le trajet : moyenne sur une seconde, sans les pires images (accrocs isolés) ; on descend d'un coup au cran qui convient, on remonte cran par cran */
 AD.f=[];AD.floor=0;AD.cpu=0;
-function adapt(rdt){if(document.hidden||prWarm)return;AD.hold-=rdt;if(AD.hold>0){AD.f.length=0;AD.t=0;return}AD.f.push(rdt);AD.t+=rdt;if(AD.t<.9||AD.f.length<4)return;
+function adapt(rdt){if(document.hidden||prWarm)return;AD.hold-=rdt;if(AD.hold>0){AD.f.length=0;AD.t=0;return}
+ /* un arrêt isolé alors que la carte et le processeur sont à l'aise ne vient pas du décor : baisser l'image n'y changerait rien */
+ if(rdt>.12&&GPT.ms&&GPT.ms<12&&AD.cpu<20&&(AD.iso=(AD.iso||0)+1)<4)return;AD.iso=Math.max(0,(AD.iso||0)-rdt);AD.f.push(rdt);AD.t+=rdt;if(AD.t<.9||AD.f.length<4)return;
  const a=AD.f.sort((x,y)=>x-y),n=Math.max(1,Math.ceil(a.length*.9));let dt=0;for(let i=0;i<n;i++)dt+=a[i]/n;AD.f=[];AD.t=0;AD.ema=dt;const p85=a[Math.floor(a.length*.85)],fps=1/dt,rough=p85>.024&&p85>dt*1.25&&window.__lod===1,now=performance.now(),c30=Math.abs(fps-30)<.9,last=RG.length-1;
  // 30 images/s pile malgré deux allègements : plafond du navigateur (économie d'énergie), inutile de sacrifier l'image
  if(AD.cap){if(c30)return;AD.cap=0;AD.n30=0;if(fps<30)AD.nocap=1}
@@ -3598,6 +3604,7 @@ async function boot(){
   await Promise.race([cP,lim(8000)]);if(window.__cpt)window.__cpt.fast=false;load(95);
   try{const n=await warmDraw(T,R,S,cam,()=>rtM,TC,p=>load(95+2*p));window.__wn=n}catch(e){console.warn('tour',e)}
   SLIM.free();try{const e=R.getContext().getExtension('WEBGL_debug_renderer_info');if(window.__reh||!/swiftshader|llvmpipe|software|basic render/i.test(e?R.getContext().getParameter(e.UNMASKED_RENDERER_WEBGL):''))await rehearse(p=>load(97+2.9*p));render();await calib()}catch(e){console.warn('calibrage',e)}window.__lod=1;BLD.all=true;performance.mark('pret');
+  try{await prepUI()}catch(e){console.warn('panneaux',e)}
   if(MES)MES.default({R,AD,GT:GPT,QL,get:()=>({started,u:s/L})});prog(100);goB.disabled=muteB.disabled=false;goB.textContent='Démarrer le moteur';goB.focus()});
  const idle=window.requestIdleCallback||(f=>setTimeout(f,1));setTimeout(()=>idle(()=>PRJ.forEach((p,j)=>{if(!PMOD[p.k])import('./env/'+p.k+'.js').then(m=>PMOD[p.k]=PMOD[p.k]||m).catch(()=>{})})),9000);
 /* lien direct vers une section (#parcours, #competences…) : on y va sans la cinématique de départ */

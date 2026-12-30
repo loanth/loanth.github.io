@@ -63,7 +63,7 @@ export function alpineBuild(o,A){const {T,S,ARCH,LM,QL,MOB,emis,mergeGeometries,
  const groups=[];for(const cl of[0,1,2]){const L=A.list.filter(c=>c.cl===cl);if(!L.length)continue;const g=new T.Group(),K=ARCH.kit(1,1,1),SN=LM.mg(),c0=L[0],y0=Math.min(...L.map(c=>c.y));g.position.set(c0.x,y0-.1,c0.z);g.rotation.y=c0.ry;g.userData.twin=1;S.add(g);g.updateMatrixWorld();const inv=g.matrixWorld.clone().invert(),from=smoke.length;
   for(const c of L)chalet(K,SN,mul(inv,new M4().makeRotationY(c.ry).setPosition(c.x,c.y-.1,c.z)),c);for(let i=from;i<smoke.length;i++)smoke[i].applyMatrix4(g.matrixWorld);
   const e=K.finish(g,mergeGeometries);emis.push([e,2.2,2.6]);const m=SN.build(snowM,g);if(m)m.castShadow=QL>0;groups.push(g)}
- const lift=liftBuild();return{upd:t=>{lift(t);smokeUpd(t)},show:v=>{for(const i of lift.I)i.visible=v;if(smokeUpd.p)smokeUpd.p.visible=v}};
+ const lift=liftBuild();smokeUpd(0);return{upd:t=>{lift(t);smokeUpd(t)},show:v=>{for(const i of lift.I)i.visible=v;if(smokeUpd.p)smokeUpd.p.visible=v}};
 
  /* ---- télésiège ---- */
  function liftBuild(){const g=new T.Group(),K=ARCH.kit(1,1,1),{B,box}=K,SN=LM.mg(),P=A.line,a=P[0],up=A.dir.clone().multiplyScalar(-1);g.position.set(a.x,a.y,a.z);g.rotation.y=Math.atan2(up.x,up.z);S.add(g);g.updateMatrixWorld();
