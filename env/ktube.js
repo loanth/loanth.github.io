@@ -1,5 +1,5 @@
 // Ktube (plateforme de vidéos) : boulevard du cinéma, la nuit, après la pluie. Salles à néons, écrans géants, plateau de tournage, tapis rouge.
-export const theme={lum:{m:'nuit',fog:0x4a2058,fd:.0019,hi:.46,hc:0x9a7ad8,gc:0x4a2038,ex:1.45,bg:.2,ciel:{haut:0x06051a,mil:0x2a1258,bas:0xd8488c,soleil:0xffb0d0,sk:0,nk:.42,ns:1,nua:0xc05a9a,nuo:0x3a1c58,et:.8,cr:1,ch:.1,cf:3,cn:0,c1:0x1a0c30,c2:0x5a2260}},wet:.95,miroir:.5,road:0x16141a,line:0xf4f0ff,lineE:.25,acc:0xa35cff,bord:'trottoir',night:1};
+export const theme={lum:{m:'nuit',fog:0x4a2058,fd:.0019,hi:.46,hc:0x9a7ad8,gc:0x4a2038,ex:1.45,bg:.2,ciel:{haut:0x06051a,mil:0x2a1258,bas:0xd8488c,soleil:0xffb0d0,sk:0,nk:.42,ns:1,nua:0xc05a9a,nuo:0x3a1c58,et:.8,cr:1,ch:.1,cf:3,cn:0,c1:0x1a0c30,c2:0x5a2260}},wet:.95,miroir:1.15,road:0x16141a,line:0xf4f0ff,lineE:.25,acc:0xa35cff,bord:'trottoir',night:1};
 export default function build(c){const {T,V,PI,TAU,W,NP,rr,QL,at,cap,vue,LM,L,ds,SCR,shots}=c,M4=T.Matrix4,k=c.kit();
  c.FAC.uLit.value=.46;c.FAC.cW.value.set(0xffb878);c.FAC.cC.value.set(0x8a9cff);c.FAC.cS.value.set(0xd07cff);
  const pave=c.sol({ph:'beton',sc:2.4,a:0x55525c,b:0x45424c,dal:[1.2,1.2,.02],wet:.8,det:.6,r:.7});

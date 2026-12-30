@@ -205,7 +205,8 @@ function build(j){const mod=PRD.mod||{},th=Object.assign({},PRJ[j],mod.theme||{}
  try{mod.default&&mod.default(c)}catch(e){console.error(e.stack||e)}
  for(const [f,a] of PQ){const k=a.findIndex(Array.isArray),z=c.zone||[];a[k]=a[k].filter(q=>a[0]!=='fleurs'&&k&&q[4]!=null||!z.some(([x,y,r])=>{const d=Math.hypot(q[0]-x,q[1]-y);return d<r&&d>.5}));f(...a)}
  c.done();if(RL)leve(P,dh);VIE.pret(c);PRD.upd=upd;
- if(th.wet&&RFL&&K0.night){borrow(RFL,P);RFL.visible=true}
+ if(th.wet&&RFL&&K0.night){borrow(RFL,P);RFL.visible=true;/* la matrice du miroir contient sa propre position : on l'enlève pour lire le reflet au bon endroit */
+  const f=RFL.onBeforeRender,m0=RFU.m.value,l=new T.Matrix4(),v=new T.Matrix4(),m=new T.Matrix4();SAV.rf=[f,m0];RFU.m.value=m;RFL.onBeforeRender=function(a,b,q){f.call(this,a,b,q);if(!l.equals(m0)){l.copy(m0);m.copy(m0).multiply(v.copy(this.matrixWorld).invert())}}}
  P.updateMatrixWorld(true);P.traverse(o=>{if(o.isMesh&&!o.userData.dyn&&!BOR.some(b=>b[0]===o)){let q=o,dy=false;while(q&&q!==P){if(q.userData.dyn||SPIN.some(s=>s[0]===q)){dy=true;break}q=q.parent}if(!dy)o.matrixAutoUpdate=false}});
  P.userData.c=c;P.userData.own=own;P.userData.rend=()=>rendre(P);return P}
 /* soulève tout le décor selon le relief : objets isolés d'un bloc, grands maillages sommet par sommet */
@@ -300,7 +301,7 @@ function decor(c){const th_=c.th,{P,rr,at,cap,wrap,vue,far,near,upd,own}=c,q4=ne
  c.rocher=(r,h,seed=1,det=3)=>{const g=new T.IcosahedronGeometry(1,det),p=g.attributes.position,n=(x,y,z)=>Math.sin(x*2.1+seed)*Math.cos(z*1.9+seed*2)*.5+Math.sin(y*3.3+x*2.7+seed)*.25+Math.sin(z*5.1+y*4.3+seed*3)*.12;for(let i=0;i<p.count;i++){const x=p.getX(i),y=p.getY(i),z=p.getZ(i),k=1+.32*n(x,y,z);p.setXYZ(i,x*r*k,y*h*k,z*r*k)}g.computeVertexNormals();return c.white(g)};
 }
 /* ---------- fin de visite ---------- */
-function rendre(P){VIE.fin();for(const [o,p] of BOR.splice(0))p.add(o);sky.visible=true;DOME=null;PRD.grass=0;if(SAV){DZ.uSn.value.copy(SAV.uSn);DZ.uAu.value.copy(SAV.uAu);DZ.uRn.value.copy(SAV.uRn);MX.gor.copy(SAV.gor);MX.neige.value=30;[GF.uHT.value,GF.uO.value,GF.uCs.value,GF.uSz.value]=SAV.gf;RFU.k.value=SAV.rk;if(RFL)RFL.visible=SAV.rv;SAV=null}
+function rendre(P){VIE.fin();for(const [o,p] of BOR.splice(0))p.add(o);sky.visible=true;DOME=null;PRD.grass=0;if(SAV){DZ.uSn.value.copy(SAV.uSn);DZ.uAu.value.copy(SAV.uAu);DZ.uRn.value.copy(SAV.uRn);MX.gor.copy(SAV.gor);MX.neige.value=30;[GF.uHT.value,GF.uO.value,GF.uCs.value,GF.uSz.value]=SAV.gf;RFU.k.value=SAV.rk;if(RFL){RFL.visible=SAV.rv;if(SAV.rf){RFL.onBeforeRender=SAV.rf[0];RFU.m.value=SAV.rf[1]}}SAV=null}
  const c=P.userData.c;if(c.envRT)c.envRT.dispose();const sh=new Set(Object.values(MC));P.traverse(o=>{if(o.isMesh||o.isPoints){if(o.geometry&&!KG.has(o.geometry))o.geometry.dispose();if(o.isInstancedMesh)o.dispose()}});for(const t of P.userData.own)t.dispose();for(const f of c.own)f.dispose&&f.dispose()}
 /* dans une pièce fermée : ni soleil ni ciel, une lumière douce de plafond (même nombre de lampes, mêmes shaders) */
 let ENVI=null,DSV=null;

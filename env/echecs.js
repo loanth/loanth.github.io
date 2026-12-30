@@ -1,9 +1,9 @@
 // Jeu d'échecs : un domaine de marbre au soleil couchant. Pièces monumentales, partie jouée sur l'échiquier central, jardins taillés, remparts en forme de tours.
-export const theme={lum:{m:'soir',sun:0xffb8b0,si:2.9,hi:.75,hc:0xb8a8f0,gc:0x5a4a68,ex:.92,haut:.26,fog:0x9a7cb8,fd:.0011,fs:.5,gold:0,sk:0,cl:0,ciel:{haut:0x161848,mil:0x5a4a9c,bas:0xf4a8b0,soleil:0xffc8b8,sk:.9,nk:.5,ns:.8,nua:0xf8b0c8,nuo:0x5a4488,et:.55,cr:3,ch:.17,cf:2.4,cn:.5,c1:0x322a5c,c2:0x8a6aa4}},relief:[[7,2,.3],[4,3,2.6],[1.4,6,1]],road:0x4a4650,line:0xfff4e0,acc:0xe8c070,bord:'trottoir',sansLignes:1,route:{ph:'marbre',sc:4,ck:1.733,a:0xd8d0cc,b:0x4a4460,det:.5,r:.34,nk:.15,env:1.1}};
+export const theme={lum:{m:'soir',sun:0xffb8b0,si:2.9,hi:.75,hc:0xb8a8f0,gc:0x5a4a68,ex:.92,haut:.26,fog:0x9a7cb8,fd:.0011,fs:.5,gold:0,sk:0,cl:0,ciel:{haut:0x161848,mil:0x5a4a9c,bas:0xf4a8b0,soleil:0xffc8b8,sk:.9,nk:.5,ns:.8,nua:0xf8b0c8,nuo:0x5a4488,et:.55,cr:3,ch:.17,cf:2.4,cn:.5,c1:0x322a5c,c2:0x8a6aa4}},relief:[[7,2,.3],[4,3,2.6],[1.4,6,1]],road:0x4a4650,line:0xfff4e0,acc:0xe8c070,bord:'trottoir',sansLignes:1,route:{ph:'marbre',sc:4,ck:1.733,a:0xd8d0cc,b:0x4a4460,det:.5,r:.56,nk:.2,env:.9}};
 export default function build(c){const {T,V,PI,TAU,W,NP,rr,QL,at,cap,vue,LM,L,ds,upd,RM,sm}=c,k=c.kit(),gens=[];
  const damier=c.sol({ph:'marbre',sc:6,ck:7,a:0xf4ece0,b:0x35313a,det:.4,r:.22,nk:.12,env:1.25}),R0=q=>Math.hypot(q.x,q.z);
  c.terrain({herbe:1,sansHerbe:(x,z,d)=>d<W+7.6,plat:14,plein:70,pads:[[0,0,64,0,18]],rel:(x,z)=>{const R=Math.hypot(x,z);return 1.8*Math.sin(x*.028+2)*Math.cos(z*.03)+sm(240,440,R)*24*(1.1+Math.sin(x*.011)*Math.cos(z*.008))}});
- c.trottoir(7,{ph:'marbre',sc:5,a:0xf4ece0,b:0x3a3640,ck:1.75,dal:[0,0,0],det:.35,r:.25,nk:.12,bd:0xe8dccc});
+ c.trottoir(7,{ph:'marbre',sc:5,a:0xf4ece0,b:0x3a3640,ck:1.75,dal:[0,0,0],det:.35,r:.52,nk:.18,bd:0xe8dccc});
  // marbres des pièces
  const mb=c.sol({ph:'marbre',sc:4,a:0xfff6e8,b:0xe8dac6,det:.55,r:.2,nk:.08,env:1.3}),mn=c.sol({ph:'marbre',sc:4,a:0x3c3432,b:0x241e1e,det:.9,r:.16,nk:.08,env:1.15}),P=pieces(c),LS={};
  const poser=(n,noir,x,z,s,ry=0,y=0)=>(LS[n+noir]||(LS[n+noir]=[])).push([x,y,z,s,ry]);
