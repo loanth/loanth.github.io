@@ -3332,7 +3332,7 @@ function prFrame(dt,rdt,t){const th=PRD.th;let nr=-1,nd=1e9;for(let k=0;k<PRD.sc
  PRD.sky.position.copy(cam.position);FOGU.uCl.value.y=0;PRD.dir.position.copy(bike.position).add(PRD.sv);{const nc=th.night?.05:.3;FOGU.fogSunD.value.copy(PRD.sv).normalize();FOGU.fogSunC.value.set(th.sun).multiplyScalar(nc);FOGU.fogHg.value.set(PRD.fogK,-2,Math.max(30,th.fn*1.4))}PRD.dir.target.position.copy(bike.position);
  for(const f of PRD.upd)try{f(dt,t,bike.position,cam)}catch(e){}
  for(const [o,sp] of PRD.spin){if(o.isInstancedMesh)continue;o.rotation.y+=dt*sp*(RM?0:1);o.position.y+=Math.sin(t*1.3+o.id)*.004}
- const kmh=Math.round(PRD.v*3.6);kmhE.textContent=kmh;garc.setAttribute('stroke-dasharray',(kmh/299*100).toFixed(1)+' 100');ndl.setAttribute('transform',`rotate(${-120+kmh/299*240} 95 85)`);gearE.textContent=kmh<2?'N':Math.min(6,1+Math.floor(kmh/24));
+ const kmh=Math.round(PRD.v*3.6);UIL.k=UIL.g=UIL.o=UIL.w=null;kmhE.textContent=kmh;garc.setAttribute('stroke-dasharray',(kmh/299*100).toFixed(1)+' 100');ndl.setAttribute('transform',`rotate(${-120+kmh/299*240} 95 85)`);gearE.textContent=kmh<2?'N':Math.min(6,1+Math.floor(kmh/24));
  if(eng&&AC){const rpm=Math.min(1,((kmh%24)/24)*.7+.2+kmh/400);eng.st.rT=1150+rpm*9300;eng.st.thr=keys.u?1:.35;eng.g.gain.setTargetAtTime(sound?.34:0,AC.currentTime,.12)}
  finM.uniforms.night.value=th.night?1:0;finM.uniforms.ex.value=th.night?1.25:.8;brightM.uniforms.th.value=th.night?.9:1.9;finM.uniforms.grK.value=0;finM.uniforms.flK.value=0;finM.uniforms.spd.value=RM?0:sm(14,30,PRD.v)*.5;finM.uniforms.time.value=t;WU.value=t;
  render()}
@@ -3406,6 +3406,8 @@ R.domElement.addEventListener('webglcontextlost',e=>{e.preventDefault();R.domEle
 /* au repos (aucune action depuis 6 s, moto arrêtée) : une image sur deux, la machine respire */
 let LACT=performance.now(),FSK=0;let PNL=0,VOF=0,VOFa=0;for(const ev of['scroll','pointermove','pointerdown','keydown','wheel','touchstart'])addEventListener(ev,()=>{LACT=performance.now()},{passive:true});
 function loop(now){requestAnimationFrame(loop);const a=performance.now();frame(now);const j=performance.now()-a;AD.cpu=AD.cpu*.95+j*.05;}
+/* la page n'est touchée que si la valeur affichée change */
+const UIL={};function css1(k,v){if(UIL[k]!==v){UIL[k]=v;root.style.setProperty(k,v)}}function txt1(e,k,v){if(UIL[k]!==v){UIL[k]=v;e.textContent=v}}
 function frame(now){if(!BLD.all||document.documentElement.classList.contains('lite-on')){last=now;return}pollGP();const idl=started&&cine<0&&!PRD.on&&!VIS.f&&now-LACT>6000&&Math.abs(vel)<.5;if(idl&&(FSK^=1))return;const rdt=Math.min(.5,(now-last)/1000),dt=Math.min(.05,rdt);last=now;const t=now/1000;if(started&&!idl)adapt(rdt);if(VIS.f){VIS.f(dt,rdt,t);return}if(PRD.on){if(!prWarm)prFrame(dt,rdt,t);return}for(const f of ONF)try{f(dt,t)}catch(e){console.error(e);ONF.splice(ONF.indexOf(f),1)}
  const mh=root.scrollHeight-innerHeight;
  if(keys.u)scrollBy(0,dt*innerHeight*1.5);if(keys.d)scrollBy(0,-dt*innerHeight*1.8);
@@ -3520,13 +3522,13 @@ function frame(now){if(!BLD.all||document.documentElement.classList.contains('li
  flags.forEach((f,i)=>{const a=f.geometry.attributes.position;for(let k=0;k<a.count;k++){const x=a.getX(k);a.setZ(k,Math.sin(t*6+x*3+i)*.18*(x+.9))}a.needsUpdate=true;f.geometry.computeVertexNormals()});
  clouds.children.forEach(c=>{c.position.x+=c.userData.v*dt;});dust.rotation.y=t*.02;
  // UI
- smx+=(mx-smx)*Math.min(1,dt*3);smy+=(my-smy)*Math.min(1,dt*3);root.style.setProperty('--mx',(-smx*14).toFixed(1)+'px');root.style.setProperty('--my',(-smy*10).toFixed(1)+'px');
+ smx+=(mx-smx)*Math.min(1,dt*3);smy+=(my-smy)*Math.min(1,dt*3);css1('--mx',(-smx*14).toFixed(1)+'px');css1('--my',(-smy*10).toFixed(1)+'px');
  const uf=s/L;let act=null;for(const sc of SECS){const on=uf>=sc.a&&uf<sc.b;panels[sc.id].classList.toggle('on',on&&started&&!(cine>=0&&cine<3.6));if(!on)panels[sc.id].classList.remove('open');if(on)act=sc.id}
  let j=-1;for(let k=0;k<PF.length;k++)if(uf>PF[k]-.0285&&uf<PF[k]+.0085){j=k;break}if(!started)j=-1;if(j!==curPj)setPj(j);
  if(j>=0)act='projets';navB.forEach(b=>b.classList.toggle('on',b.dataset.id===act));window.__act=act;PNL=started&&(act||j>=0)&&!(cine>=0&&cine<3.6)?1:0;
- const kmh=Math.min(299,Math.round(spd*1.15));kmhE.textContent=kmh;garc.setAttribute('stroke-dasharray',(kmh/299*100).toFixed(1)+' 100');ndl.setAttribute('transform',`rotate(${-120+kmh/299*240} 95 85)`);
- gearE.textContent=kmh<2?'N':Math.min(6,1+Math.floor(kmh/48));if(t-dashL>.1){dashL=t;if(started&&cine<0)PST.run(p,Math.abs(vel)<400);PREV(uf);drawDash(kmh,gearE.textContent,Math.max(kmh<2?.08:((kmh%48)/48)*.8+.2,burn*(.6+.38*Math.abs(Math.sin(t*3.7)))),brk>.3)}odoE.textContent=((s-S0)/1000*4).toFixed(2).replace('.',',')+' km';
- MM(t,uf,hd);mdone.setAttribute('width',(4+toProg(s/L)*1000).toFixed(1));
+ const kmh=Math.min(299,Math.round(spd*1.15));if(kmh!==UIL.k){UIL.k=kmh;kmhE.textContent=kmh;garc.setAttribute('stroke-dasharray',(kmh/299*100).toFixed(1)+' 100');ndl.setAttribute('transform',`rotate(${-120+kmh/299*240} 95 85)`)}
+ txt1(gearE,'g',kmh<2?'N':''+Math.min(6,1+Math.floor(kmh/48)));if(t-dashL>.1){dashL=t;if(started&&cine<0)PST.run(p,Math.abs(vel)<400);PREV(uf);drawDash(kmh,gearE.textContent,Math.max(kmh<2?.08:((kmh%48)/48)*.8+.2,burn*(.6+.38*Math.abs(Math.sin(t*3.7)))),brk>.3)}txt1(odoE,'o',((s-S0)/1000*4).toFixed(2).replace('.',',')+' km');
+ MM(t,uf,hd);{const w=(4+toProg(s/L)*1000).toFixed(1);if(w!==UIL.w){UIL.w=w;mdone.setAttribute('width',w)}}
  if(eng&&AC){const rpm=Math.max(kmh<2?.04:((kmh%48)/48)*.8+.2,burn*(.6+.38*Math.abs(Math.sin(t*3.7)))),rv=1150+rpm*9300,ct=AC.currentTime,thr=Math.max(burn,sm(-20,160,acc*(dirT<0?-1:1)));
   eng.st.rT=rv;eng.st.thr=thr;eng.g.gain.setTargetAtTime(sound?(.32+thr*.12+burn*.1)*(1-(GAR.pk||0)):0,ct,.12);
   eng.pop-=dt;if(sound&&!RM&&rpm>.45&&acc*(dirT<0?-1:1)<-60&&eng.pop<0){eng.pop=.08+Math.random()*.25;boom(0,.07+Math.random()*.08)}}
@@ -3577,7 +3579,7 @@ async function boot(){
   m.customProgramCacheKey=function(){return (ck?ck.call(this):'')+'|rim'};m.needsUpdate=true}})}
  for(const f of[build,gates,startGate,billboards,tunnel,campus,balloons,pitlane,finale,eggBuild,radBuild,pedBuild,tollBuild]){f();await breathe()}for(const _ of deco())await breathe();if(location.hash.length>1)for(const f of FARB.splice(0)){f();await breathe()}splitStatic(T,S);if(QL){shadowProxy(T,bike,R);packParts(T,bike,[gloss])}bike.traverse(o=>{o.userData.pres=1});if(DECO.pont)FARG.add([DECO.pont],1e9,470);FARG.add(S.children.filter(g=>g.isGroup&&g.children.length>4&&g!==bike&&g!==FIN.g&&!BAL.some(q=>q.g===g)),320);for(const o of S.children)if(o!==bike)SLIM.run(o);
  /* demande de loan (30/12) : plutôt un chargement plus long qu'un départ qui accroche. Le bouton ne s'ouvre qu'une fois TOUT prêt (décors, shaders, images, versions lointaines) */
- const load=p=>{p=Math.max(load.p||0,Math.min(100,p));load.p=p;prog(p);goB.textContent='Chargement '+Math.floor(p)+' %'};load(30);await breathe();
+ const load=p=>{p=Math.max(load.p||0,Math.min(100,p));load.p=p;prog(p);if(MES)(window.__LDT=window.__LDT||[]).push([Math.floor(p),performance.now()]);goB.textContent='Chargement '+Math.floor(p)+' %'};load(30);await breathe();
  // le ciel vient avant les shaders, sinon chaque matière est compilée deux fois (sans puis avec reflets)
  // modèles secondaires : demandés une fois la scène construite, ils ne disputent plus le réseau aux premiers fichiers
  /* rochers et plantes d'appoint : téléchargés une fois le départ prêt, pour ne pas le retarder */
