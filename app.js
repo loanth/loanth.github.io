@@ -3060,7 +3060,7 @@ function pollGP(){if(!GP.on||!navigator.getGamepads)return;const p=[...navigator
  const pr=[B(0),B(3),B(2)];if(pr[0]&&!GP.b[0])horn();if(pr[2]&&!GP.b[2])hbT=performance.now()/1000;if(pr[1]&&!GP.b[1]&&typeof setView==='function')setView((VIEW+1)%3);if(pr[0]||pr[1])act=true;GP.b=pr;if(act){LACT=performance.now();ach('pad')}}
 addEventListener('pointermove',e=>{mx=e.clientX/innerWidth*2-1;my=e.clientY/innerHeight*2-1});
 const ray=new T.Raycaster(),pv2=new T.Vector2(),tlLi=[...document.querySelectorAll('#p-parcours .tl li')],bat=$('#p-bat');
-const ACT=[];function pickA(e){if(PRD.on||!ACT.length)return null;pv2.set(e.clientX/innerWidth*2-1,-(e.clientY/innerHeight)*2+1);ray.setFromCamera(pv2,cam);const h=ray.intersectObjects(ACT,true)[0];if(!h||h.distance>220)return null;let o=h.object;while(o&&!o.userData.onPick)o=o.parent;return o}
+const ACT=[];function pickA(e){if(PRD.on)return KIT.pick(e);if(!ACT.length)return null;pv2.set(e.clientX/innerWidth*2-1,-(e.clientY/innerHeight)*2+1);ray.setFromCamera(pv2,cam);const h=ray.intersectObjects(ACT,true)[0];if(!h||h.distance>220)return null;let o=h.object;while(o&&!o.userData.onPick)o=o.parent;return o}
 function pickB(e){pv2.set(e.clientX/innerWidth*2-1,-(e.clientY/innerHeight)*2+1);ray.setFromCamera(pv2,cam);if(PRD.on){const h=ray.intersectObjects(PRD.pick||[],false)[0];return h&&h.distance<120?h.object.userData.s:-1}const h=ray.intersectObjects(PICK,false)[0];return h&&h.distance<260?h.object.userData.b:-1}
 function openBat(bi){const b=CAMPUS[bi];batOpen=bi;$('#bt-y').textContent=b.y+' · '+b.c;$('#bt-t').textContent=b.t;$('#bt-d').textContent=b.d;bat.classList.remove('on');void bat.offsetWidth;bat.classList.add('on')}
 function closeBat(){batOpen=-1;bat.classList.remove('on')}
@@ -3141,7 +3141,7 @@ const PRJ=[
 const PRD={on:false,j:-1,u:0,v:24,lane:1.6,lean:0,curve:null,L:1,yaw:0};let PRS=null;
 const prE=$('#pr'),fadeE=$('#fade');
 /* le socle des mondes (env/monde.js) est chargé avec le premier projet ; il emprunte ciel, soleil, herbe et matières de la balade */
-let KIT=null;const prG=()=>({T,R,S,cam,PRD,PROJ,PRJ,V,UP,PI,W,QL,MOB,RM,ANI,TX,MX,LM,mergeGeometries,tex,puffT,sm,lerp,sky,skyMat,envMat,envS,pmrem,hemi,sunL,SUN,DZ,GF,FOGU,finM,brightM,RFL,RFU,NZT,WU,SHX,broadImp,firImp,get ARCH(){return ARCH},traf:()=>DECO.traf});
+let KIT=null;const prG=()=>({T,R,S,cam,PRD,PROJ,PRJ,V,UP,PI,W,QL,MOB,RM,ANI,TX,MX,LM,mergeGeometries,tex,puffT,sm,lerp,sky,skyMat,envMat,envS,pmrem,hemi,sunL,SUN,DZ,GF,FOGU,finM,brightM,RFL,RFU,NZT,WU,SHX,broadImp,firImp,sfx,son:()=>sound&&AC?{AC,MG}:null,get ARCH(){return ARCH},traf:()=>DECO.traf});
 const prKit=()=>KIT?Promise.resolve(KIT):import('./env/monde.js').then(m=>KIT=KIT||m.default(prG()));window.__pmod=()=>[PMOD,m=>KIT=m.default(prG())];
 /* les franges d'arbres du monde quitté sortent aussi de la liste de la route, sinon le monde entier reste en mémoire */
 const prDispose=P=>{P.userData.rend();for(let i=FRGL.length;i--;){let q=FRGL[i];while(q.parent)q=q.parent;if(q===P)FRGL.splice(i,1)}/* des fonctions du monde gardent encore la scène : on la vide, ses décors peuvent partir */P.clear();P.userData={};PRD.pick=[];PRD.upd=[]};
@@ -3180,16 +3180,16 @@ const _pi=new T.Vector3(),_pv=new T.Vector3(),_pt2=new T.Vector3(),_pc=new T.Vec
 function prFrame(dt,rdt,t){const th=PRD.th;let nr=-1,nd=1e9;for(let k=0;k<PRD.scrU.length;k++){const du=(((PRD.scrU[k]-PRD.u)%1)+1)%1*PRD.L,dd=du>PRD.L-10?du-PRD.L:du;if(dd>-10&&dd<nd){nd=dd;nr=k}}const near=nd<55;
  if(nr!==PRD.near){PRD.near=nr;[...$('#pr-dots').children].forEach((b,k)=>b.classList.toggle('on',k===nr))}
  {const sc=nr>=0&&nd<48&&nd>-6&&!PRD.lb;if(sc!==PRD.capOn||nr!==PRD.capI){PRD.capOn=sc;PRD.capI=nr;if(sc){const s=PRD.shots[nr];capN.textContent=String(nr+1).padStart(2,'0');capT.textContent=s.c||PROJ[PRD.j][0];capE.hidden=false;requestAnimationFrame(()=>capE.classList.add('on'))}else capE.classList.remove('on')}}
- if(PRD.lb)PRD.v*=Math.exp(-dt*4);else if(keys.u){PRD.v=Math.min(30,PRD.v+dt*9);PRD.man=3}else if(keys.d){PRD.v=Math.max(0,PRD.v-dt*12);PRD.man=3}else{PRD.man-=dt;if(PRD.man<=0)PRD.v+=((near?6.5:12.5)-PRD.v)*Math.min(1,dt*.9)}
+ if(PRD.lb||PRD.vis)PRD.v*=Math.exp(-dt*(PRD.vis?30:4));else if(keys.u){PRD.v=Math.min(30,PRD.v+dt*9);PRD.man=3}else if(keys.d){PRD.v=Math.max(0,PRD.v-dt*12);PRD.man=3}else{PRD.man-=dt;if(PRD.man<=0)PRD.v+=((near?6.5:12.5)-PRD.v)*Math.min(1,dt*.9)}
  if(keys.l)PRD.lane-=dt*6;if(keys.r)PRD.lane+=dt*6;PRD.lane=Math.max(-W+1.2,Math.min(W-1.2,PRD.lane));
  PRD.u=(PRD.u+PRD.v*dt/PRD.L)%1;const cv=PRD.curve,p=cv.getPointAt(PRD.u,_pv),tg=cv.getTangentAt(PRD.u,_pt2),t2=cv.getTangentAt((PRD.u+.01)%1,_pc);side.crossVectors(tg,UP).normalize();
- bike.position.copy(p).addScaledVector(side,PRD.lane);bike.position.y=0;v1.copy(bike.position).add(tg);bike.lookAt(v1);
+ bike.position.copy(p).addScaledVector(side,PRD.lane);const DH=PRD.dh;bike.position.y=DH(bike.position.x,bike.position.z);v1.copy(bike.position).add(tg);v1.y=bike.position.y+(DH(bike.position.x+tg.x*1.5,bike.position.z+tg.z*1.5)-DH(bike.position.x-tg.x*1.5,bike.position.z-tg.z*1.5))/3;bike.lookAt(v1);
  const turn=tg.x*t2.z-tg.z*t2.x;PRD.lean+=(Math.max(-.6,Math.min(.6,turn*7*PRD.v/24))-PRD.lean)*Math.min(1,dt*4);lean.rotation.z=PRD.lean;pitch.rotation.x=0;lean.position.set(0,Math.sin(t*40)*.003,0);
  wheels.forEach(w=>w.rotation.x+=PRD.v*dt/WR);ub.visible=true;const tk=sm(14,30,PRD.v);ub.rotation.set(.36+tk*.3,0,PRD.lean*.32);hg.rotation.set(-(ub.rotation.x-.22)*.9,PRD.lean*.45,-PRD.lean*.15);arms();
  
  if(keys.q)yawT+=rdt*1.1;if(keys.e)yawT-=rdt*1.1;if(keys.q||keys.e||drag)yawIdle=0;else yawIdle+=rdt;if(yawIdle>2.5)yawT*=Math.exp(-rdt*1.3);yaw+=(yawT-yaw)*Math.min(1,rdt*5);
  _pl.copy(bike.position).addScaledVector(tg,-(7.5+PRD.v*.04)).addScaledVector(UP,2.6).addScaledVector(side,-1.2);if(Math.abs(yaw)>1e-4)_pl.sub(bike.position).applyAxisAngle(UP,yaw).add(bike.position);
- if(!PRD.cam){PRD.cam=1;cam.position.copy(_pl)}cam.position.lerp(_pl,1-Math.exp(-dt*5));v2.copy(bike.position).addScaledVector(tg,10).addScaledVector(UP,1.3);if(PRD.intro<1){PRD.intro=Math.min(1,PRD.intro+Math.min(rdt,.1)/3.6);const k=sm(0,1,PRD.intro);_pi.copy(bike.position).addScaledVector(tg,30).addScaledVector(UP,62).addScaledVector(side,-55);cam.position.lerpVectors(_pi,_pl,k);v2.lerpVectors(bike.position,v2,k)}cam.lookAt(v2);cam.rotateZ(-PRD.lean*.15);
+ _pl.y=Math.max(_pl.y*.5+.5*(DH(_pl.x,_pl.z)+2.6),DH(_pl.x,_pl.z)+1.5);if(!PRD.cam){PRD.cam=1;cam.position.copy(_pl)}cam.position.lerp(_pl,1-Math.exp(-dt*5));v2.copy(bike.position).addScaledVector(tg,10);v2.y=DH(v2.x,v2.z)*.7+bike.position.y*.3+1.3;if(PRD.intro<1){PRD.intro=Math.min(1,PRD.intro+Math.min(rdt,.1)/3.6);const k=sm(0,1,PRD.intro);_pi.copy(bike.position).addScaledVector(tg,30).addScaledVector(UP,62).addScaledVector(side,-55);cam.position.lerpVectors(_pi,_pl,k);v2.lerpVectors(bike.position,v2,k)}cam.lookAt(v2);cam.rotateZ(-PRD.lean*.15);const dans=KIT.camera(rdt,yaw);
  if(window.__camfix){const q=window.__camfix;cam.position.set(q[0],q[1],q[2]);cam.lookAt(q[3],q[4],q[5])}const fov=(cam.aspect<1?72:54)+sm(8,30,PRD.v)*7;if(Math.abs(cam.fov-fov)>.05){cam.fov+=(fov-cam.fov)*Math.min(1,dt*3);cam.updateProjectionMatrix()}if(cam.near!==.1){cam.near=.1;cam.updateProjectionMatrix()}
  head.intensity=KIT.frame(dt,t,bike);tail.intensity=KIT.K().night*.7;{const n=KIT.K().night;head.angle=lerp(.5,.32,n);head.penumbra=lerp(.55,1,n);head.target.position.set(0,-.55,26)}
  for(const f of PRD.upd)try{f(dt,t,bike.position,cam)}catch(e){}

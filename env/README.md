@@ -1,7 +1,7 @@
 # Mondes des projets
 
 Chaque projet a une balade : la moto tourne sur une route fermée (~1,2 km) bordée d'écrans du projet.
-`monde.js` est le socle commun, `flore.js` les fleurs, haies et massifs, `<projet>.js` un monde (thème + décor).
+`monde.js` est le socle commun, `flore.js` les fleurs, haies et massifs, `vie.js` les clics, visites, animations et sons, `<projet>.js` un monde (thème + décor).
 
 ## Principe
 Le socle **emprunte** les objets de la grande route (ciel, soleil, herbe, arbres, chaussée, reflets) à l'entrée (`build`)
@@ -22,6 +22,17 @@ export default function build(c){...}
 - végétal : `arbres([[x,z,taille,teinte]])` (2 à 5), `sapins` (.4 à 1.8), `semis(n,min,max,o)`, `haies`, `massif`
 - vie : `gens(liste,{pal})`, `trafic(n,o)`, `lampes(n,o)`
 - divers : `I(geo,mat,n,fn)` copies, `tex(w,h,fn)`, `add`, `upd` (fonctions `(dt,t)` par image, à couper si `RM`), `QL` 0/1/2
+
+## Relief, route, ciel (theme)
+- `relief` champ de hauteur, `creux` : le décor est construit à plat puis `leve()` soulève tout (route, écrans, arbres). `userData.nw` = non soulevé. `arbres` accepte une 5e valeur : décalage en y.
+- `route`, `accot`, `sansLignes`, `miroir`, `ciel` changent la chaussée, le bas-côté, les lignes, les reflets et le ciel.
+
+## Vie (`c.…`, voir vie.js)
+- `clic(objet,{t,...})` rend un objet cliquable (souris, doigt, touche F quand la moto est proche)
+- `lieu({t,g,spots,...})` visite : points de vue et actions. Une pièce fermée est construite loin sous le sol ; `voile()` cache alors le monde extérieur
+- `piece(x,z,w,h,d,o)` pièce vide avec outils (`K`, `M`, `pan`, `clic`, `mob`, `spot`), `ens` enseigne, `place(u,s,o,m)` endroit libre au bord de la route
+- `anim(durée,fn,fin)`, `dire(texte)`, `eclat`, `feux`, `oiseaux`, `corps`, `bete`, `tour`, `note`, `sfx`
+- `zones` : endroits réservés, à respecter par les arbres et les immeubles
 
 ## Règles
 - Rien sur la route ni à moins de 6 m au-dessus. Rien devant un écran.
