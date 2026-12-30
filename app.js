@@ -27,7 +27,7 @@ import {bivPlan,bivBuild} from './bivouac.js';
 import {aventurePlan,aventureBuild} from './aventure.js';
 import {noelPlan,noelBuild} from './noel.js';
 import {cinePlan,cineBuild,filmImage} from './cine.js';
-import {traficBuild} from './trafic.js';
+import {traficBuild} from './circulation.js';
 import {envolPlan,envolBuild} from './envol.js';
 import {vignePlan,vigneBuild} from './vigne.js';
 import {abbayePlan,abbayeBuild} from './abbaye.js';
