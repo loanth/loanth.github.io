@@ -397,6 +397,50 @@ export function farGroups(T, max) {
   };
 }
 
+/* Sommets identiques réunis (même place, même normale, même couleur…) : l'image ne change pas, la carte graphique calcule chaque sommet une seule fois.
+   Calcul dans un fil séparé, après le départ. Par paquets de 4096 : les doubles sont voisins, et tout tient dans le cache du processeur. */
+function weldCalc() {
+  const H = new Int32Array(8192), V = new Uint32Array(4096), sz = 8191, CH = 4096; let L = [];
+  const column = (b, s, c, e, R, S, off, f) => { for (let j = 0; j < s; j++) for (let i = 0, x = c * s + j, y = off + j; i < e; i++, x += s, y += S) { let w = b[x]; if (f && w === 0x80000000) w = 0; R[y] = w; const h = V[i]; V[i] = Math.imul((h ^ w) + (h >>> 15), 0x9E3779B1); } };
+  onmessage = ({ data: q }) => {
+    if (q.b) { L.push(q); return; } // un tableau à la fois, puis l'ordre de calcul
+    const A = L; L = []; const n = q.n; let S = 0; for (const a of A) S += a.s; const R = new Uint32Array(CH * S), id = new Uint32Array(n), src = new Uint32Array(n); let m = 0;
+    for (let c = 0; c < n; c += CH) {
+      const e = Math.min(CH, n - c); let off = 0; H.fill(-1); V.fill(0); for (const a of A) { column(a.b, a.s, c, e, R, S, off, a.f); off += a.s; }
+      for (let i = 0; i < e; i++) { const x = i * S, v = V[i]; let h = (v ^ v >>> 16) & sz; for (;;) { const g = H[h]; if (g < 0) { H[h] = m; src[m] = c + i; id[c + i] = m++; break; } const y = (src[g] - c) * S; let j = 0; while (j < S && R[x + j] === R[y + j]) j++; if (j === S) { id[c + i] = g; break; } h = h + 1 & sz; } }
+    }
+    if (m > n * .85) return postMessage(null);
+    const out = A.map(({ b, s }) => { const d = new Uint32Array(m * s); for (let i = 0; i < m; i++) for (let j = 0, x = i * s, y = src[i] * s; j < s; j++) d[x + j] = b[y + j]; return d; });
+    const ix = q.ix.map(I => { const c = I ? I.length : n, d = m > 65535 ? new Uint32Array(c) : new Uint16Array(c); for (let i = 0; i < c; i++) d[i] = id[I ? I[i] : i]; return d; });
+    postMessage({ m, out, ix }, [...out, ...ix].map(x => x.buffer));
+  };
+}
+export async function weldAll(T, S, slim, min = 1200) {
+  const G = new Map(), own = new Map(), bad = new Set(), st = { avant: 0, apres: 0, lots: 0 }, seen = new Set(), data = a => a.isInterleavedBufferAttribute ? a.data : a;
+  S.traverse(o => {
+    const g = o.geometry, P = g && g.attributes && g.attributes.position; if (!P || seen.has(g)) return; seen.add(g); const A = g.attributes, K = Object.keys(A), n = P.count;
+    let ok = o.isMesh && !o.isInstancedMesh && !o.isSkinnedMesh && !g.isInstancedBufferGeometry && !Object.keys(g.morphAttributes).length && n >= min && (!g.index || g.index.usage === T.StaticDrawUsage && !g.index.version && g.index.array.length === g.index.count) && !(g.groups.length && !g.index) && (g.index || !g.drawRange.start && g.drawRange.count === Infinity);
+    for (const k of K) { const a = A[k], b = data(a), s = a.itemSize; if (b.isInstancedInterleavedBuffer || a.isInstancedBufferAttribute || b.usage !== T.StaticDrawUsage || b.version || a.count !== n || !b.array.length || !(b.array.constructor === Float32Array && b === a || b !== a && b.stride === 4 && a.offset === 0 && b.array.BYTES_PER_ELEMENT === 1)) ok = false; }
+    let e = G.get(P); if (!e) G.set(P, e = { K: K.join(), A, L: [], n }); if (e.K !== K.join() || K.some(k => A[k] !== e.A[k])) ok = false; e.L.push(g);
+    for (const k of K) { const w = own.get(A[k]); if (w && w !== e) { bad.add(w); bad.add(e); } own.set(A[k], e); } if (!ok) bad.add(e);
+  });
+  const W = new Worker(URL.createObjectURL(new Blob(['(' + weldCalc + ')()'], { type: 'text/javascript' }))), wait = () => new Promise(r => requestAnimationFrame(() => setTimeout(r)));
+  try {
+    for (const e of G.values()) {
+      if (bad.has(e)) continue; const K = Object.keys(e.A), src = K.map(k => e.A[k]); st.avant += e.n;
+      for (const a of src) { const b = data(a), x = b.array; W.postMessage({ b: new Uint32Array(x.buffer, x.byteOffset, x.byteLength >> 2).slice(), s: b === a ? a.itemSize : 1, f: b === a }); if (x.byteLength > 4e6) await wait(); }
+      const r = await new Promise((ok, ko) => { W.onerror = ko; W.onmessage = x => ok(x.data); W.postMessage({ n: e.n, ix: e.L.map(g => g.index ? g.index.array : null) }); });
+      if (!r) { st.apres += e.n; continue; } st.apres += r.m; st.lots++;
+      const N = src.map((a, i) => { const b = data(a), C = b.array.constructor, d = new C(r.out[i].buffer); return b === a ? new T.BufferAttribute(d, a.itemSize, a.normalized) : new T.InterleavedBufferAttribute(new T.InterleavedBuffer(d, 4), a.itemSize, 0, a.normalized); });
+      src.forEach((a, i) => slim.swap(data(a), data(N[i])));
+      for (const g of e.L) g.dispose();
+      e.L.forEach((g, i) => { const old = g.index; K.forEach((k, j) => { g.attributes[k] = N[j]; }); g.setIndex(new T.BufferAttribute(r.ix[i], 1)); if (old) slim.swap(old, g.index); else slim.swap(data(src[0]), g.index, true); });
+      if (e.n > 40000) await wait();
+    }
+  } finally { W.terminate(); }
+  return st;
+}
+
 /* Géométrie allégée : normales sur 8 bits (4 octets au lieu de 12), uv retirées si aucune image ne les lit.
    free() vide ensuite les copies gardées en mémoire vive, une fois la carte graphique servie. */
 export function slimmer(T) {
@@ -426,6 +470,8 @@ export function slimmer(T) {
         if (g.index) mark(g.index);
       });
     },
+    /* un tableau en remplace un autre : il sera libéré de la même façon */
+    swap(a, b, keep) { if (all.has(a) || keep && a.fr0) { mark(b); a.fr0 = 1; if (!keep) all.delete(a); } },
     free() { for (const b of [...all]) { if (b.version) continue; b.fr = 1; if (b.up) drop(b); } }
   };
 }
