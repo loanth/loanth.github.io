@@ -60,7 +60,7 @@ export function alpineBuild(o,A){const {T,S,ARCH,LM,QL,MOB,emis,mergeGeometries,
   // congères contre les murs
   for(const [x,z,a,b,e] of[[-w/2-.6,0,1.9,.95,dp*.55],[w/2+.6,-1,1.9,.8,dp*.6],[0,-dp/2-.6,w*.6,1.1,2.2],[-w*.5,dp/2+1.4,1.6,.55,1.7],[w*.52,dp/2+1.8,1.7,.7,1.9]])SN.add(bump(),0xffffff,mul(M,new M4().makeScale(a,b,e).setPosition(x,-.12,z)),0)};
 
- const groups=[];for(const cl of[0,1,2]){const L=A.list.filter(c=>c.cl===cl);if(!L.length)continue;const g=new T.Group(),K=ARCH.kit(1,1,1),SN=LM.mg(),c0=L[0],y0=Math.min(...L.map(c=>c.y));g.position.set(c0.x,y0-.1,c0.z);g.rotation.y=c0.ry;S.add(g);g.updateMatrixWorld();const inv=g.matrixWorld.clone().invert(),from=smoke.length;
+ const groups=[];for(const cl of[0,1,2]){const L=A.list.filter(c=>c.cl===cl);if(!L.length)continue;const g=new T.Group(),K=ARCH.kit(1,1,1),SN=LM.mg(),c0=L[0],y0=Math.min(...L.map(c=>c.y));g.position.set(c0.x,y0-.1,c0.z);g.rotation.y=c0.ry;g.userData.twin=1;S.add(g);g.updateMatrixWorld();const inv=g.matrixWorld.clone().invert(),from=smoke.length;
   for(const c of L)chalet(K,SN,mul(inv,new M4().makeRotationY(c.ry).setPosition(c.x,c.y-.1,c.z)),c);for(let i=from;i<smoke.length;i++)smoke[i].applyMatrix4(g.matrixWorld);
   const e=K.finish(g,mergeGeometries);emis.push([e,2.2,2.6]);const m=SN.build(snowM,g);if(m)m.castShadow=QL>0;groups.push(g)}
  const lift=liftBuild();return{upd:t=>{lift(t);smokeUpd(t)},show:v=>{for(const i of lift.I)i.visible=v;if(smokeUpd.p)smokeUpd.p.visible=v}};

@@ -10,7 +10,7 @@ export function vignePlan({SP,SD,N}){const i=Math.round(UV*N),p=SP[i],s=SD[i],x=
  return{x,z,py:y,ry,ex,mow:{x:mx,z:mz,r:62,flat:true,box:[n,c,40,34,33]},
   y(X,Z,h,d){const dx=X-x,dz=Z-z,a=dx*c-dz*n,b=dx*n+dz*c;if(b>70||b<-110||a<-90||a>80)return h;const k=(ZF-b)/DZ,L=xl(Math.min(NT+3,Math.max(-1,k))),da=Math.max(0,L-a,a-XR-2),db=Math.max(0,b-34,-62-b),w=(1-sm(0,26,Math.hypot(da,db)))*sm(8.5,20,d);if(w<=0)return h;const t=y-.35+Math.min(TOP,Math.max(0,(ZF-1-b)/DZ*RZ));return h+(t-h)*w}}}
 
-export function vigneBuild(o){const {T,S,ARCH,LM,QL,MOB,RM,emis,mergeGeometries,tileRoofG,A,hAt}=o,V3=T.Vector3,M4=T.Matrix4,K=ARCH.kit(1,1,1),{B}=K,g=new T.Group();g.position.set(A.x,A.py,A.z);g.rotation.y=A.ry;S.add(g);g.updateMatrixWorld();
+export function vigneBuild(o){const {T,S,ARCH,LM,QL,MOB,RM,emis,mergeGeometries,tileRoofG,A,hAt}=o,V3=T.Vector3,M4=T.Matrix4,K=ARCH.kit(1,1,1),{B}=K,g=new T.Group();g.position.set(A.x,A.py,A.z);g.rotation.y=A.ry;g.userData.twin=1;S.add(g);g.updateMatrixWorld();
  let sd=73;const rr=()=>(sd=(sd*16807)%2147483647)/2147483647,mul=(a,b)=>new M4().multiplyMatrices(a,b),mx=(...a)=>LM.mx(...a).clone(),I=new M4(),tv=new V3(),gy=(x,z)=>{tv.set(x,0,z).applyMatrix4(g.matrixWorld);return hAt(tv.x,tv.z)-A.py},
  bx=(b,M,w,h,d,x,y,z,c,rx=0,ry=0,rz=0,j=.06)=>b.add(new T.BoxGeometry(w,h,d),c,mul(M,LM.mx(x,y,z,rx,ry,rz)),j),cy=(b,M,r0,r1,h,x,y,z,c,n=12,rx=0,rz=0)=>b.add(new T.CylinderGeometry(r0,r1,h,n),c,mul(M,LM.mx(x,y,z,rx,0,rz)),.03),
  bar=(b,M,a,e,t,c,n=4)=>{const p=new V3(...a),d=new V3(...e).sub(p),l=d.length(),m=new M4().compose(p.addScaledVector(d,.5),new T.Quaternion().setFromUnitVectors(new V3(0,1,0),d.normalize()),new V3(1,1,1));b.add(new T.CylinderGeometry(t,t,l,n,1),c,mul(M,m),0)};

@@ -72,7 +72,7 @@ const setts=o=>{const {T,LM,ANI}=o,N=512,R=16,C=12,c=LM.cv(N,N),cn=LM.cv(N,N),x=
 
 const finish=(o,K,g,ev=.06)=>{const e=K.finish(g,o.mergeGeometries);o.emis.push([e,ev,1]);return g};
 
-export function villageBuild(o,P){const {T,S,ARCH,LM,QL}=o,K=ARCH.kit(1,1,1),t=toolkit(o,K),{B,box,glass,wall}=K,{Bx,tri,mul,ST}=t,PV=LM.mg(),g=new T.Group();g.position.copy(P.o);g.rotation.y=P.yaw;S.add(g);
+export function villageBuild(o,P){const {T,S,ARCH,LM,QL}=o,K=ARCH.kit(1,1,1),t=toolkit(o,K),{B,box,glass,wall}=K,{Bx,tri,mul,ST}=t,PV=LM.mg(),g=new T.Group();g.position.copy(P.o);g.rotation.y=P.yaw;g.userData.twin=1;S.add(g);
  const at=(x,y,z,r=0)=>new T.Matrix4().makeRotationY(r).setPosition(x,y,z),oy=P.o.y;
  for(const h of P.houses)if(!h.ch)t.house(at(h.lx,h.y-oy-.1,h.lz,h.lr),h);
  // rue et place pavées, bordure ; suivent la pente de la route
@@ -113,6 +113,6 @@ export function villageBuild(o,P){const {T,S,ARCH,LM,QL}=o,K=ARCH.kit(1,1,1),t=t
 }
 
 /* ferme : corps de logis, grange à grandes portes, remise */
-export function farmBuild(o,L){const {T,S,ARCH}=o,K=ARCH.kit(1,1,1),t=toolkit(o,K),g=new T.Group(),a=L[0];g.position.set(a.x,a.y-.35,a.z);g.rotation.y=a.ry;S.add(g);g.updateMatrixWorld();const inv=g.matrixWorld.clone().invert();
+export function farmBuild(o,L){const {T,S,ARCH}=o,K=ARCH.kit(1,1,1),t=toolkit(o,K),g=new T.Group(),a=L[0];g.position.set(a.x,a.y-.35,a.z);g.rotation.y=a.ry;g.userData.twin=1;S.add(g);g.updateMatrixWorld();const inv=g.matrixWorld.clone().invert();
  L.forEach((h,j)=>{const M=inv.clone().multiply(new T.Matrix4().makeRotationY(h.ry).setPosition(h.x,h.y-.35,h.z)),n=Math.max(1,Math.round((h.h-H0)/NIV));h.n=n;h.h=n*NIV+H0;h.st=j===0?['plast',1,'old',0][a.k%4]:'old';h.gf=j?'arch':'door';t.house(M,h)});
  return finish(o,K,g)}

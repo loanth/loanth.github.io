@@ -9,7 +9,7 @@ const roadY=({SP,TG,i},x)=>{const n=i+Math.round(x/SP[i].distanceTo(SP[i+1]));re
 export const standEx=o=>{const {SP,SD,TG,W,i}=o;return[-42,-28,-14,0,14,28,42].map(x=>({x:SP[i].x+TG[i].x*x-SD[i].x*(W+19),z:SP[i].z+TG[i].z*x-SD[i].z*(W+19),r:16.5,y:roadY(o,x)-.25,flat:true}))};
 
 export function standBuild(o){const {T,S,R,ARCH,LM,QL,MOB,RM,emis,mergeGeometries,SP,SD,W,i,titles}=o,V3=T.Vector3,M4=T.Matrix4,V2=T.Vector2,root=new T.Group(),g=new T.Group(),K=ARCH.kit(1,1,1),{B,box}=K,I=new M4();let s0=57;const rr=()=>(s0=(s0*16807)%2147483647)/2147483647;
- const r=SD[i].clone().setY(0).normalize();root.add(g);root.position.copy(SP[i]).addScaledVector(r,-(W+10));root.position.y=Math.max(roadY(o,-44),roadY(o,0),roadY(o,44))-.05;root.rotation.y=Math.atan2(r.x,r.z);S.add(root);
+ const r=SD[i].clone().setY(0).normalize();root.add(g);root.userData.max=150;/* caché par le relief au-delà */root.position.copy(SP[i]).addScaledVector(r,-(W+10));root.position.y=Math.max(roadY(o,-44),roadY(o,0),roadY(o,44))-.05;root.rotation.y=Math.atan2(r.x,r.z);S.add(root);
  const GR=0x8d969c,DK=0x2b2f34,RD=0xb8281e,WH=0xe9ebea,U={value:0},v=(x,y,z)=>new V3(x,y,z),bx=(b,w,h,d,x,y,z,c,rz=0,rx=0)=>box(b,I,w,h,d,x,y,z,c,rz,rx),bar=(a,b,t,c)=>B.paint.bar(a,b,t,c),_u=v(0,1,0),
   tube=(a,b,r0,r1,c,n=8)=>{const d=b.clone().sub(a),l=d.length();B.paint.add(new T.CylinderGeometry(r1,r0,l,QL?n:Math.min(n,5),1),c,new M4().compose(a.clone().addScaledVector(d,.5),new T.Quaternion().setFromUnitVectors(_u,d.normalize()),v(1,1,1)),0)},
   D=ROWS*TR,yT=Y0+ROWS*RI,yk=z=>Y0+Math.max(0,-z/TR)*RI,VOM=[-24,-8,8,24],VW=1.05,K0=4,K1=9,ais=VOM;

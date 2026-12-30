@@ -8,7 +8,7 @@ export function abbayePlan({SP,SD,N}){const i=Math.round(UA*N),p=SP[i],s=SD[i],x
  for(let b=30;b<=48;b+=9)for(const a of[-10,-1,8]){const [X,Z]=P(a,b);ex.push({x:X,z:Z,r:6,y:0,flat:false,pre:true})}
  const [mx,mz]=P(2.5,-1);return{x,z,py:y,ry,ex,mow:{x:mx,z:mz,r:34,flat:true,box:[n,c,16.6,17,15.5]}}}
 
-export function abbayeBuild(o){const {T,S,ARCH,LM,QL,MOB,RM,emis,mergeGeometries,tileRoofG,A,hAt,grav,tex}=o,V3=T.Vector3,V2=T.Vector2,M4=T.Matrix4,K=ARCH.kit(1,1,1),{B}=K,g=new T.Group();g.position.set(A.x,A.py,A.z);g.rotation.y=A.ry;g.userData.loin=1;S.add(g);g.updateMatrixWorld();
+export function abbayeBuild(o){const {T,S,ARCH,LM,QL,MOB,RM,emis,mergeGeometries,tileRoofG,A,hAt,grav,tex}=o,V3=T.Vector3,V2=T.Vector2,M4=T.Matrix4,K=ARCH.kit(1,1,1),{B}=K,g=new T.Group();g.position.set(A.x,A.py,A.z);g.rotation.y=A.ry;g.userData.loin=1;g.userData.twin=1;S.add(g);g.updateMatrixWorld();
  let sd=211;const rr=()=>(sd=(sd*16807)%2147483647)/2147483647,mul=(a,b)=>new M4().multiplyMatrices(a,b),mx=(...a)=>LM.mx(...a).clone(),I=new M4(),tv=new V3(),gy=(x,z)=>{tv.set(x,0,z).applyMatrix4(g.matrixWorld);return hAt(tv.x,tv.z)-A.py},
  bx=(b,M,w,h,d,x,y,z,c,rx=0,ry=0,rz=0,j=.07)=>b.add(new T.BoxGeometry(w,h,d),c,mul(M,LM.mx(x,y,z,rx,ry,rz)),j),cy=(b,M,r0,r1,h,x,y,z,c,n=12,rx=0,rz=0)=>b.add(new T.CylinderGeometry(r0,r1,h,n),c,mul(M,LM.mx(x,y,z,rx,0,rz)),.03),la=(b,M,p,x,y,z,c,n=QL?12:7)=>b.add(new T.LatheGeometry(p.map(q=>new V2(...q)),n),c,mul(M,LM.mx(x,y,z)),.04);
  const P=LM.mg(),OL=0xffedcf,ST=0xf4e4c6,S2=0xdcc9a8,DK=0x1c1d1f,WD=0x7a5638,seg=QL>1?12:QL?8:5,GLS=[],HAL=[];
