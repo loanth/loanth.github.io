@@ -22,7 +22,7 @@ export function villagePlan({T,SP,SD,W,i,near,gh0}){
  for(const x of[-35,-24,-13.5,16.6,27,38])lamps.push(P(x,15.3));for(const [x,o] of[[-8.5,22],[12,22],[-8.6,40],[12,40]])lamps.push(P(x,o));
  return{houses,ex,trees,walls,lamps,o:c,yaw,roadY,Y}}
 
-const toolkit=(o,K)=>{const {T,LM,QL,ARCH}=o,{B,box,wall,glass,frame}=K,V2=T.Vector2,{face,loc,tileRoofG}=ARCH;let s0=313;const rr=()=>(s0=(s0*16807)%2147483647)/2147483647,mul=(a,b)=>new T.Matrix4().multiplyMatrices(a,b);
+export const toolkit=(o,K)=>{const {T,LM,QL,ARCH}=o,{B,box,wall,glass,frame}=K,V2=T.Vector2,{face,loc,tileRoofG}=ARCH;let s0=313;const rr=()=>(s0=(s0*16807)%2147483647)/2147483647,mul=(a,b)=>new T.Matrix4().multiplyMatrices(a,b);
  const Bx=(b,M,w,h,d,x,y,z,c,rx=0,ry=0,rz=0,uv)=>{const g=new T.BoxGeometry(w,h,d);if(uv){const u=g.attributes.uv;for(let i=0;i<u.count;i++)u.setXY(i,u.getX(i)*uv[0],u.getY(i)*uv[1])}b.add(g,c,mul(M,LM.mx(x,y,z,rx,ry,rz)),.04)};
  const tri=(b,M,w,h,d,c)=>{const g=new T.ExtrudeGeometry(new T.Shape([new V2(-w/2,0),new V2(w/2,0),new V2(0,h)]),{depth:d,bevelEnabled:false});g.translate(0,0,-d/2);b.add(g,c,M,0)};
  const ST=0xe9dcc6,D=.26;
