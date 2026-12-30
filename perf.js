@@ -107,7 +107,7 @@ export function tinyCuller(T, S) {
   /* maillage fixe et lourd : une version lointaine sera préparée au calme */
   const heavy = o => { const g = o.geometry; return !o.isInstancedMesh && !o.isSkinnedMesh && !g.isInstancedBufferGeometry && !Array.isArray(o.material) && !g.morphAttributes.position && g.attributes.normal && !g.drawRange.start && g.drawRange.count === Infinity && (g.index ? g.index.count : g.attributes.position.count) > 9000 ? { g0: g, cell: .45, mid: .15 } : null; };
   /* foule, pièces répétées : l'ensemble s'allège d'un bloc, selon la taille d'une pièce */
-  const crowd = o => { const g = o.geometry, n = (g.index ? g.index.count : g.attributes.position.count); if (g.isInstancedBufferGeometry || Array.isArray(o.material) || !g.attributes.normal || g.morphAttributes.position || n < 600 || n * o.count < 120000) return null; if (!g.boundingSphere) g.computeBoundingSphere(); const r = g.boundingSphere.radius; return r > .3 && r < 4 ? { g0: g, cell: r * .09, inst: 1 } : null; };
+  const crowd = o => { const g = o.geometry, n = (g.index ? g.index.count : g.attributes.position.count); if (g.isInstancedBufferGeometry || Array.isArray(o.material) || !g.attributes.normal || g.morphAttributes.position || n < 600 || n * o.count < 120000 && !o.userData.mid) return null; if (!g.boundingSphere) g.computeBoundingSphere(); const r = g.boundingSphere.radius; return r > .3 && r < 4 ? { g0: g, cell: r * .09, mid: o.userData.mid, inst: 1 } : null; };
   return {
     /* 1 = normal ; au-delà, les petits objets et les détails disparaissent plus tôt */
     coarse(c) { C = c; },
@@ -392,7 +392,7 @@ export function thinGrass(T, g, wide = 1.75) {
 export function farGroups(T, max) {
   const L = [], b = new T.Box3();
   return {
-    add(list, big = 1e9, mx = max) { for (const g of list) { if (!g.isGroup || g.userData.loin) continue; let light = 0; g.traverse(o => { if (o.isLight) light = 1; }); if (light) continue; b.setFromObject(g); const c = b.getCenter(new T.Vector3()); if (!isFinite(c.x) || b.getSize(new T.Vector3()).length() > big) continue; L.push({ g, c, r: Math.min(140, b.getSize(new T.Vector3()).length() / 2), v: true, mx }); } },
+    add(list, big = 1e9, mx = max) { for (const g of list) { if (!g.isGroup || g.userData.loin) continue; let light = 0; g.traverse(o => { if (o.isLight) light = 1; }); if (light) continue; b.setFromObject(g); const c = b.getCenter(new T.Vector3()); if (!isFinite(c.x) || b.getSize(new T.Vector3()).length() > big) continue; L.push({ g, c, r: Math.min(140, b.getSize(new T.Vector3()).length() / 2), v: true, mx: g.userData.max || mx }); } },
     run(p) { for (const e of L) { const d = Math.hypot(e.c.x - p.x, e.c.z - p.z) - e.r, v = d < e.mx + (e.v ? 15 : 0); if (v !== e.v) e.g.visible = e.v = v; } }
   };
 }
@@ -515,4 +515,41 @@ export function impGeo(T, k) {
 export function byRoad(n, ip, others) {
   const o = Array.from({ length: n }, (_, i) => i).sort((p, q) => ip[q * 4 + 2] - ip[p * 4 + 2]);
   for (const [a, s] of [[ip, 4], ...others]) { const c = a.slice(0, n * s); for (let i = 0; i < n; i++) for (let j = 0; j < s; j++) a[i * s + j] = c[o[i] * s + j]; }
+}
+
+/* Doublure lointaine d'un décor fait de nombreuses pièces : au-delà de dist, ses pièces opaques et fixes sont remplacées par un seul maillage
+   (couleur moyenne de chaque image, rugosité et métal dans les sommets, détails de moins de small mètres retirés).
+   Restent dessinées à part : pièces lumineuses, transparentes, répétées, textes (grandes faces planes à image) et tout ce qui bouge (skip). */
+export function farTwin(T) {
+  const L = []; let mat = null, x1 = null;
+  const mean = t => { if (!t || !t.image || !(t.image.width || t.image.naturalWidth)) return null; if (t.userData.mean) return t.userData.mean; if (!x1) { const c = document.createElement('canvas'); c.width = c.height = 8; x1 = c.getContext('2d', { willReadFrequently: true }); }
+    try { x1.clearRect(0, 0, 8, 8); x1.drawImage(t.image, 0, 0, 8, 8); const d = x1.getImageData(0, 0, 8, 8).data, c = new T.Color(); let r = 0, g = 0, b = 0, w = 0; for (let i = 0; i < 256; i += 4) { c.setRGB(d[i] / 255, d[i + 1] / 255, d[i + 2] / 255, T.SRGBColorSpace); const a = d[i + 3]; r += c.r * a; g += c.g * a; b += c.b * a; w += a; } return w ? t.userData.mean = [r / w, g / w, b / w] : null; } catch (e) { return null; } };
+  /* matière qui fabrique sa propre lumière dans son shader (fenêtres éclairées, murs sous lampes) : à garder telle quelle */
+  const glows = m => /Emissive/.test(m.onBeforeCompile.toString()) || /Lit|caGl/.test(m.customProgramCacheKey());
+  return {
+    L,
+    add(g, dist, { skip = [], small = .12, big = 1e9 } = {}) {
+      g.updateMatrixWorld(true); const inv = g.matrixWorld.clone().invert(), m4 = new T.Matrix4(), nm = new T.Matrix3(), v = new T.Vector3(), a = new T.Vector3(), b = new T.Vector3(), c = new T.Vector3(), P = [], N = [], C = [], K = [], I = [], parts = [], no = new Set(skip);
+      const walk = o => {
+        if (no.has(o) || !o.visible) return;
+        if (o.isMesh && !o.children.length && !o.isInstancedMesh && !o.isSkinnedMesh && !Array.isArray(o.material)) {
+          const m = o.material, G = o.userData.lod && o.userData.lod.g0 || o.geometry, A = G.attributes, n = A.position.count, q = m.isMeshStandardMaterial && !m.transparent && !m.alphaTest && !m.emissiveMap && !m.emissive.getHex() && !m.polygonOffset && m.side !== T.BackSide && !glows(m) && A.normal && (A.position.array ? A.position.array.length > 0 : true) && n < big && !(m.map && n <= 8), mc = q ? (m.map ? mean(m.map) : [1, 1, 1]) : null;
+          if (mc) {
+            m4.multiplyMatrices(inv, o.matrixWorld); nm.getNormalMatrix(m4); const at = new Int32Array(n).fill(-1), X = G.index, cnt = X ? X.count : n, vc = m.vertexColors && A.color, put = i => { if (at[i] >= 0) return at[i]; const k = at[i] = P.length / 3; v.fromBufferAttribute(A.position, i).applyMatrix4(m4); P.push(v.x, v.y, v.z); v.fromBufferAttribute(A.normal, i).applyMatrix3(nm).normalize(); N.push(v.x, v.y, v.z);
+              C.push(m.color.r * mc[0] * (vc ? vc.getX(i) : 1), m.color.g * mc[1] * (vc ? vc.getY(i) : 1), m.color.b * mc[2] * (vc ? vc.getZ(i) : 1)); K.push(m.roughness, m.metalness); return k; };
+            for (let i = 0; i + 2 < cnt; i += 3) { const p = X ? X.getX(i) : i, q1 = X ? X.getX(i + 1) : i + 1, r = X ? X.getX(i + 2) : i + 2; a.fromBufferAttribute(A.position, p).applyMatrix4(m4); b.fromBufferAttribute(A.position, q1).applyMatrix4(m4); c.fromBufferAttribute(A.position, r).applyMatrix4(m4);
+              const e = Math.max(a.distanceTo(b), b.distanceTo(c), c.distanceTo(a)); if (e < small) continue; b.sub(a); c.sub(a); if (b.cross(c).length() / e < small * .3) continue; I.push(put(p), put(q1), put(r)); }
+            parts.push(o); return;
+          }
+        }
+        o.children.forEach(walk);
+      };
+      g.children.slice().forEach(walk); if (parts.length < 4) return 0;
+      if (!mat) { mat = new T.MeshStandardMaterial({ vertexColors: true, side: T.DoubleSide }); mat.onBeforeCompile = s => { s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec2 rm;varying vec2 vRm;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvRm=rm;'); s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec2 vRm;').replace('#include <roughnessmap_fragment>', 'float roughnessFactor=vRm.x;').replace('#include <metalnessmap_fragment>', 'float metalnessFactor=vRm.y;'); }; mat.customProgramCacheKey = () => 'twin1'; }
+      const G = new T.BufferGeometry(), f = (k, w, s) => G.setAttribute(k, new T.Float32BufferAttribute(w, s)); f('position', P, 3); f('normal', N, 3); f('color', C, 3); f('rm', K, 2); G.setIndex(I); G.computeBoundingSphere();
+      const o = new T.Mesh(G, mat); o.userData.net = 1; o.visible = false; g.add(o); const w = G.boundingSphere.center.clone().applyMatrix4(g.matrixWorld);
+      L.push({ o, parts, w, r: G.boundingSphere.radius, dist, far: false, t: I.length / 3 }); return parts.length;
+    },
+    run(p) { for (const e of L) { const far = Math.hypot(e.w.x - p.x, e.w.z - p.z) - e.r > e.dist + (e.far ? -6 : 0); if (far === e.far) continue; e.far = far; e.o.visible = far; for (const o of e.parts) o.visible = !far; } }
+  };
 }

@@ -3,7 +3,7 @@ import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 import {RoundedBoxGeometry} from 'three/addons/geometries/RoundedBoxGeometry.js';
 import {Reflector} from 'three/addons/objects/Reflector.js';
-import {prefetcher,skyEnv,splitStatic,vnF,grassCuller,tinyCuller,uploadTextures,mergeStatic,shareImages,posters,breathe,stager,splitNear,farDone,thinGrass,farGroups,slimmer,swapTexture,shadowOnly,shadowProxy,packParts,impGeo,byRoad} from './perf.js';
+import {prefetcher,skyEnv,splitStatic,vnF,grassCuller,tinyCuller,uploadTextures,mergeStatic,shareImages,posters,breathe,stager,splitNear,farDone,thinGrass,farGroups,slimmer,swapTexture,shadowOnly,shadowProxy,packParts,impGeo,byRoad,farTwin} from './perf.js';
 import {verge} from './verge.js';
 import {portique} from './portique.js';
 import {panKit,panImage} from './panneau.js';
@@ -22,6 +22,7 @@ import {AERO_IN,aeroPlan,aeroBuild} from './aero.js';
 import {SCI_IN,sciPlan,sciBuild} from './scierie.js';
 import {moissonPlan,moissonBuild} from './moisson.js';
 import {bivPlan,bivBuild} from './bivouac.js';
+import {cinePlan,cineBuild,filmImage} from './cine.js';
 import {traficBuild} from './trafic.js';
 import {envolPlan,envolBuild} from './envol.js';
 import {vignePlan,vigneBuild} from './vigne.js';
@@ -185,7 +186,7 @@ function gtEnd(){if(!GPT.on)return;R.getContext().endQuery(GPT.x.TIME_ELAPSED_EX
 let shNow=false;function thin(o,every){const f=o.onBeforeRender;let n=1e3;o.onBeforeRender=function(r,sc,c){if(++n<every()||shNow&&n<900&&n<every()+2)return;n=0;f.call(o,r,sc,c)}}
 /* positions : calculées une fois par image, et pas pour les ensembles masqués */
 function render(){gtBeg();try{if(PRS)render0();else{for(const o of S.children)if(o.visible)o.updateMatrixWorld();S.matrixWorldAutoUpdate=false;try{render0()}finally{S.matrixWorldAutoUpdate=true}}}finally{gtEnd()}}
-function render0(){const sk=LV>3?4:LV>1?3:2;R.shadowMap.autoUpdate=sk===1;shNow=false;if(sk>1&&shF++%sk===0){R.shadowMap.needsUpdate=true;shNow=QL>0}if(!PRS){GC.run(cam);if(BLD.rdy){TC.run(cam,innerHeight*DPR);if(window.__stg&&window.__stg.left===0)FARG.run(cam.position)}}if(VIEW===2&&!PRS&&(mirF++&1)===0){R.setRenderTarget(mirRT);R.render(S,mirCam)}R.setRenderTarget(rtM);R.render(PRS||S,cam);RI.c=R.info.render.calls;RI.t=R.info.render.triangles;
+function render0(){const sk=LV>3?4:LV>1?3:2;R.shadowMap.autoUpdate=sk===1;shNow=false;if(sk>1&&shF++%sk===0){R.shadowMap.needsUpdate=true;shNow=QL>0}if(!PRS){GC.run(cam);if(BLD.rdy){TC.run(cam,innerHeight*DPR);if(window.__stg&&window.__stg.left===0)FARG.run(cam.position);TWIN.run(cam.position)}}if(VIEW===2&&!PRS&&(mirF++&1)===0){R.setRenderTarget(mirRT);R.render(S,mirCam)}R.setRenderTarget(rtM);R.render(PRS||S,cam);RI.c=R.info.render.calls;RI.t=R.info.render.triangles;
  if(LV>0)finM.uniforms.aoK.value=0;else if(rtO&&rtM.depthTexture){const c0=PRS?cam:cam;aoM.uniforms.d.value=rtM.depthTexture;aoM.uniforms.pj.value.set(c0.projectionMatrix.elements[0],c0.projectionMatrix.elements[5]);aoM.uniforms.nf.value.set(c0.near,c0.far);pass(aoM,null,rtO);finM.uniforms.ao.value=rtO.texture;finM.uniforms.aoK.value=window.__noao?0:.9}
  pass(brightM,rtM.texture,rtA);
  blurM.uniforms.d.value.set(1/rtA.width,0);pass(blurM,rtA.texture,rtB);blurM.uniforms.d.value.set(0,1/rtA.height);pass(blurM,rtB.texture,rtA);
@@ -204,7 +205,7 @@ const PX=new Float32Array(N+1),PZ=new Float32Array(N+1);SP.forEach((p,i)=>{PX[i]
 const near=(x,z)=>{let bi=0,bd=1e18;for(let i=0;i<=N;i+=2){const dx=x-PX[i],dz=z-PZ[i],q=dx*dx+dz*dz;if(q<bd){bd=q;bi=i}}return[bi,Math.sqrt(bd)]};
 const nz=(x,z)=>{let a=0,f=.006,am=22;for(let o=0;o<5;o++){a+=Math.sin(x*f+o*1.7+Math.cos(z*f*.7))*Math.cos(z*f*1.13+o*2.3)*am;f*=2.03;am*=.45}return a};
 const gh0=(x,z,ry,d)=>ry-.25+sm(9,80,d)*(nz(x,z)*.3+2+Math.min(d,500)*.025)+sm(200,520,d)*Math.max(0,nz(x*.5,z*.5))*1.2;
-const RAIL=railPlan({SP,TG,N}),CAST=castlePlan({SP,SD,N}),FAIR=fairPlan({SP,SD,N}),REL=relaisPlan({SP,SD,N}),AERO=aeroPlan({SP,SD,N}),SCI=sciPlan({SP,SD,N}),ENV=envolPlan({SP,SD,N}),VIG=vignePlan({SP,SD,N}),PLA=placePlan({SP,SD,N}),MOI=moissonPlan({SP,SD,N}),BIV=bivPlan({SP,SD,N}),ABB=abbayePlan({SP,SD,N}),MOUL=moulinPlan({SP,N,near,gh0,W:6});
+const RAIL=railPlan({SP,TG,N}),CAST=castlePlan({SP,SD,N}),FAIR=fairPlan({SP,SD,N}),REL=relaisPlan({SP,SD,N}),AERO=aeroPlan({SP,SD,N}),SCI=sciPlan({SP,SD,N}),ENV=envolPlan({SP,SD,N}),VIG=vignePlan({SP,SD,N}),PLA=placePlan({SP,SD,N}),MOI=moissonPlan({SP,SD,N}),BIV=bivPlan({SP,SD,N}),ABB=abbayePlan({SP,SD,N}),CIN=cinePlan({SP,SD,N}),MOUL=moulinPlan({SP,N,near,gh0,W:6});
 // finish: flat belvedere plaza at the end of the road, then the ground falls away into a valley
 const SEu=(L-26)/L,PE=curve.getPointAt(SEu),TE=curve.getTangentAt(SEu).setY(0).normalize(),PC=PE.clone().addScaledVector(TE,12),PR=16;
 // zones réservées rangées par cases de 32 m : on ne teste que les voisines (gh est appelé des centaines de milliers de fois au démarrage)
@@ -1479,7 +1480,7 @@ function gorgeCliffs(){const g=new T.Group();S.add(g);let sd0=77;const rr=()=>(s
 }
 // lake on the right, just before the first project signs
 const LKi=at(DU.lake),LK={r:40};{const p=SP[LKi].clone().addScaledVector(SD[LKi],W+61);LK.x=p.x;LK.z=p.z;LK.y=SP[LKi].y-1.3}
-EX.push(...RAIL.ex,...CAST.ex,...FAIR.ex,...MOUL.ex,...REL.ex,...AERO.ex,...SCI.ex,...ENV.ex,...VIG.ex,...PLA.ex,...MOI.ex,...BIV.ex,...ABB.ex);EX.push({x:LK.x,z:LK.z,r:LK.r+8,y:LK.y,flat:false,lake:true});
+EX.push(...RAIL.ex,...CAST.ex,...FAIR.ex,...MOUL.ex,...REL.ex,...AERO.ex,...SCI.ex,...ENV.ex,...VIG.ex,...PLA.ex,...MOI.ex,...BIV.ex,...ABB.ex,...CIN.ex);EX.push({x:LK.x,z:LK.z,r:LK.r+8,y:LK.y,flat:false,lake:true});
 const lakeY=(x,z,y)=>{const dx=x-LK.x,dz=z-LK.z,d=Math.hypot(dx,dz);if(d>LK.r+22)return y;const R=lakeR(LK.r,dx,dz);return lerp(LK.y-2.6+nz(x*3,z*3)*.02,y,sm(R-6,R+16,d))};
 // Ardèche stone village on the right
 const VILG=villagePlan({T,SP,SD,W,i:at(DU.vil),near,gh0}),VIL=[...VILG.houses];EX.push(...VILG.ex);
@@ -2043,13 +2044,14 @@ let PQ=null;const pqO=()=>{if(PQ)return PQ;const strip=new T.MeshStandardMateria
  return PQ={T,LM,QL,W,tex,strip,lamp,pool,steel:LM.dirt(new T.MeshStandardMaterial({vertexColors:true,roughness:.42,metalness:.4,envMapIntensity:1.1})),flagA:Ph(0xc8200c,{side:T.DoubleSide,roughness:.8}),flagB:Ph(0xffffff,{map:ck,side:T.DoubleSide,roughness:.8})}};
 function gates(){let n=0;for(const s of SECS){if(s.g==null)continue;const i=at(s.g),p=SP[i],g=new T.Group();g.position.copy(p);g.lookAt(p.clone().add(TG[i]));S.add(g);
  const fin=s.id==='contact',q=portique(pqO(),g,fin?'Arrivée':s.n,{num:''+(++n),fin});GATES.push({g});flags.push(...q.flags)}}
+const KEY=['ktube','osteo','syncup','kitar','wonders','gestimmo','cloud','plantes','jeux','bbow','gestuti','compte','echecs'],shot=(j,k)=>'assets/'+(j===3?'m/':'proj/')+KEY[j]+'-'+k+'.webp';
 const PST=posters(T,R,{near:1024,far:512,load:520});
 function billboards(){const o=pqO(),K=panKit({T,LM,QL,tex,steel:o.steel}),PL=W+8.9,pg=new T.PlaneGeometry(13,7).rotateX(-PI/2).translate(0,.06,3);emis.push([{set emissiveIntensity(e){K.nm.color.setScalar(e)}},1,1.15]);
  // captures montrées tour à tour quand la moto est proche (la première sert de loin)
- const KEY=['ktube','osteo','syncup','kitar','wonders','gestimmo','cloud','plantes','jeux','bbow','gestuti','compte','echecs'],SH=[[0,3],[0,2],[0,1],[0,1,3],[0,2],[0,1],[0,1],[0,3],[0,3],[0,1],[0,1],[0,1],[0,3]];
+ const SH=[[0,3],[0,2],[0,1],[0,1,3],[0,2],[0,1],[0,1],[0,3],[0,3],[0,1],[0,1],[0,1],[0,3]];
  PROJ.forEach((pr,j)=>{const i=at(PF[j]),side=j%2?-1:1,p=SP[i].clone().addScaledVector(SD[i],side*PL),g=new T.Group();g.position.copy(p);
   const back=SP[Math.max(0,i-30)].clone().addScaledVector(SD[i],side*1.5);back.y=p.y;g.lookAt(back);S.add(g);
-  const [bg,fg]=BC[j%BC.length],src=SH[j].map(k=>'assets/'+(j===3?'m/':'proj/')+KEY[j]+'-'+k+'.webp'),d={bg,fg,wrap:wrapTxt,t:pr[0],d:pr[1],k:pr[2],n:j+1,N:PROJ.length};
+  const [bg,fg]=BC[j%BC.length],src=SH[j].map(k=>shot(j,k)),d={bg,fg,wrap:wrapTxt,t:pr[0],d:pr[1],k:pr[2],n:j+1,N:PROJ.length};
   const t=new T.CanvasTexture(document.createElement('canvas'));t.colorSpace=T.SRGBColorSpace;t.anisotropy=ANI;PST.add(t,p,src[0],(x,w,h,im)=>panImage(x,w,h,im,d),RM?null:src);
   const m=new T.MeshBasicMaterial({map:t,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-4});emis.push([{set emissiveIntensity(e){m.color.setScalar(e)}},1.12,.62]);
   const st=new T.Mesh(K.st,o.steel);st.castShadow=st.receiveShadow=true;const pl=new T.Mesh(pg,o.pool);pl.renderOrder=8;
@@ -2060,6 +2062,8 @@ const lampM=new T.MeshStandardMaterial({color:0x333,emissive:0xfff0d0,emissiveIn
 /* ---------- finale: belvedere plaza, giant name letters, fireworks ---------- */
 const FW={bursts:[],t:0,rk:[],salvo:0},GB={n:0};const GAR={e:0,d:19,q:new T.Quaternion()};const ZL=new T.PointLight(0xff2a10,0,16,2);S.add(ZL);const FL={n:0};window.__gar=GAR;const FIN={groups:[],t:0};let finK=0;
 // intérieur de l'Atelier : pas dessiné tant que la porte est fermée (affiché quelques images à l'approche pour envoyer ses textures d'avance)
+/* doublures lointaines : l'Atelier et les stands vus de loin tiennent en un dessin chacun, plus leurs lampes et leurs textes */
+function twins(){try{const v=FIN.g.visible;FIN.g.visible=true;garIn(true);TWIN.add(FIN.g,110,{skip:[...(GAR.inn||[]),GAR.door,GAR.doorB]});FIN.g.visible=v;TWIN.add(PIT.g,110)}catch(e){console.warn('doublure',e)}}
 function garIn(open){if(!GAR.bx||!window.__stg||window.__stg.left)return;if(!FIN.g.visible){GAR.vn=0;return}
  if(!GAR.inn){GAR.inn=[];const [wx,dz]=GAR.bx,b=new T.Box3(),m=new T.Matrix4(),iv=new T.Matrix4();FIN.g.updateMatrixWorld(true);iv.copy(GAR.g.matrixWorld).invert();GAR.g.traverse(o=>{if(!(o.isMesh||o.isPoints||o.isSprite)||o.isInstancedMesh||!o.visible||o===GAR.door||o===GAR.doorB||!o.geometry)return;if(!o.geometry.boundingBox)o.geometry.computeBoundingBox();b.copy(o.geometry.boundingBox).applyMatrix4(m.multiplyMatrices(iv,o.matrixWorld));if(b.min.x>-wx&&b.max.x<wx&&b.min.z>.05&&b.max.z<dz)GAR.inn.push(o)})}
  GAR.vn=(GAR.vn||0)+1;const v=!!open||GAR.vn<20;if(v!==GAR.iv){GAR.iv=v;for(const o of GAR.inn)o.visible=v}}
@@ -2445,7 +2449,7 @@ function radUpd(dt,ps,kmh){pedUpd(dt,kmh);tollUpd(dt);runUpd(ps,kmh);for(const r
 /* ---------- décor : construction ---------- */
 const DECO={};const ROCK=[],FERN=[];
 // ensembles loin du départ : construits pendant que les shaders compilent, une fois le bouton déjà utilisable
-const FARB=[],FARG=farGroups(T,430),SLIM=slimmer(T);
+const FARB=[],FARG=farGroups(T,430),SLIM=slimmer(T),TWIN=window.__twin=farTwin(T);
 const hAtG=(x,z)=>{const [n,d]=near(x,z);return gh(x,z,SP[n].y,d)};
 // ---- dz helpers: merged geometry bag, normal maps from canvases, procedural stone / tile / wood ----
 const dzM=(x,y,z,rx,ry,rz,sx,sy,sz)=>new T.Matrix4().compose(V(x,y,z),new T.Quaternion().setFromEuler(new T.Euler(rx||0,ry||0,rz||0,'YXZ')),V(sx==null?1:sx,sy==null?1:sy,sz==null?1:sz));
@@ -2655,7 +2659,10 @@ function* deco(){
    FARB.push(()=>{DECO.sci=sciBuild({T,S,ARCH,LM,QL,MOB,RM,emis,mergeGeometries,TX,A:SCI,hAt:TX.hAt||hAtG})});
    FARB.push(()=>{DECO.envol=envolBuild({T,S,LM,QL,MOB,RM,mergeGeometries,A:ENV,hAt:TX.hAt||hAtG})});
    FARB.push(()=>{DECO.moi=moissonBuild({T,S,ARCH,LM,QL,MOB,RM,emis,mergeGeometries,A:MOI,hAt:TX.hAt||hAtG})});
-   if(!RM)FARB.push(()=>{const c=LM.cv(64,64),x=c.getContext('2d'),q=x.createRadialGradient(32,32,0,32,32,32);for(let k=0;k<=10;k++)q.addColorStop(k/10,`rgba(255,255,255,${Math.pow(1-k/10,2.4).toFixed(3)})`);x.fillStyle=q;x.fillRect(0,0,64,64);DECO.traf=window.__traf=traficBuild({T,S,QL,MOB,SP,TG,N,L,W,emis,dot:LM.tx(c)})});
+   FARB.push(()=>{const c=LM.cv(64,64),x=c.getContext('2d'),q=x.createRadialGradient(32,32,0,32,32,32);for(let k=0;k<=10;k++)q.addColorStop(k/10,`rgba(255,255,255,${Math.pow(1-k/10,2.4).toFixed(3)})`);x.fillStyle=q;x.fillRect(0,0,64,64);const TRF=traficBuild({T,S,QL,MOB,SP,TG,N,L,W,emis,dot:LM.tx(c)});if(!RM)DECO.traf=window.__traf=TRF;
+    // ciné-parc : reprend les carrosseries de la circulation ; l'écran montre les projets l'un après l'autre
+    DECO.cin=cineBuild({T,S,LM,QL,MOB,RM,emis,mergeGeometries,tex,A:CIN,cars:TRF.V.slice(0,5).map(v=>v.m.geometry),grav:TX.grav,film:(pos,SC)=>{const t=new T.CanvasTexture(document.createElement('canvas')),c1=document.createElement('canvas'),x1=c1.getContext('2d',{willReadFrequently:true}),al=PROJ.map((_,j)=>shot(j,0));c1.width=c1.height=1;t.colorSpace=T.SRGBColorSpace;t.anisotropy=ANI;
+     PST.add(t,pos,al[0],function(x,w,h,im){const j=this.k||0,p=PROJ[j];filmImage(x,w,h,im,{t:p[0],k:p[2],n:j+1,N:PROJ.length});if(im){x1.drawImage(im,0,0,1,1);const q=x1.getImageData(0,0,1,1).data;SC.value.setRGB(.25+q[0]/340,.25+q[1]/340,.3+q[2]/340)}},RM?null:al);return t}})});
    FARB.push(()=>{DECO.biv=bivBuild({T,S,LM,QL,MOB,RM,emis,A:BIV,hAt:TX.hAt||hAtG})});
    FARB.push(()=>{DECO.pla=placeBuild({T,S,ARCH,LM,QL,MOB,RM,emis,mergeGeometries,tileRoofG,A:PLA,hAt:TX.hAt||hAtG})});
    FARB.push(()=>abbayeBuild({T,S,ARCH,LM,QL,MOB,RM,emis,mergeGeometries,tileRoofG,tex,grav:TX.grav,A:ABB,hAt:TX.hAt||hAtG}));
@@ -2912,7 +2919,7 @@ function decoUpd(dt,t,u,spd){if(!DECO.rain)return;const tt=RM?0:t;if(DECO.traf)D
  // water
  if(DECO.rv)for(const [x,sp] of DECO.rv)x.offset.y=tt*sp;if(DECO.wf)DECO.wf.forEach((x,k)=>x.offset.y=tt*(1.4+k*.6));
  if(DECO.mist&&Math.abs(s-DU.bridge*L)<260){const D=DECO.mist,a_=D.mp,o=D.mo;for(let k=0;k<D.n;k++){const ph=o[k*4+3]*6.28,f=((o[k*4]+tt*(.05+o[k*4+1]*.06))%1);const r=(o[k*4+1]-.5)*9+Math.sin(tt*.6+ph)*1.2;a_[k*3]=D.c.x+D.S.x*(r*.2-f*2)+D.A.x*(o[k*4+2]-.5)*11;a_[k*3+1]=D.c.y+f*16;a_[k*3+2]=D.c.z+D.S.z*(r*.2-f*2)+D.A.z*(o[k*4+2]-.5)*11}D.o.geometry.attributes.position.needsUpdate=true;D.o.material.opacity=.3+.06*Math.sin(tt*.8)}
- if(DECO.cast)DECO.cast.upd(tt);if(DECO.fair)DECO.fair.upd(tt,cam.position);if(DECO.moul)DECO.moul.upd(tt,cam.position);if(DECO.aero)DECO.aero.upd(tt,cam.position);if(DECO.sci)DECO.sci.upd(tt,cam.position);if(DECO.envol)DECO.envol.upd(tt,cam.position);if(DECO.vig)DECO.vig.upd(tt,cam.position);if(DECO.pla)DECO.pla.upd(tt,cam.position);if(DECO.moi)DECO.moi.upd(tt,cam.position);if(DECO.biv)DECO.biv.upd(tt,cam.position);if(DECO.rail)DECO.rail.upd(tt,RAIL_U*L-s);
+ if(DECO.cast)DECO.cast.upd(tt);if(DECO.fair)DECO.fair.upd(tt,cam.position);if(DECO.moul)DECO.moul.upd(tt,cam.position);if(DECO.aero)DECO.aero.upd(tt,cam.position);if(DECO.sci)DECO.sci.upd(tt,cam.position);if(DECO.envol)DECO.envol.upd(tt,cam.position);if(DECO.vig)DECO.vig.upd(tt,cam.position);if(DECO.pla)DECO.pla.upd(tt,cam.position);if(DECO.moi)DECO.moi.upd(tt,cam.position);if(DECO.biv)DECO.biv.upd(tt,cam.position);if(DECO.cin)DECO.cin.upd(tt,cam.position);if(DECO.rail)DECO.rail.upd(tt,RAIL_U*L-s);
  if(DECO.lakeB&&DECO.lake.visible)DECO.lakeB.upd(tt);
  if(DECO.pyl)for(const p of DECO.pyl)p.visible=!(VIEW===1&&b2k>.3&&cam.position.distanceTo(p.position)<34);
  DECO.lake.visible=Math.abs(s-DU.lake*L)<(VIEW===1?600:380);if(DECO.lakeU)DECO.lakeU.value=tt;
@@ -3616,7 +3623,7 @@ async function boot(){
  const rP=Promise.all([wP,iP,...IMG]).then(([l])=>{NEAR.push(...l);updEnv(0,true);return STG.near(ST0)}).then(l=>uploadTextures(R,NEAR.concat(l))).catch(e=>console.warn('warm',e)).then(async()=>{try{finM.uniforms.grK.value=.1;finM.uniforms.spd.value=0;render();await calib()}catch(e){console.warn('1re image',e)}BLD.rdy=true;performance.mark('pret');skies()});
  cam.position.copy(SP[0]).add(V(-3,1.2,-5));camLook.copy(SP[0]);
  scrollTo(0,0);requestAnimationFrame(loop);
- rP.then(()=>fP).then(()=>STG.far(()=>bike.position,l=>uploadTextures(R,l,5))).then(()=>lateP).then(async L4=>{const old=new Set(S.children);const q=i=>L4[i]&&L4[i].scene;Object.assign(MODELS,{grass2:q(0),flower:q(1),fern:q(2),rocks:q(3)});try{BLD.late&&BLD.late()}catch(e){console.warn('late',e)}const nw=S.children.filter(o=>!old.has(o)&&o.visible);for(const o of nw)o.visible=false;await warmA();await uploadTextures(R,S);for(const o of nw)o.visible=true}).then(()=>new Promise(r=>(window.requestIdleCallback||(f=>setTimeout(f,60)))(r,{timeout:1500}))).then(()=>{const rk=[splitNear(T,S,TC,ROCK),splitNear(T,S,TC,FERN,40,230,.07)];TC.scan();window.__lod=0;TC.lods().then(async()=>{for(const f of rk)await f();farDone();SLIM.free();window.__lod=1}).catch(e=>console.warn('lod',e));HIRES.unshift([TX.imp,'fir_imp_col.webp'],[TX.impN,'fir_imp_nor.webp'],[r[7],'alps_field_bg.webp']);return hires()});
+ rP.then(()=>fP).then(()=>STG.far(()=>bike.position,l=>uploadTextures(R,l,5))).then(()=>lateP).then(async L4=>{const old=new Set(S.children);const q=i=>L4[i]&&L4[i].scene;Object.assign(MODELS,{grass2:q(0),flower:q(1),fern:q(2),rocks:q(3)});try{BLD.late&&BLD.late()}catch(e){console.warn('late',e)}const nw=S.children.filter(o=>!old.has(o)&&o.visible);for(const o of nw)o.visible=false;await warmA();await uploadTextures(R,S);for(const o of nw)o.visible=true}).then(()=>new Promise(r=>(window.requestIdleCallback||(f=>setTimeout(f,60)))(r,{timeout:1500}))).then(()=>{const rk=[splitNear(T,S,TC,ROCK),splitNear(T,S,TC,FERN,40,230,.07)];TC.scan();window.__lod=0;TC.lods().then(async()=>{for(const f of rk)await f();farDone();twins();SLIM.free();window.__lod=1}).catch(e=>console.warn('lod',e));HIRES.unshift([TX.imp,'fir_imp_col.webp'],[TX.impN,'fir_imp_nor.webp'],[r[7],'alps_field_bg.webp']);return hires()});
  const idle=window.requestIdleCallback||(f=>setTimeout(f,1));setTimeout(()=>idle(()=>PRJ.forEach((p,j)=>{if(!PMOD[p.k])import('./env/'+p.k+'.js').then(m=>PMOD[p.k]=PMOD[p.k]||m).catch(()=>{})})),9000);
 /* lien direct vers une section (#parcours, #competences…) : on y va sans la cinématique de départ */
  const HS={parcours:'parcours',competences:'comp',projets:'projets',services:'services',contact:'contact'},HR=Object.fromEntries(Object.entries(HS).map(([k,v])=>[v,k]));
