@@ -113,8 +113,10 @@ export function tinyCuller(T, S) {
     coarse(c) { C = c; },
     /* prépare les versions lointaines une par une, pendant les temps morts */
     async lods() {
-      const seen = new Map(), mids = new Map();
-      for (const e of L.slice()) if (e.l && !e.l.g && !e.l.no) { let g = seen.get(e.l.g0); if (g === undefined) seen.set(e.l.g0, g = await farIndex(T, e.l.g0, e.l.cell / e.o.matrixWorld.getMaxScaleOnAxis())); if (g) e.l.g = g; else e.l.no = 1; if (e.l.mid) { let h = mids.get(e.l.g0); if (h === undefined) mids.set(e.l.g0, h = await farIndex(T, e.l.g0, e.l.mid / e.o.matrixWorld.getMaxScaleOnAxis())); e.l.m = h; } }
+      /* une demande par maillage et par finesse, réparties entre plusieurs fils */
+      const A = new Map(), B = new Map(), ask = (M, l, c, o) => { if (!M.has(l.g0)) M.set(l.g0, farIndex(T, l.g0, c / o.matrixWorld.getMaxScaleOnAxis())); }, E = L.filter(e => e.l && !e.l.g && !e.l.no);
+      for (const e of E) { ask(A, e.l, e.l.cell, e.o); if (e.l.mid) ask(B, e.l, e.l.mid, e.o); }
+      for (const e of E) { const g = await A.get(e.l.g0); if (g) e.l.g = g; else e.l.no = 1; if (e.l.mid) e.l.m = await B.get(e.l.g0); }
     },
     maskOf: o => { const e = L && L.find(e => e.o === o); return e ? e.m : o.layers.mask; },
     *variants() { for (const e of L || []) if (e.l) for (const g of [e.l.g, e.l.m]) if (g) yield [e.o, g]; },
@@ -160,20 +162,23 @@ function farCalc({ p, m, ix, cell, big16 }) {
   return out.length > n * .7 ? null : big16 ? new Uint32Array(out) : new Uint16Array(out);
 }
 // calcul dans un fil séparé : la page ne s'arrête jamais pour ça
+/* fils de calcul : autant que la machine le permet, sans prendre tous ses cœurs */
+const NW = Math.max(1, Math.min(4, (navigator.hardwareConcurrency || 2) - 1));
 let FW = null;
 export function farIndex(T, g, cell) {
   const P = g.attributes.position, N = g.attributes.normal;
   if (P.isInterleavedBufferAttribute || P.array.constructor !== Float32Array) return Promise.resolve(null);
   let nm = N.array; if (N.isInterleavedBufferAttribute) { if (N.data.stride !== 4 || N.data.array.constructor !== Int8Array) return Promise.resolve(null); nm = new Float32Array(N.count * 3); for (let i = 0, d = N.data.array; i < N.count; i++) for (let j = 0; j < 3; j++) nm[i * 3 + j] = d[i * 4 + j] / 127; } else if (N.normalized) return Promise.resolve(null);
-  if (!FW) FW = new Worker(URL.createObjectURL(new Blob([farCalc.toString() + ';onmessage=e=>{const r=farCalc(e.data);postMessage(r,r?[r.buffer]:[])}'], { type: 'text/javascript' })));
+  if (!FW) { FW = { L: [], k: 0 }; const u = URL.createObjectURL(new Blob([farCalc.toString() + ';onmessage=e=>{const r=farCalc(e.data);postMessage(r,r?[r.buffer]:[])}'], { type: 'text/javascript' })); for (let i = 0; i < NW; i++) { const w = new Worker(u); w.Q = []; w.onmessage = e => w.Q.shift().f(e); w.onerror = e => { const q = w.Q.shift(); if (q) q.ko(e); }; FW.L.push(w); } }
   return new Promise((ok, ko) => {
-    FW.onerror = ko;
-    FW.onmessage = e => { if (!e.data) return ok(null); if (!g.boundingSphere) g.computeBoundingSphere(); const h = new T.BufferGeometry(); for (const k in g.attributes) h.setAttribute(k, g.attributes[k]); h.setIndex(new T.BufferAttribute(e.data, 1)); h.boundingSphere = g.boundingSphere; h.boundingBox = g.boundingBox; ok(h); };
-    FW.postMessage({ p: P.array, m: nm, ix: g.index ? g.index.array : null, cell, big16: P.count > 65535 });
+    /* le fil qui a le moins de sommets en attente */
+    const w = FW.L.reduce((a, b) => (b.n || 0) < (a.n || 0) ? b : a), sz = P.count; w.n = (w.n || 0) + sz;
+    const f = e => { w.n -= sz; if (!e.data) return ok(null); if (!g.boundingSphere) g.computeBoundingSphere(); const h = new T.BufferGeometry(); for (const k in g.attributes) h.setAttribute(k, g.attributes[k]); h.setIndex(new T.BufferAttribute(e.data, 1)); h.boundingSphere = g.boundingSphere; h.boundingBox = g.boundingBox; ok(h); };
+    w.Q.push({ f, ko }); w.postMessage({ p: P.array, m: nm, ix: g.index ? g.index.array : null, cell, big16: P.count > 65535 });
   });
 }
 // à appeler quand tout est calculé
-export const farDone = () => { if (FW) FW.terminate(); FW = null; };
+export const farDone = () => { if (FW) for (const w of FW.L) w.terminate(); FW = null; };
 
 /* Gros objets semés sur toute la route (rochers) : seuls les proches sont dessinés en détail, les autres avec la version lointaine, et rien au-delà du visible. */
 export function splitNear(T, S, TC, list, near = 70, far = 420, cell = .16) {
@@ -450,9 +455,9 @@ export async function weldAll(T, S, slim, min = 1200) {
     let e = G.get(P); if (!e) G.set(P, e = { K: K.join(), A, L: [], n }); if (e.K !== K.join() || K.some(k => A[k] !== e.A[k])) ok = false; e.L.push(g);
     for (const k of K) { const w = own.get(A[k]); if (w && w !== e) { bad.add(w); bad.add(e); } own.set(A[k], e); } if (!ok) bad.add(e);
   });
-  const W = new Worker(URL.createObjectURL(new Blob(['(' + weldCalc + ')()'], { type: 'text/javascript' }))), wait = () => new Promise(r => requestAnimationFrame(() => setTimeout(r)));
-  try {
-    for (const e of G.values()) {
+  const url = URL.createObjectURL(new Blob(['(' + weldCalc + ')()'], { type: 'text/javascript' })), wait = () => new Promise(r => setTimeout(r)), todo = [...G.values()].sort((a, b) => b.n - a.n)[Symbol.iterator]();
+  const run = async () => { const W = new Worker(url); try {
+    for (const e of { [Symbol.iterator]: () => ({ next: () => todo.next() }) }) {
       if (bad.has(e)) continue; const K = Object.keys(e.A), src = K.map(k => e.A[k]); st.avant += e.n;
       for (const a of src) { const b = data(a), x = b.array; W.postMessage({ b: new Uint32Array(x.buffer, x.byteOffset, x.byteLength >> 2).slice(), s: b === a ? a.itemSize : 1, f: b === a }); if (x.byteLength > 4e6) await wait(); }
       const r = await new Promise((ok, ko) => { W.onerror = ko; W.onmessage = x => ok(x.data); W.postMessage({ n: e.n, ix: e.L.map(g => g.index ? g.index.array : null) }); });
@@ -463,7 +468,8 @@ export async function weldAll(T, S, slim, min = 1200) {
       e.L.forEach((g, i) => { const old = g.index; K.forEach((k, j) => { g.attributes[k] = N[j]; }); g.setIndex(new T.BufferAttribute(r.ix[i], 1)); if (old) slim.swap(old, g.index); else slim.swap(data(src[0]), g.index, true); });
       if (e.n > 40000) await wait();
     }
-  } finally { W.terminate(); }
+  } finally { W.terminate(); } };
+  await Promise.all(Array.from({ length: NW }, run)); URL.revokeObjectURL(url);
   return st;
 }
 
@@ -612,16 +618,20 @@ export function farTwin(T) {
   return {
     L,
     add(g, dist, { skip = [], small = .12, big = 1e9 } = {}) {
-      g.updateMatrixWorld(true); const inv = g.matrixWorld.clone().invert(), m4 = new T.Matrix4(), nm = new T.Matrix3(), v = new T.Vector3(), a = new T.Vector3(), b = new T.Vector3(), c = new T.Vector3(), P = [], N = [], C = [], K = [], I = [], I2 = [], parts = [], no = new Set(skip);
+      g.updateMatrixWorld(true); const inv = g.matrixWorld.clone().invert(), m4 = new T.Matrix4(), nm = new T.Matrix3(), v = new T.Vector3(), P = [], N = [], C = [], K = [], I = [], I2 = [], parts = [], no = new Set(skip);
       const walk = o => {
         if (no.has(o) || !o.visible) return;
         if (o.isMesh && !o.children.length && !o.isInstancedMesh && !o.isSkinnedMesh && !Array.isArray(o.material)) {
           const m = o.material, G = o.userData.lod && o.userData.lod.g0 || o.geometry, A = G.attributes, n = A.position.count, q = m.isMeshStandardMaterial && !m.transparent && !m.alphaTest && !m.emissiveMap && !m.emissive.getHex() && !m.polygonOffset && m.side !== T.BackSide && !glows(m) && A.normal && (A.position.array ? A.position.array.length > 0 : true) && n < big && !(m.map && n <= 8), mc = q ? (m.map ? mean(m.map) : [1, 1, 1]) : null;
           if (mc) {
-            m4.multiplyMatrices(inv, o.matrixWorld); nm.getNormalMatrix(m4); const at = new Int32Array(n).fill(-1), X = G.index, cnt = X ? X.count : n, vc = m.vertexColors && A.color, put = i => { if (at[i] >= 0) return at[i]; const k = at[i] = P.length / 3; v.fromBufferAttribute(A.position, i).applyMatrix4(m4); P.push(v.x, v.y, v.z); v.fromBufferAttribute(A.normal, i).applyMatrix3(nm).normalize(); N.push(v.x, v.y, v.z);
-              C.push(m.color.r * mc[0] * (vc ? vc.getX(i) : 1), m.color.g * mc[1] * (vc ? vc.getY(i) : 1), m.color.b * mc[2] * (vc ? vc.getZ(i) : 1)); K.push(m.roughness, m.metalness); return k; };
-            for (let i = 0; i + 2 < cnt; i += 3) { const p = X ? X.getX(i) : i, q1 = X ? X.getX(i + 1) : i + 1, r = X ? X.getX(i + 2) : i + 2; a.fromBufferAttribute(A.position, p).applyMatrix4(m4); b.fromBufferAttribute(A.position, q1).applyMatrix4(m4); c.fromBufferAttribute(A.position, r).applyMatrix4(m4);
-              const e = Math.max(a.distanceTo(b), b.distanceTo(c), c.distanceTo(a)); if (e < small) continue; b.sub(a); c.sub(a); const h = b.cross(c).length() / e; if (h < small * .3) continue; I.push(put(p), put(q1), put(r)); if (e > .7 && h > .2) I2.push(at[p], at[q1], at[r]); }
+            m4.multiplyMatrices(inv, o.matrixWorld); nm.getNormalMatrix(m4); const at = new Int32Array(n).fill(-1), X = G.index, cnt = X ? X.count : n, vc = m.vertexColors && A.color, pa = A.position, W = new Float64Array(n * 3), E = m4.elements;
+            /* chaque sommet n'est placé qu'une fois, sans objets intermédiaires */
+            for (let i = 0, d = pa.array, raw = !pa.isInterleavedBufferAttribute && !pa.normalized && d; i < n; i++) { const x = raw ? d[i * 3] : pa.getX(i), y = raw ? d[i * 3 + 1] : pa.getY(i), z = raw ? d[i * 3 + 2] : pa.getZ(i); W[i * 3] = E[0] * x + E[4] * y + E[8] * z + E[12]; W[i * 3 + 1] = E[1] * x + E[5] * y + E[9] * z + E[13]; W[i * 3 + 2] = E[2] * x + E[6] * y + E[10] * z + E[14]; }
+            const cr = m.color.r * mc[0], cg = m.color.g * mc[1], cb = m.color.b * mc[2];
+            const put = i => { if (at[i] >= 0) return at[i]; const k = at[i] = P.length / 3; P.push(W[i * 3], W[i * 3 + 1], W[i * 3 + 2]); v.fromBufferAttribute(A.normal, i).applyMatrix3(nm).normalize(); N.push(v.x, v.y, v.z);
+              C.push(cr * (vc ? vc.getX(i) : 1), cg * (vc ? vc.getY(i) : 1), cb * (vc ? vc.getZ(i) : 1)); K.push(m.roughness, m.metalness); return k; };
+            for (let i = 0, xa = X && X.array; i + 2 < cnt; i += 3) { const p = X ? xa[i] : i, q1 = X ? xa[i + 1] : i + 1, r = X ? xa[i + 2] : i + 2, ax = W[p * 3], ay = W[p * 3 + 1], az = W[p * 3 + 2], bx = W[q1 * 3] - ax, by = W[q1 * 3 + 1] - ay, bz = W[q1 * 3 + 2] - az, cx = W[r * 3] - ax, cy = W[r * 3 + 1] - ay, cz = W[r * 3 + 2] - az, ex = cx - bx, ey = cy - by, ez = cz - bz;
+              const e = Math.sqrt(Math.max(bx * bx + by * by + bz * bz, cx * cx + cy * cy + cz * cz, ex * ex + ey * ey + ez * ez)); if (e < small) continue; const nx = by * cz - bz * cy, ny = bz * cx - bx * cz, nz = bx * cy - by * cx, h = Math.sqrt(nx * nx + ny * ny + nz * nz) / e; if (h < small * .3) continue; I.push(put(p), put(q1), put(r)); if (e > .7 && h > .2) I2.push(at[p], at[q1], at[r]); }
             parts.push(o); return;
           }
         }
