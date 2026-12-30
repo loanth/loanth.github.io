@@ -48,3 +48,13 @@ export default function build(c){...}
 - Rien sur la route ni à moins de 6 m au-dessus. Rien devant un écran.
 - Budget QL2 : 250 appels et 2 M de triangles au plus, ombres comprises. Réduire les comptes si `QL` vaut 0.
 - Tout est procédural. Aucune marque d'une autre société.
+
+## Route ouverte et arrivée
+- La route part d'un portique, serpente et s'arrête devant le bâtiment d'arrivée. Theme `fin` : `c` 1 (arrivée au centre), `r`, `vers`, `d` (recul du bâtiment), `p` (rayon du parvis), `sol` (matière du parvis, 0 = aucun), `jardin` (`['arbres', teintes…]` autour).
+- `c.fini` = {x, z, a} place du bâtiment, face à la route ; `c.placeFin(recul, rayon)` la réserve et la rend. `kit.g.scale` agrandit une façade d'un bloc. Aucun immeuble de `ville` n'est posé à moins de 32 m (`fin.vide`).
+- Au bout : `KIT.arrive()` ouvre la carte d'arrivée (visiter, demi-tour, monde suivant). Au départ, demi-tour automatique.
+
+## Objets photoréalistes (`objets.js`, `assets/obj`)
+- Modèles Poly Haven (CC0) allégés : `<nom>.bin` (géométrie), `<nom>_<n>d/r/b.webp` (couleur, matière, reliefs ; QL0 : couleur seule). Conversion : `portfolio-tools/objets`.
+- `LISTE[monde]` : modèles chargés avant d'entrer. `POSE[monde](c, O)` : `O.bord(nom, combien, a, b, o)` le long de la route, entre a et b mètres du bord ; `O.fin(nom, [[recul, écart, cap, taille]])` autour du parvis, par paires ; `O.met(nom, [[x, z, cap, taille]])`. `o.m` = taille en mètres de la plus grande dimension, `o.face` = tourné vers la route.
+
