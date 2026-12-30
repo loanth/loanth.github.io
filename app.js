@@ -21,6 +21,7 @@ import {REL_U,relSide,relaisPlan,relaisBuild} from './relais.js';
 import {AERO_IN,aeroPlan,aeroBuild} from './aero.js';
 import {SCI_IN,sciPlan,sciBuild} from './scierie.js';
 import {moissonPlan,moissonBuild} from './moisson.js';
+import {crossPlan,crossBuild} from './cross.js';
 import {bivPlan,bivBuild} from './bivouac.js';
 import {cinePlan,cineBuild,filmImage} from './cine.js';
 import {traficBuild} from './trafic.js';
@@ -205,7 +206,7 @@ const PX=new Float32Array(N+1),PZ=new Float32Array(N+1);SP.forEach((p,i)=>{PX[i]
 const near=(x,z)=>{let bi=0,bd=1e18;for(let i=0;i<=N;i+=2){const dx=x-PX[i],dz=z-PZ[i],q=dx*dx+dz*dz;if(q<bd){bd=q;bi=i}}return[bi,Math.sqrt(bd)]};
 const nz=(x,z)=>{let a=0,f=.006,am=22;for(let o=0;o<5;o++){a+=Math.sin(x*f+o*1.7+Math.cos(z*f*.7))*Math.cos(z*f*1.13+o*2.3)*am;f*=2.03;am*=.45}return a};
 const gh0=(x,z,ry,d)=>ry-.25+sm(9,80,d)*(nz(x,z)*.3+2+Math.min(d,500)*.025)+sm(200,520,d)*Math.max(0,nz(x*.5,z*.5))*1.2;
-const RAIL=railPlan({SP,TG,N}),CAST=castlePlan({SP,SD,N}),FAIR=fairPlan({SP,SD,N}),REL=relaisPlan({SP,SD,N}),AERO=aeroPlan({SP,SD,N}),SCI=sciPlan({SP,SD,N}),ENV=envolPlan({SP,SD,N}),VIG=vignePlan({SP,SD,N}),PLA=placePlan({SP,SD,N}),MOI=moissonPlan({SP,SD,N}),BIV=bivPlan({SP,SD,N}),ABB=abbayePlan({SP,SD,N}),CIN=cinePlan({SP,SD,N}),MOUL=moulinPlan({SP,N,near,gh0,W:6});
+const RAIL=railPlan({SP,TG,N}),CAST=castlePlan({SP,SD,N}),FAIR=fairPlan({SP,SD,N}),REL=relaisPlan({SP,SD,N}),AERO=aeroPlan({SP,SD,N}),SCI=sciPlan({SP,SD,N}),ENV=envolPlan({SP,SD,N}),VIG=vignePlan({SP,SD,N}),PLA=placePlan({SP,SD,N}),MOI=moissonPlan({SP,SD,N}),BIV=bivPlan({SP,SD,N}),ABB=abbayePlan({SP,SD,N}),CIN=cinePlan({SP,SD,N}),MXT=crossPlan({SP,SD,N}),MOUL=moulinPlan({SP,N,near,gh0,W:6});
 // finish: flat belvedere plaza at the end of the road, then the ground falls away into a valley
 const SEu=(L-26)/L,PE=curve.getPointAt(SEu),TE=curve.getTangentAt(SEu).setY(0).normalize(),PC=PE.clone().addScaledVector(TE,12),PR=16;
 // zones réservées rangées par cases de 32 m : on ne teste que les voisines (gh est appelé des centaines de milliers de fois au démarrage)
@@ -432,7 +433,7 @@ if(sc.a<.5)discard;
   for(let i=0;i<=N;i++){const p=SP[i],ix0=Math.max(0,Math.floor((p.x-62-gx0)/cx)),ix1=Math.min(GW-1,Math.ceil((p.x+62-gx0)/cx)),iz0=Math.max(0,Math.floor((p.z-62-gz0)/cz)),iz1=Math.min(GHt-1,Math.ceil((p.z+62-gz0)/cz));
    for(let iz=iz0;iz<=iz1;iz++){const dz=gz0+iz*cz-p.z;for(let ix=ix0;ix<=ix1;ix++){const dx=gx0+ix*cx-p.x,d=Math.sqrt(dx*dx+dz*dz),k=(iz*GW+ix)*4+1;if(d<dat[k])dat[k]=d}}}
   {const r0=PR+40;for(let iz=0;iz<GHt;iz++){const z=gz0+iz*cz;if(Math.abs(z-PC.z)>r0)continue;for(let ix=0;ix<GW;ix++){const x=gx0+ix*cx,h=Math.hypot(x-PC.x,z-PC.z);if(h>r0)continue;const k=(iz*GW+ix)*4+1;dat[k]=Math.min(dat[k],Math.max(0,W+(h-PR-1.2)))}}
-   for(const e of [...EX,MOUL.mow,REL.mow,...AERO.mow,...SCI.mow,...ENV.mow,VIG.mow,ABB.mow,PLA.mow,...MOI.mow]){if(e.pre)continue;const r1=e.flat?e.r-2:e.r+2;for(let iz=0;iz<GHt;iz++){const z=gz0+iz*cz;if(Math.abs(z-e.z)>r1)continue;for(let ix=0;ix<GW;ix++){const x=gx0+ix*cx,dx=x-e.x,dz=z-e.z;let h=Math.hypot(dx,dz);if(h>r1)continue;if(e.box){const [nx,nz,hw,b0,b1]=e.box,a=Math.abs(dx*nz-dz*nx)-hw,q=dx*nx+dz*nz,c=Math.max(-q-b0,q-b1);h=r1+Math.max(a,c);if(h>r1+6)continue}if(!e.flat){const [al,lt]=tunLoc(x,z);if(domeH(al,lt)<9)continue}const k=(iz*GW+ix)*4+1;dat[k]=Math.min(dat[k],e.flat?Math.max(0,W+(h-r1)):0)}}}}
+   for(const e of [...EX,MOUL.mow,REL.mow,...AERO.mow,...SCI.mow,...ENV.mow,VIG.mow,ABB.mow,PLA.mow,...MOI.mow,...MXT.mow]){if(e.pre)continue;const r1=e.flat?e.r-2:e.r+2;for(let iz=0;iz<GHt;iz++){const z=gz0+iz*cz;if(Math.abs(z-e.z)>r1)continue;for(let ix=0;ix<GW;ix++){const x=gx0+ix*cx,dx=x-e.x,dz=z-e.z;let h=Math.hypot(dx,dz);if(h>r1)continue;if(e.box){const [nx,nz,hw,b0,b1]=e.box,a=Math.abs(dx*nz-dz*nx)-hw,q=dx*nx+dz*nz,c=Math.max(-q-b0,q-b1);h=r1+Math.max(a,c);if(h>r1+6)continue}if(!e.flat){const [al,lt]=tunLoc(x,z);if(domeH(al,lt)<9)continue}const k=(iz*GW+ix)*4+1;dat[k]=Math.min(dat[k],e.flat?Math.max(0,W+(h-r1)):0)}}}}
   decoGrass(dat,GW,GHt,gx0,gz0,cx,cz);
   const gw=200,gzS=380,TW=x1-x0+pad*2,TZ=z1-z0+pad*2,tx0=(x0+x1)/2-TW/2,tz0=(z0+z1)/2-TZ/2,sx=TW/gw,sz=TZ/gzS;
   const hAt=(X,Z)=>{const fx=(X-tx0)/sx,fz=(Z-tz0)/sz,ix=Math.min(gw-1,Math.max(0,Math.floor(fx))),iz=Math.min(gzS-1,Math.max(0,Math.floor(fz))),u=fx-ix,w=fz-iz,R=gw+1;
@@ -1480,7 +1481,7 @@ function gorgeCliffs(){const g=new T.Group();S.add(g);let sd0=77;const rr=()=>(s
 }
 // lake on the right, just before the first project signs
 const LKi=at(DU.lake),LK={r:40};{const p=SP[LKi].clone().addScaledVector(SD[LKi],W+61);LK.x=p.x;LK.z=p.z;LK.y=SP[LKi].y-1.3}
-EX.push(...RAIL.ex,...CAST.ex,...FAIR.ex,...MOUL.ex,...REL.ex,...AERO.ex,...SCI.ex,...ENV.ex,...VIG.ex,...PLA.ex,...MOI.ex,...BIV.ex,...ABB.ex,...CIN.ex);EX.push({x:LK.x,z:LK.z,r:LK.r+8,y:LK.y,flat:false,lake:true});
+EX.push(...RAIL.ex,...CAST.ex,...FAIR.ex,...MOUL.ex,...REL.ex,...AERO.ex,...SCI.ex,...ENV.ex,...VIG.ex,...PLA.ex,...MOI.ex,...BIV.ex,...ABB.ex,...CIN.ex,...MXT.ex);EX.push({x:LK.x,z:LK.z,r:LK.r+8,y:LK.y,flat:false,lake:true});
 const lakeY=(x,z,y)=>{const dx=x-LK.x,dz=z-LK.z,d=Math.hypot(dx,dz);if(d>LK.r+22)return y;const R=lakeR(LK.r,dx,dz);return lerp(LK.y-2.6+nz(x*3,z*3)*.02,y,sm(R-6,R+16,d))};
 // Ardèche stone village on the right
 const VILG=villagePlan({T,SP,SD,W,i:at(DU.vil),near,gh0}),VIL=[...VILG.houses];EX.push(...VILG.ex);
@@ -2065,7 +2066,7 @@ const FW={bursts:[],t:0,rk:[],salvo:0},GB={n:0};const GAR={e:0,d:19,q:new T.Quat
 /* doublures lointaines : l'Atelier et les stands vus de loin tiennent en un dessin chacun, plus leurs lampes et leurs textes */
 // motards d'en face : figés d'après la moto et le pilote, une fois toutes les images arrivées
 async function riders(){if(!DECO.traf)return;try{const{motardKit}=await import('./motard.js'),K=await motardKit({T,bike,nodes:[pitch,lean,frontS,rearS,ub,hg],ub,hg,GRP,BODY,arms,wheels:[wheelF,wheelR],farIndex,breathe,QL,paint:gloss});window.__mk=K;K.hy=.88;K.hz=.75;DECO.traf.riders(K,WR)}catch(e){console.warn('motards',e)}}
-function twins(){try{const v=FIN.g.visible;FIN.g.visible=true;garIn(true);TWIN.add(FIN.g,110,{skip:[...(GAR.inn||[]),GAR.door,GAR.doorB]});FIN.g.visible=v;TWIN.add(PIT.g,110)}catch(e){console.warn('doublure',e)}}
+function twins(){try{const v=FIN.g.visible;FIN.g.visible=true;garIn(true);TWIN.add(FIN.g,110,{skip:[...(GAR.inn||[]),GAR.door,GAR.doorB]});FIN.g.visible=v;TWIN.add(PIT.g,110);for(const k of['sci','moi','aero','pla','mxt']){const q=DECO[k]&&DECO[k].g;if(q)TWIN.add(q,110,{skip:[...(q.userData.anim||[]),...q.children.filter(o=>o.material&&/^(ble|mx|sci|vig|pla)/.test(o.material.customProgramCacheKey?.()||''))]})}}catch(e){console.warn('doublure',e)}}
 function garIn(open){if(!GAR.bx||!window.__stg||window.__stg.left)return;if(!FIN.g.visible){GAR.vn=0;return}
  if(!GAR.inn){GAR.inn=[];const [wx,dz]=GAR.bx,b=new T.Box3(),m=new T.Matrix4(),iv=new T.Matrix4();FIN.g.updateMatrixWorld(true);iv.copy(GAR.g.matrixWorld).invert();GAR.g.traverse(o=>{if(!(o.isMesh||o.isPoints||o.isSprite)||o.isInstancedMesh||!o.visible||o===GAR.door||o===GAR.doorB||!o.geometry)return;if(!o.geometry.boundingBox)o.geometry.computeBoundingBox();b.copy(o.geometry.boundingBox).applyMatrix4(m.multiplyMatrices(iv,o.matrixWorld));if(b.min.x>-wx&&b.max.x<wx&&b.min.z>.05&&b.max.z<dz)GAR.inn.push(o)})}
  GAR.vn=(GAR.vn||0)+1;const v=!!open||GAR.vn<20;if(v!==GAR.iv){GAR.iv=v;for(const o of GAR.inn)o.visible=v}}
@@ -2665,6 +2666,7 @@ function* deco(){
     // ciné-parc : reprend les carrosseries de la circulation ; l'écran montre les projets l'un après l'autre
     DECO.cin=cineBuild({T,S,LM,QL,MOB,RM,emis,mergeGeometries,tex,A:CIN,cars:TRF.V.slice(0,5).map(v=>v.m.geometry),grav:TX.grav,film:(pos,SC)=>{const t=new T.CanvasTexture(document.createElement('canvas')),c1=document.createElement('canvas'),x1=c1.getContext('2d',{willReadFrequently:true}),al=PROJ.map((_,j)=>shot(j,0));c1.width=c1.height=1;t.colorSpace=T.SRGBColorSpace;t.anisotropy=ANI;
      PST.add(t,pos,al[0],function(x,w,h,im){const j=this.k||0,p=PROJ[j];filmImage(x,w,h,im,{t:p[0],k:p[2],n:j+1,N:PROJ.length});if(im){x1.drawImage(im,0,0,1,1);const q=x1.getImageData(0,0,1,1).data;SC.value.setRGB(.25+q[0]/340,.25+q[1]/340,.3+q[2]/340)}},RM?null:al);return t}})});
+   FARB.push(()=>{DECO.mxt=window.__mxt=crossBuild({T,S,R,LM,QL,MOB,RM,cam,mergeGeometries,A:MXT,hAt:TX.hAt||hAtG,van:DECO.traf&&DECO.traf.V[4].m.geometry,dirt:TX.grav})});
    FARB.push(()=>{DECO.biv=bivBuild({T,S,LM,QL,MOB,RM,emis,A:BIV,hAt:TX.hAt||hAtG})});
    FARB.push(()=>{DECO.pla=placeBuild({T,S,ARCH,LM,QL,MOB,RM,emis,mergeGeometries,tileRoofG,A:PLA,hAt:TX.hAt||hAtG})});
    FARB.push(()=>abbayeBuild({T,S,ARCH,LM,QL,MOB,RM,emis,mergeGeometries,tileRoofG,tex,grav:TX.grav,A:ABB,hAt:TX.hAt||hAtG}));
@@ -2768,7 +2770,7 @@ function* deco(){
  yield;{const n=MOB?26:48;
   // photoscanned broadleaf impostors, leaves recoloured per tree into autumn tones
   const c=new T.Color(),pal=[0xc8501e,0xe08a1e,0xb02a18,0xd9a826,0x9a5a22],L=[],TN=[];let k=0;
-  for(let t=0;t<n*8&&k<n;t++){const u=lerp(DU.aut[0],DU.aut[1],Math.random()),i=at(u),sd=Math.random()<.5?-1:1,off=W+9+Math.random()*38,p=SP[i].clone().addScaledVector(SD[i],sd*off);const [nn,d]=near(p.x,p.z);if(off<W+28&&PF.some((f,j)=>(j%2?-1:1)===sd&&(f-u)*L>-8&&(f-u)*L<70))continue;if(d<W+7||nearEnd(p.x,p.z,PR+6))continue;
+  for(let t=0;t<n*8&&k<n;t++){const u=lerp(DU.aut[0],DU.aut[1],Math.random()),i=at(u),sd=Math.random()<.5?-1:1,off=W+9+Math.random()*38,p=SP[i].clone().addScaledVector(SD[i],sd*off);const [nn,d]=near(p.x,p.z);if(sd<0&&MXT.no(u,off))continue;if(off<W+28&&PF.some((f,j)=>(j%2?-1:1)===sd&&(f-u)*L>-8&&(f-u)*L<70))continue;if(d<W+7||nearEnd(p.x,p.z,PR+6))continue;
    p.y=gh(p.x,p.z,SP[nn].y,d)-.1;const s=.9+Math.random()*.7;L.push(p.x,p.y,p.z,s*2.1);c.setHex(pal[k%pal.length]);TN.push(c.r,c.g,c.b,.85+Math.random()*.15);k++}
   if(k)S.add(broadImp(L,TN));
   // green broadleaf trees scattered in the meadows between the fir groves (same photoscanned impostor, summer foliage)
@@ -2921,7 +2923,7 @@ function decoUpd(dt,t,u,spd){if(!DECO.rain)return;const tt=RM?0:t;if(DECO.traf)D
  // water
  if(DECO.rv)for(const [x,sp] of DECO.rv)x.offset.y=tt*sp;if(DECO.wf)DECO.wf.forEach((x,k)=>x.offset.y=tt*(1.4+k*.6));
  if(DECO.mist&&Math.abs(s-DU.bridge*L)<260){const D=DECO.mist,a_=D.mp,o=D.mo;for(let k=0;k<D.n;k++){const ph=o[k*4+3]*6.28,f=((o[k*4]+tt*(.05+o[k*4+1]*.06))%1);const r=(o[k*4+1]-.5)*9+Math.sin(tt*.6+ph)*1.2;a_[k*3]=D.c.x+D.S.x*(r*.2-f*2)+D.A.x*(o[k*4+2]-.5)*11;a_[k*3+1]=D.c.y+f*16;a_[k*3+2]=D.c.z+D.S.z*(r*.2-f*2)+D.A.z*(o[k*4+2]-.5)*11}D.o.geometry.attributes.position.needsUpdate=true;D.o.material.opacity=.3+.06*Math.sin(tt*.8)}
- if(DECO.cast)DECO.cast.upd(tt);if(DECO.fair)DECO.fair.upd(tt,cam.position);if(DECO.moul)DECO.moul.upd(tt,cam.position);if(DECO.aero)DECO.aero.upd(tt,cam.position);if(DECO.sci)DECO.sci.upd(tt,cam.position);if(DECO.envol)DECO.envol.upd(tt,cam.position);if(DECO.vig)DECO.vig.upd(tt,cam.position);if(DECO.pla)DECO.pla.upd(tt,cam.position);if(DECO.moi)DECO.moi.upd(tt,cam.position);if(DECO.biv)DECO.biv.upd(tt,cam.position);if(DECO.cin)DECO.cin.upd(tt,cam.position);if(DECO.rail)DECO.rail.upd(tt,RAIL_U*L-s);
+ if(DECO.cast)DECO.cast.upd(tt);if(DECO.fair)DECO.fair.upd(tt,cam.position);if(DECO.moul)DECO.moul.upd(tt,cam.position);if(DECO.aero)DECO.aero.upd(tt,cam.position);if(DECO.sci)DECO.sci.upd(tt,cam.position);if(DECO.envol)DECO.envol.upd(tt,cam.position);if(DECO.vig)DECO.vig.upd(tt,cam.position);if(DECO.pla)DECO.pla.upd(tt,cam.position);if(DECO.moi)DECO.moi.upd(tt,cam.position);if(DECO.mxt)DECO.mxt.upd(tt,cam.position);if(DECO.biv)DECO.biv.upd(tt,cam.position);if(DECO.cin)DECO.cin.upd(tt,cam.position);if(DECO.rail)DECO.rail.upd(tt,RAIL_U*L-s);
  if(DECO.lakeB&&DECO.lake.visible)DECO.lakeB.upd(tt);
  if(DECO.pyl)for(const p of DECO.pyl)p.visible=!(VIEW===1&&b2k>.3&&cam.position.distanceTo(p.position)<34);
  DECO.lake.visible=Math.abs(s-DU.lake*L)<(VIEW===1?600:380);if(DECO.lakeU)DECO.lakeU.value=tt;
@@ -3085,7 +3087,7 @@ let mooT=0;function moo(){if(!sound||!AC)return;try{const c=AC.currentTime+.35,o
  o.frequency.setValueAtTime(128,c);o.frequency.linearRampToValueAtTime(150,c+.35);o.frequency.linearRampToValueAtTime(96,c+1.4);o2.frequency.setValueAtTime(129.5,c);o2.frequency.linearRampToValueAtTime(151,c+.35);o2.frequency.linearRampToValueAtTime(97,c+1.4);
  f.type='bandpass';f.frequency.setValueAtTime(420,c);f.frequency.linearRampToValueAtTime(820,c+.5);f.frequency.linearRampToValueAtTime(380,c+1.4);f.Q.value=3;f2.type='lowpass';f2.frequency.value=1600;
  o.connect(f);o2.connect(f);f.connect(f2);f2.connect(g);g.connect(MG);g.gain.setValueAtTime(.0001,c);g.gain.exponentialRampToValueAtTime(.5,c+.18);g.gain.setValueAtTime(.5,c+1.05);g.gain.exponentialRampToValueAtTime(.0001,c+1.5);o.start(c);o2.start(c);o.stop(c+1.6);o2.stop(c+1.6)}catch(e){}}
-function hornNear(){const n=performance.now();if(!started||n-mooT<4000)return;const dc=Math.abs(s/L-DU.cow)*L,dh=Math.abs(s/L-DU.cham)*L;
+function hornNear(){if(DECO.mxt)DECO.mxt.horn();const n=performance.now();if(!started||n-mooT<4000)return;const dc=Math.abs(s/L-DU.cow)*L,dh=Math.abs(s/L-DU.cham)*L;
  if(dc<90){mooT=n;moo();ach('cow');toast(['<b>Meuuuh.</b> Les vaches te saluent.','<b>Meuuuh !</b> Elles n\'aiment pas trop le bruit.','<b>Meuh…</b> Elles ont l\'habitude des motards.'][Math.random()*3|0],3)}
  else if(dh<90){mooT=n;toast('<b>Les chamois</b> lèvent la tête, puis retournent brouter.',3)}}
 /* appel de phares (L) */

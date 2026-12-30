@@ -82,4 +82,4 @@ export function moissonBuild(o){const {T,S,ARCH,LM,QL,MOB,RM,mergeGeometries,emi
  const pose=t=>{const [x,z]=L((LA0+LA1)/2,bp),[X,Z]=A.dir((LA0+LA1)/2,bp),y=gy(x,z),y1=gy(x-X*3,z-Z*3);mo.position.set(x,y+Math.sin(t*9)*.008,z);mo.rotation.set(Math.atan2(y-y1,3)*-1,Math.atan2(-X,-Z),0,'YXZ');CUT.value=bp-4.6;
   for(let i=0;i<nD;i++){const [p,s,h,k]=da[i],f=(p+t*.11*k)%1,b=bp+4.2+f*17;const [px,pz]=L((LA0+LA1)/2+s*(2+f*7)+f*2,b);dp[i*3]=px;dp[i*3+1]=y+.8+h*1.4+f*2.6;dp[i*3+2]=pz}dG.attributes.position.needsUpdate=true};
  pose(0);
- return{upd(t,cam){const d=Math.hypot(cam.x-mid.x,cam.z-mid.z),dt=Math.min(.1,Math.max(0,t-lt));lt=t;if(d>360){if(bp!==B0){bp=B0;pose(t)}dm.visible=false;return}dm.visible=true;if(RM)return;TM.value=t;if(d<230){bp=Math.max(B1,bp-dt*1.05);if(bp>B1)reel.rotation.x=(ry+=dt*2.6);pose(t)}}}}
+ g.userData.anim=[mo];return{g,upd(t,cam){const d=Math.hypot(cam.x-mid.x,cam.z-mid.z),dt=Math.min(.1,Math.max(0,t-lt));lt=t;if(d>360){if(bp!==B0){bp=B0;pose(t)}dm.visible=false;return}dm.visible=true;if(RM)return;TM.value=t;if(d<230){bp=Math.max(B1,bp-dt*1.05);if(bp>B1)reel.rotation.x=(ry+=dt*2.6);pose(t)}}}}

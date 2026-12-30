@@ -63,4 +63,4 @@ export function aeroBuild(o){const {T,S,ARCH,LM,QL,MOB,RM,emis,mergeGeometries,T
  /* ---- biplan en vol ---- */
  const fl=new T.Group();fl.rotation.order='YXZ';{const a=LM.mg(),b=LM.mg();biplane(a,b,I,0xa9201a,0xf0e8d4,false);a.build(mA,fl,false,false);b.build(mG,fl,false,false);const d=new T.Mesh(new T.CircleGeometry(1.15,28),new T.MeshBasicMaterial({color:0x2a2a2a,transparent:true,opacity:.22,side:T.DoubleSide,depthWrite:false}));d.position.set(0,1.3,2.2);fl.add(d)}fl.scale.setScalar(1.35);g.add(fl);
  const pos=(a,v)=>v.set(14+Math.cos(a)*88,25+5*Math.sin(a*2+1),26+Math.sin(a)*52),q=new V3(),set=t=>{const a=t*.21;pos(a,fl.position);pos(a+.03,q);const dx=q.x-fl.position.x,dy=q.y-fl.position.y,dz=q.z-fl.position.z;fl.rotation.set(-Math.atan2(dy,Math.hypot(dx,dz)),Math.atan2(dx,dz),.0+.42)};set(4);const c0=new V3(A.x,A.py,A.z);
- return{upd(t,cam){const d=c0.distanceToSquared(cam);fl.visible=d<160000;if(!RM&&fl.visible)set(t+4)}}}
+ g.userData.anim=[fl];return{g,upd(t,cam){const d=c0.distanceToSquared(cam);fl.visible=d<160000;if(!RM&&fl.visible)set(t+4)}}}
