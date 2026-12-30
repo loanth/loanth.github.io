@@ -159,7 +159,7 @@ function farCalc({ p, m, ix, cell, big16 }) {
 }
 // calcul dans un fil séparé : la page ne s'arrête jamais pour ça
 let FW = null;
-function farIndex(T, g, cell) {
+export function farIndex(T, g, cell) {
   const P = g.attributes.position, N = g.attributes.normal;
   if (P.isInterleavedBufferAttribute || P.array.constructor !== Float32Array) return Promise.resolve(null);
   let nm = N.array; if (N.isInterleavedBufferAttribute) { if (N.data.stride !== 4 || N.data.array.constructor !== Int8Array) return Promise.resolve(null); nm = new Float32Array(N.count * 3); for (let i = 0, d = N.data.array; i < N.count; i++) for (let j = 0; j < 3; j++) nm[i * 3 + j] = d[i * 4 + j] / 127; } else if (N.normalized) return Promise.resolve(null);
@@ -474,30 +474,38 @@ export function shadowProxy(T, root, R, cell = .015) {
 }
 
 /* Pièces fixes d'une même partie mobile, matières sans image : un seul maillage, réglages (couleur, rugosité, métal, vernis) rangés dans les sommets. */
-export function packParts(T, root) {
+export function packParts(T, root, keep = []) {
   const by = new Map(); let n = 0;
+  /* images communes admises : une carte de rugosité et une de relief (paillettes) ; l'interrupteur est dans les sommets (attribut ex) */
+  let RM = null, NM = null, NS = 0; root.traverse(o => { const m = o.material; if (o.isMesh && m && m.isMeshPhysicalMaterial && m.normalMap && m.roughnessMap && !m.map && !NM) { NM = m.normalMap; RM = m.roughnessMap; NS = m.normalScale.x; } });
   root.traverse(o => {
     const m = o.material; if (!o.isMesh || o.isSkinnedMesh || o.isInstancedMesh || !m || !m.isMeshPhysicalMaterial || !o.visible || o.children.length || !o.geometry.attributes.normal || !o.geometry.attributes.position.array) return;
-    if (m.map || m.normalMap || m.bumpMap || m.roughnessMap || m.metalnessMap || m.alphaMap || m.aoMap || m.envMap || m.transparent || m.sheen || m.iridescence || m.transmission || m.vertexColors || m.side || m.flatShading || m.polygonOffset || m.emissive.getHex() || m.envMapIntensity !== 1 || m.ior !== 1.5) return;
+    if (keep.includes(m) || m.normalMap && (m.normalMap !== NM || m.normalScale.x !== NS) || m.roughnessMap && m.roughnessMap !== RM || (m.normalMap || m.roughnessMap) && !o.geometry.attributes.uv) return;
+    if (m.map || m.bumpMap || m.metalnessMap || m.alphaMap || m.aoMap || m.envMap || m.transparent || m.sheen || m.iridescence || m.transmission || m.vertexColors || m.side === T.BackSide || m.side && !m.normalMap || m.flatShading || m.polygonOffset || m.emissive.getHex() || m.envMapIntensity !== 1 && !m.roughnessMap || m.ior !== 1.5) return;
     o.updateMatrix(); if (o.matrix.determinant() <= 0) return;
     const k = o.renderOrder + ',' + o.receiveShadow + ',' + o.castShadow + ',' + o.layers.mask, q = by.get(o.parent) || by.set(o.parent, new Map()).get(o.parent), l = q.get(k); l ? l.push(o) : q.set(k, [o]);
   });
-  let mat = null; const nm = new T.Matrix3(), v = new T.Vector3();
+  let mat = null; const M2 = {}; const nm = new T.Matrix3(), v = new T.Vector3();
   for (const [p, q] of by) for (const l of q.values()) {
     if (l.length < 2) continue; let nv = 0, ni = 0; for (const o of l) { nv += o.geometry.attributes.position.count; ni += o.geometry.index ? o.geometry.index.count : o.geometry.attributes.position.count; }
-    const P = new Float32Array(nv * 3), N = new Float32Array(nv * 3), C = new Float32Array(nv * 3), K = new Float32Array(nv * 4), I = nv > 65535 ? new Uint32Array(ni) : new Uint16Array(ni); let a = 0, b = 0;
-    if (!mat) { const m0 = l[0].material, f = m0.onBeforeCompile; mat = new T.MeshPhysicalMaterial({ vertexColors: true, clearcoat: 1 }); mat.onBeforeCompile = function (sh, r) {
+    const P = new Float32Array(nv * 3), N = new Float32Array(nv * 3), C = new Float32Array(nv * 3), K = new Float32Array(nv * 4), tx = l.some(o => o.material.normalMap || o.material.roughnessMap), U = tx && new Float32Array(nv * 2), X3 = tx && new Float32Array(nv * 3), I = nv > 65535 ? new Uint32Array(ni) : new Uint16Array(ni); let a = 0, b = 0;
+    const dbl = tx && l.some(o => o.material.side) ? 1 : 0;
+    if (tx && !M2[dbl]) { const f = l[0].material.onBeforeCompile, mat2 = M2[dbl] = new T.MeshPhysicalMaterial({ vertexColors: true, clearcoat: 1, normalMap: NM, roughnessMap: RM, normalScale: new T.Vector2(NS, NS), side: dbl ? T.DoubleSide : T.FrontSide }); mat2.onBeforeCompile = function (sh, r) {
+      f.call(this, sh, r); sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 pk;attribute vec3 ex;varying vec4 vPk;varying vec3 vEx;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvPk=pk;vEx=ex;');
+      sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec4 vPk;varying vec3 vEx;').replace('#include <envmap_physical_pars_fragment>', T.ShaderChunk.envmap_physical_pars_fragment.replace(/envMapIntensity/g, 'vEx.x')).replace('#include <normal_fragment_maps>', T.ShaderChunk.normal_fragment_maps.replace('mapN.xy *= normalScale;', 'mapN.xy *= normalScale*vEx.z;'))
+        .replace('#include <roughnessmap_fragment>', 'float roughnessFactor=vPk.x*mix(1.,texture2D(roughnessMap,vRoughnessMapUv).g,vEx.y);').replace('#include <metalnessmap_fragment>', 'float metalnessFactor=vPk.y;').replace('#include <lights_physical_fragment>', '#include <lights_physical_fragment>\nmaterial.clearcoat=vPk.z;material.clearcoatRoughness=min(max(vPk.w,.0525)+geometryRoughness,1.);'); }; mat2.customProgramCacheKey = () => 'pack2'; }
+    if (!tx && !mat) { const m0 = l[0].material, f = m0.onBeforeCompile; mat = new T.MeshPhysicalMaterial({ vertexColors: true, clearcoat: 1 }); mat.onBeforeCompile = function (sh, r) {
       f.call(this, sh, r); sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 pk;varying vec4 vPk;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvPk=pk;');
       sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec4 vPk;').replace('#include <roughnessmap_fragment>', 'float roughnessFactor=vPk.x;').replace('#include <metalnessmap_fragment>', 'float metalnessFactor=vPk.y;')
         .replace('#include <lights_physical_fragment>', '#include <lights_physical_fragment>\nmaterial.clearcoat=vPk.z;material.clearcoatRoughness=min(max(vPk.w,.0525)+geometryRoughness,1.);'); }; mat.customProgramCacheKey = () => 'pack1'; }
     for (const o of l) {
       const g = o.geometry, m = o.material, A = g.attributes.position, B = g.attributes.normal, X = g.index; nm.getNormalMatrix(o.matrix);
-      for (let i = 0; i < A.count; i++) { const j = a + i; v.fromBufferAttribute(A, i).applyMatrix4(o.matrix).toArray(P, j * 3); v.fromBufferAttribute(B, i).applyMatrix3(nm).normalize().toArray(N, j * 3); C[j * 3] = m.color.r; C[j * 3 + 1] = m.color.g; C[j * 3 + 2] = m.color.b; K[j * 4] = m.roughness; K[j * 4 + 1] = m.metalness; K[j * 4 + 2] = m.clearcoat; K[j * 4 + 3] = m.clearcoatRoughness; }
+      for (let i = 0; i < A.count; i++) { const j = a + i; v.fromBufferAttribute(A, i).applyMatrix4(o.matrix).toArray(P, j * 3); v.fromBufferAttribute(B, i).applyMatrix3(nm).normalize().toArray(N, j * 3); C[j * 3] = m.color.r; C[j * 3 + 1] = m.color.g; C[j * 3 + 2] = m.color.b; K[j * 4] = m.roughness; K[j * 4 + 1] = m.metalness; K[j * 4 + 2] = m.clearcoat; K[j * 4 + 3] = m.clearcoatRoughness; if (tx) { const u = g.attributes.uv; if (u) { U[j * 2] = u.getX(i); U[j * 2 + 1] = u.getY(i); } X3[j * 3] = m.envMapIntensity; X3[j * 3 + 1] = m.roughnessMap ? 1 : 0; X3[j * 3 + 2] = m.normalMap ? 1 : 0; } }
       if (X) for (let i = 0; i < X.count; i++) I[b++] = a + X.getX(i); else for (let i = 0; i < A.count; i++) I[b++] = a + i;
       a += A.count; o.visible = false; o.layers.mask = 0;
     }
-    const g = new T.BufferGeometry(); g.setAttribute('position', new T.BufferAttribute(P, 3)); g.setAttribute('normal', new T.BufferAttribute(N, 3)); g.setAttribute('color', new T.BufferAttribute(C, 3)); g.setAttribute('pk', new T.BufferAttribute(K, 4)); g.setIndex(new T.BufferAttribute(I, 1));
-    const o = new T.Mesh(g, mat), r = l[0]; o.renderOrder = r.renderOrder; o.receiveShadow = r.receiveShadow; o.castShadow = r.castShadow; p.add(o); n += l.length - 1;
+    const g = new T.BufferGeometry(); g.setAttribute('position', new T.BufferAttribute(P, 3)); g.setAttribute('normal', new T.BufferAttribute(N, 3)); g.setAttribute('color', new T.BufferAttribute(C, 3)); g.setAttribute('pk', new T.BufferAttribute(K, 4)); if (tx) { g.setAttribute('uv', new T.BufferAttribute(U, 2)); g.setAttribute('ex', new T.BufferAttribute(X3, 3)); } g.setIndex(new T.BufferAttribute(I, 1));
+    const o = new T.Mesh(g, tx ? M2[dbl] : mat), r = l[0]; o.renderOrder = r.renderOrder; o.receiveShadow = r.receiveShadow; o.castShadow = r.castShadow; p.add(o); n += l.length - 1;
   }
   return n;
 }
