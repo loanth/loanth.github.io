@@ -1,7 +1,7 @@
 # Mondes des projets
 
 Chaque projet a une balade : la moto tourne sur une route fermée (~1,2 km) bordée d'écrans du projet.
-`monde.js` est le socle commun, `flore.js` les fleurs, haies et massifs, `vie.js` les clics, visites, animations et sons, `<projet>.js` un monde (thème + décor).
+`monde.js` est le socle commun, `flore.js` les fleurs, haies et massifs, `vie.js` les clics, visites, animations, sons et ciels photo, `carnet.js` les secrets et le bouton « Visiter », `motos.js` les motos à gagner, `<projet>.js` un monde (thème + décor).
 
 ## Principe
 Le socle **emprunte** les objets de la grande route (ciel, soleil, herbe, arbres, chaussée, reflets) à l'entrée (`build`)
@@ -33,6 +33,16 @@ export default function build(c){...}
 - `piece(x,z,w,h,d,o)` pièce vide avec outils (`K`, `M`, `pan`, `clic`, `mob`, `spot`), `ens` enseigne, `place(u,s,o,m)` endroit libre au bord de la route
 - `anim(durée,fn,fin)`, `dire(texte)`, `eclat`, `feux`, `oiseaux`, `corps`, `bete`, `tour`, `note`, `sfx`
 - `zones` : endroits réservés, à respecter par les arbres et les immeubles
+
+## Carnet et motos
+- Chaque `clic` compte comme un secret, sauf ceux de `SANS` ; `GRP` réunit les doublons (carnet.js). Progrès dans `lt-mondes`.
+- Tout trouver dans un monde donne sa moto (`motos.js`, `NOMS` et modèles). Choix dans `lt-moto`, repris sur la grande route.
+- La 8S d'origine est cachée par `layers.mask=0`, jamais par `visible` (utilisé par les versions lointaines).
+
+## Lieux et conduite
+- `lieu` accepte `haut` (hauteur des mâts), `parvis:0`, `allee:0`, `mats:[...]`. L'allée, les bannières et l'anneau sont faits par `c.parvis`.
+- Les véhicules de `trafic` et `autos` suivent la pente sur leurs deux essieux.
+- Ciels photo : table `CIELS` (vie.js), images dans `assets/ciel`, faites par `ciels.py`. Chargées à l'entrée du monde.
 
 ## Règles
 - Rien sur la route ni à moins de 6 m au-dessus. Rien devant un écran.
