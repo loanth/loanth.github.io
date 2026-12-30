@@ -1273,7 +1273,8 @@ function armsP(){ub.updateMatrix();for(let i=0;i<2;i++){const sx=i?1:-1,A=ARM[i]
  _q.subVectors(G,_e).normalize();A.cf.position.copy(G).addScaledVector(_q,-.088);A.cf.quaternion.setFromUnitVectors(UP,_q)}}
 // realistic rider body: CC0 MakeHuman base mesh (male, athletic), skinned on a 20-bone rig; jacket/sleeves/jeans keep their textures (UVs baked per region)
 const BODY={on:0};
-fetch('assets/rider-body.json').then(r=>r.json()).then(d=>{
+fetch('assets/rider-body.q2.json').then(r=>r.json()).then(d=>{
+ {const q=b64(d._qb);let p=0;d.g=[];for(const[n,t,w,c,l,m]of d._l){const z=Math.abs(t)*l,u=dfl(q,p,z,w,c),a=new(t===1?Uint8Array:t===2?Uint16Array:Int16Array)(u.buffer);p+=z;if(n[0]==='g')d.g.push(a);else d[n]=m===1?a:Array.from(a,x=>x/m)}delete d._qb}
  const bones=d.bones.map(([n,p,h])=>{const b=new T.Bone();b.name=n;b.userData.h=V(...h);return b});
  d.bones.forEach(([n,p],i)=>{const b=bones[i];if(p<0)b.position.copy(b.userData.h);else{b.position.subVectors(b.userData.h,bones[p].userData.h);bones[p].add(b)}});
  const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(d.pos,3));g.setAttribute('uv',new T.Float32BufferAttribute(d.uv,2));
@@ -3405,13 +3406,17 @@ const goB=$('#go'),muteB=$('#mute');
 const SFX=MOB?'_m.webp':'.webp';const ESFX=QL<2?'_s.webp':'.webp';
 const opt=p=>p.catch(e=>{console.warn(e);return null});
 /* modèles allégés : sommets quantifiés (positions/UV en 16 bits, normales en 8 bits), remis en flottants ici */
-function unq(j){const q=Uint8Array.from(atob(j._qb),c=>c.charCodeAt(0)),bin=new Uint8Array(j.buffers[0].byteLength),qb=q.buffer;
- for(const e of j._q){if(e.t==='raw'){bin.set(q.subarray(e.s,e.s+e.n),e.o);continue}const f=new Float32Array(bin.buffer,e.o,e.n/4),c=e.c,m=f.length/c;
+/* octets rangés par plans et par différences (compacte.py), remis dans l'ordre : w = largeur, c = composantes, w 0 = tel quel */
+function dfl(q,p,n,w,c){if(!w)return q.slice(p,p+n);const m=n/w/c,A=w===1?new Uint8Array(m*c):w===2?new Uint16Array(m*c):new Uint32Array(m*c);
+ for(let k=0;k<c;k++){let a=0;for(let i=0;i<m;i++){let z=0;for(let s=0;s<w;s++)z|=q[p+(k*w+s)*m+i]<<8*s;a+=(z>>>1)^-(z&1);A[i*c+k]=a}}return new Uint8Array(A.buffer)}
+const b64=s=>{const t=atob(s),q=new Uint8Array(t.length);for(let i=0;i<q.length;i++)q[i]=t.charCodeAt(i);return q};
+function unq(j){const q0=b64(j._qb),bin=new Uint8Array(j.buffers[0].byteLength);let p0=0;
+ for(const e of j._q){const q=dfl(q0,p0,e.l,e.w,e.k),qb=q.buffer;p0+=e.l;e.s=0;if(e.t==='raw'){bin.set(q.subarray(e.s,e.s+e.n),e.o);continue}const f=new Float32Array(bin.buffer,e.o,e.n/4),c=e.c,m=f.length/c;
   if(e.t==='u16'){const u=new Uint16Array(qb,e.s,f.length);for(let i=0;i<m;i++)for(let k=0;k<c;k++)f[i*c+k]=e.mn[k]+u[i*c+k]/65535*e.r[k]}
   else{const u=new Int8Array(qb,e.s,f.length);for(let i=0;i<m;i++){const x=u[i*3]/127,y=u[i*3+1]/127,z=u[i*3+2]/127,l=Math.hypot(x,y,z)||1;f[i*3]=x/l;f[i*3+1]=y/l;f[i*3+2]=z/l}}}
  delete j._q;delete j._qb;return bin}
 const NONRM=/^(grass|celandine)/;
-async function glb(GL,n){const j=await (await fetch('assets/'+n+'/'+n+'.q.json')).json();const bin=unq(j);delete j.buffers[0].uri;if(NONRM.test(n))for(const m of j.materials)delete m.normalTexture;
+async function glb(GL,n){const j=await (await fetch('assets/'+n+'/'+n+'.q2.json')).json();const bin=unq(j);delete j.buffers[0].uri;if(NONRM.test(n))for(const m of j.materials)delete m.normalTexture;
  const js=new TextEncoder().encode(JSON.stringify(j));const jl=(js.length+3)&~3,bl=(bin.length+3)&~3,buf=new ArrayBuffer(12+8+jl+8+bl),dv=new DataView(buf),u8=new Uint8Array(buf);
  dv.setUint32(0,0x46546C67,true);dv.setUint32(4,2,true);dv.setUint32(8,buf.byteLength,true);dv.setUint32(12,jl,true);dv.setUint32(16,0x4E4F534A,true);u8.fill(32,20,20+jl);u8.set(js,20);
  dv.setUint32(20+jl,bl,true);dv.setUint32(24+jl,0x004E4942,true);u8.set(bin,28+jl);return GL.parseAsync(buf,'assets/'+n+'/')}
