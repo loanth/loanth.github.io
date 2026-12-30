@@ -60,13 +60,13 @@ export function compactTextures(T, R, gets, { BH = 64, idle = () => true, fast =
   const MIP = new Set([T.LinearMipmapLinearFilter, T.LinearMipmapNearestFilter, T.NearestMipmapLinearFilter, T.NearestMipmapNearestFilter]);
   const F = { [T.NearestFilter]: gl.NEAREST, [T.LinearFilter]: gl.LINEAR, [T.LinearMipmapLinearFilter]: gl.LINEAR_MIPMAP_LINEAR, [T.LinearMipmapNearestFilter]: gl.LINEAR_MIPMAP_NEAREST, [T.NearestMipmapLinearFilter]: gl.NEAREST_MIPMAP_LINEAR, [T.NearestMipmapNearestFilter]: gl.NEAREST_MIPMAP_NEAREST };
   const Wr = { [T.RepeatWrapping]: gl.REPEAT, [T.ClampToEdgeWrapping]: gl.CLAMP_TO_EDGE, [T.MirroredRepeatWrapping]: gl.MIRRORED_REPEAT };
-  let U, vao, fb, rt, pbo, buf, dead = false, job = null, fly = null, hot = false, next = 0, quiet = 0, todo = []; const st = { n: 0, mo: 0, done: false, fast };
+  /* fly : lots en cours sur la carte, dans l'ordre ; quatre d'avance pendant le chargement, un seul en route */
+  const NF = 4, pbs = []; let U, vao, fb, rt, buf, dead = false, job = null, fly = [], hot = false, next = 0, quiet = 0, todo = []; const st = { n: 0, mo: 0, done: false, fast };
   const init = () => {
     if (!gl.getProgramParameter(pg, gl.LINK_STATUS)) { console.warn('compact', gl.getProgramInfoLog(pg)); return false; }
     U = {}; for (const k of ['t', 'lv', 'org', 'y0', 'sz', 'srgb']) U[k] = gl.getUniformLocation(pg, k);
-    vao = gl.createVertexArray(); fb = gl.createFramebuffer(); rt = gl.createTexture(); pbo = gl.createBuffer(); buf = new Uint8Array(BW * BH * 16);
+    vao = gl.createVertexArray(); fb = gl.createFramebuffer(); rt = gl.createTexture(); buf = new Uint8Array(BW * BH * 16);
     gl.bindTexture(gl.TEXTURE_2D, rt); gl.texStorage2D(gl.TEXTURE_2D, 1, gl.RGBA32UI, BW, BH); gl.bindFramebuffer(gl.FRAMEBUFFER, fb); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, rt, 0);
-    gl.bindBuffer(gl.PIXEL_PACK_BUFFER, pbo); gl.bufferData(gl.PIXEL_PACK_BUFFER, BW * BH * 16, gl.STREAM_READ); gl.bindBuffer(gl.PIXEL_PACK_BUFFER, null);
     const ok = gl.checkFramebufferStatus(gl.FRAMEBUFFER) === gl.FRAMEBUFFER_COMPLETE; R.resetState(); return ok;
   };
   const live = () => {
@@ -106,18 +106,19 @@ export function compactTextures(T, R, gets, { BH = 64, idle = () => true, fast =
   const same = b => b.L.every(v => PR.get(v).__webglTexture === b.x) && b.L.map(v => v.version).join() === b.ver;
   /* un lot : plusieurs bandes comprimées côte à côte, relues sans attendre */
   const encode = b => {
+    const pbo = pbs.pop() || gl.createBuffer(); b.out = (b.out || 0) + 1; st.lots = (st.lots || 0) + 1;
     gl.useProgram(pg); gl.bindVertexArray(vao); gl.bindFramebuffer(gl.FRAMEBUFFER, fb); for (const c of [gl.DEPTH_TEST, gl.BLEND, gl.CULL_FACE, gl.SCISSOR_TEST, gl.STENCIL_TEST, gl.SAMPLE_ALPHA_TO_COVERAGE, gl.POLYGON_OFFSET_FILL]) gl.disable(c); gl.colorMask(true, true, true, true);
     gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, b.x); gl.uniform1i(U.t, 0); gl.uniform1i(U.srgb, b.srgb ? 1 : 0);
     const S = []; let x = 0, o = 0;
     while (b.k < b.q.length && x + b.q[b.k].wb <= BW) { const s = b.q[b.k++]; gl.viewport(x, 0, s.wb, s.r); gl.uniform1i(U.lv, s.l); gl.uniform2i(U.org, x, 0); gl.uniform1i(U.y0, s.y); gl.uniform2i(U.sz, s.w, s.h); gl.drawArrays(gl.TRIANGLES, 0, 3); S.push([s, x, o]); x += s.wb; o += s.wb * s.r * 16; }
     gl.bindBuffer(gl.PIXEL_PACK_BUFFER, pbo); gl.bufferData(gl.PIXEL_PACK_BUFFER, BW * BH * 16, gl.STREAM_READ); gl.pixelStorei(gl.PACK_ALIGNMENT, 4); for (const [s, X, O] of S) gl.readPixels(X, 0, s.wb, s.r, gl.RGBA_INTEGER, gl.UNSIGNED_INT, O); gl.bindBuffer(gl.PIXEL_PACK_BUFFER, null);
-    fly = { S, o, f: gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0) }; gl.flush(); R.resetState();
+    fly.push({ b, pbo, S, o, f: gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0) }); gl.flush(); R.resetState();
   };
-  const land = b => {
-    gl.deleteSync(fly.f); gl.bindBuffer(gl.PIXEL_PACK_BUFFER, pbo); gl.getBufferSubData(gl.PIXEL_PACK_BUFFER, 0, buf, 0, fly.o); gl.bindBuffer(gl.PIXEL_PACK_BUFFER, null);
+  const land = () => {
+    const c = fly.shift(), b = c.b; b.out--; gl.deleteSync(c.f); gl.bindBuffer(gl.PIXEL_PACK_BUFFER, c.pbo); gl.getBufferSubData(gl.PIXEL_PACK_BUFFER, 0, buf, 0, c.o); gl.bindBuffer(gl.PIXEL_PACK_BUFFER, null);
     gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, b.y);
-    for (const [s, , O] of fly.S) gl.compressedTexSubImage2D(gl.TEXTURE_2D, s.l, 0, s.y * 4, s.w, Math.min(s.r * 4, s.h - s.y * 4), b.srgb ? ext.COMPRESSED_SRGB_ALPHA_BPTC_UNORM_EXT : ext.COMPRESSED_RGBA_BPTC_UNORM_EXT, buf, O, s.wb * s.r * 16);
-    fly = null; R.resetState();
+    for (const [s, , O] of c.S) gl.compressedTexSubImage2D(gl.TEXTURE_2D, s.l, 0, s.y * 4, s.w, Math.min(s.r * 4, s.h - s.y * 4), b.srgb ? ext.COMPRESSED_SRGB_ALPHA_BPTC_UNORM_EXT : ext.COMPRESSED_RGBA_BPTC_UNORM_EXT, buf, O, s.wb * s.r * 16);
+    if (st.fast) pbs.push(c.pbo); else gl.deleteBuffer(c.pbo); R.resetState(); if (b.k >= b.q.length && !b.out) swap(b);
   };
   let good = false;
   const check = b => {
@@ -146,14 +147,14 @@ export function compactTextures(T, R, gets, { BH = 64, idle = () => true, fast =
   st.kick = () => { next = 0; quiet = 0; st.done = false; todo = []; hot = true; };
   const sweep = () => { for (let i = watch.length; i--;) { const [v, y, off] = watch[i]; if (PR.get(v).__webglTexture !== y) { watch.splice(i, 1); v.removeEventListener('dispose', off); off.call(); } } };
   const step = () => {
-    if (dead) return; if (st.fast) { if (fly || !job && !todo.length) setTimeout(step); else mc.port2.postMessage(0); } else requestAnimationFrame(step);
+    if (dead) return; if (st.fast) { if (fly.length >= NF || !job && !todo.length) setTimeout(step); else mc.port2.postMessage(0); } else requestAnimationFrame(step);
     if (gl.isContextLost()) { st.done = dead = true; return; }
     if (!U) { if (par && !gl.getProgramParameter(pg, par.COMPLETION_STATUS_KHR)) return; if (!init()) st.done = dead = true; return; }
-    if (fly) { if (gl.getSyncParameter(fly.f, gl.SYNC_STATUS) !== gl.SIGNALED) return; land(job); if (job.k >= job.q.length) { swap(job); job = null; } return; }
-    if (!idle()) return;
-    if (job) { encode(job); return; }
+    if (fly.length && gl.getSyncParameter(fly[0].f, gl.SYNC_STATUS) === gl.SIGNALED) { land(); return; }
+    if (fly.length >= (st.fast && good ? NF : 1) || !idle()) return;
+    if (job) { encode(job); if (job.k >= job.q.length) job = null; return; }
     while (todo.length) { const b = todo.shift(); if (same(b)) { job = begin(b); R.resetState(); return; } }
-    const now = performance.now(); if (now < next) return; sweep(); const w = scan(); if (todo.length) { st.done = false; return; }
+    if (fly.length) return; const now = performance.now(); if (now < next) return; sweep(); const w = scan(); if (todo.length) { st.done = false; return; }
     next = now + (w ? st.fast ? 200 : 2500 : 45000); st.done = !w || ++quiet > 3;
   };
   requestAnimationFrame(step); return st;
