@@ -537,7 +537,7 @@ export function farTwin(T) {
   return {
     L,
     add(g, dist, { skip = [], small = .12, big = 1e9 } = {}) {
-      g.updateMatrixWorld(true); const inv = g.matrixWorld.clone().invert(), m4 = new T.Matrix4(), nm = new T.Matrix3(), v = new T.Vector3(), a = new T.Vector3(), b = new T.Vector3(), c = new T.Vector3(), P = [], N = [], C = [], K = [], I = [], parts = [], no = new Set(skip);
+      g.updateMatrixWorld(true); const inv = g.matrixWorld.clone().invert(), m4 = new T.Matrix4(), nm = new T.Matrix3(), v = new T.Vector3(), a = new T.Vector3(), b = new T.Vector3(), c = new T.Vector3(), P = [], N = [], C = [], K = [], I = [], I2 = [], parts = [], no = new Set(skip);
       const walk = o => {
         if (no.has(o) || !o.visible) return;
         if (o.isMesh && !o.children.length && !o.isInstancedMesh && !o.isSkinnedMesh && !Array.isArray(o.material)) {
@@ -546,7 +546,7 @@ export function farTwin(T) {
             m4.multiplyMatrices(inv, o.matrixWorld); nm.getNormalMatrix(m4); const at = new Int32Array(n).fill(-1), X = G.index, cnt = X ? X.count : n, vc = m.vertexColors && A.color, put = i => { if (at[i] >= 0) return at[i]; const k = at[i] = P.length / 3; v.fromBufferAttribute(A.position, i).applyMatrix4(m4); P.push(v.x, v.y, v.z); v.fromBufferAttribute(A.normal, i).applyMatrix3(nm).normalize(); N.push(v.x, v.y, v.z);
               C.push(m.color.r * mc[0] * (vc ? vc.getX(i) : 1), m.color.g * mc[1] * (vc ? vc.getY(i) : 1), m.color.b * mc[2] * (vc ? vc.getZ(i) : 1)); K.push(m.roughness, m.metalness); return k; };
             for (let i = 0; i + 2 < cnt; i += 3) { const p = X ? X.getX(i) : i, q1 = X ? X.getX(i + 1) : i + 1, r = X ? X.getX(i + 2) : i + 2; a.fromBufferAttribute(A.position, p).applyMatrix4(m4); b.fromBufferAttribute(A.position, q1).applyMatrix4(m4); c.fromBufferAttribute(A.position, r).applyMatrix4(m4);
-              const e = Math.max(a.distanceTo(b), b.distanceTo(c), c.distanceTo(a)); if (e < small) continue; b.sub(a); c.sub(a); if (b.cross(c).length() / e < small * .3) continue; I.push(put(p), put(q1), put(r)); }
+              const e = Math.max(a.distanceTo(b), b.distanceTo(c), c.distanceTo(a)); if (e < small) continue; b.sub(a); c.sub(a); const h = b.cross(c).length() / e; if (h < small * .3) continue; I.push(put(p), put(q1), put(r)); if (e > .7 && h > .2) I2.push(at[p], at[q1], at[r]); }
             parts.push(o); return;
           }
         }
@@ -555,9 +555,11 @@ export function farTwin(T) {
       g.children.slice().forEach(walk); if (parts.length < 4) return 0;
       if (!mat) { mat = new T.MeshStandardMaterial({ vertexColors: true, side: T.DoubleSide }); mat.onBeforeCompile = s => { s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec2 rm;varying vec2 vRm;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvRm=rm;'); s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec2 vRm;').replace('#include <roughnessmap_fragment>', 'float roughnessFactor=vRm.x;').replace('#include <metalnessmap_fragment>', 'float metalnessFactor=vRm.y;'); }; mat.customProgramCacheKey = () => 'twin1'; }
       const G = new T.BufferGeometry(), f = (k, w, s) => G.setAttribute(k, new T.Float32BufferAttribute(w, s)); f('position', P, 3); f('normal', N, 3); f('color', C, 3); f('rm', K, 2); G.setIndex(I); G.computeBoundingSphere();
+      /* au-delà de 450 m : mêmes sommets, sans les triangles plus petits qu'un pixel ou deux */
+      let g2 = null; if (I.length > 24e3 && I2.length < I.length * .8) { g2 = new T.BufferGeometry(); for (const k in G.attributes) g2.setAttribute(k, G.attributes[k]); g2.setIndex(I2); g2.boundingSphere = G.boundingSphere; }
       const o = new T.Mesh(G, mat); o.userData.net = 1; o.visible = false; g.add(o); const w = G.boundingSphere.center.clone().applyMatrix4(g.matrixWorld);
-      L.push({ o, parts, w, r: G.boundingSphere.radius, dist, far: false, t: I.length / 3 }); return parts.length;
+      L.push({ o, g1: G, g2, t2: I2.length / 3, vf: false, parts, w, r: G.boundingSphere.radius, dist, far: false, t: I.length / 3 }); return parts.length;
     },
-    run(p) { for (const e of L) { const far = Math.hypot(e.w.x - p.x, e.w.z - p.z) - e.r > e.dist + (e.far ? -6 : 0); if (far === e.far) continue; e.far = far; e.o.visible = far; for (const o of e.parts) o.visible = !far; } }
+    run(p) { for (const e of L) { const d = Math.hypot(e.w.x - p.x, e.w.z - p.z) - e.r, far = d > e.dist + (e.far ? -6 : 0); if (e.g2) { const vf = d > 450 + (e.vf ? -15 : 0); if (vf !== e.vf) { e.vf = vf; e.o.geometry = vf ? e.g2 : e.g1; } } if (far === e.far) continue; e.far = far; e.o.visible = far; for (const o of e.parts) o.visible = !far; } }
   };
 }

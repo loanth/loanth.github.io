@@ -2609,11 +2609,11 @@ function* deco(){
    FARB.push(()=>{DECO.sci=sciBuild({T,S,ARCH,LM,QL,MOB,RM,emis,mergeGeometries,TX,A:SCI,hAt:TX.hAt||hAtG})});
    FARB.push(()=>{DECO.envol=envolBuild({T,S,LM,QL,MOB,RM,mergeGeometries,A:ENV,hAt:TX.hAt||hAtG})});
    FARB.push(()=>{DECO.moi=moissonBuild({T,S,ARCH,LM,QL,MOB,RM,emis,mergeGeometries,A:MOI,hAt:TX.hAt||hAtG})});
-   FARB.push(()=>{const c=LM.cv(64,64),x=c.getContext('2d'),q=x.createRadialGradient(32,32,0,32,32,32);for(let k=0;k<=10;k++)q.addColorStop(k/10,`rgba(255,255,255,${Math.pow(1-k/10,2.4).toFixed(3)})`);x.fillStyle=q;x.fillRect(0,0,64,64);const TRF=traficBuild({T,S,QL,MOB,SP,TG,N,L,W,emis,dot:LM.tx(c)});if(!RM)DECO.traf=window.__traf=TRF;
+   FARB.push(()=>{const c=LM.cv(64,64),x=c.getContext('2d'),q=x.createRadialGradient(32,32,0,32,32,32);for(let k=0;k<=10;k++)q.addColorStop(k/10,`rgba(255,255,255,${Math.pow(1-k/10,2.4).toFixed(3)})`);x.fillStyle=q;x.fillRect(0,0,64,64);const TRF=traficBuild({T,S,R,QL,MOB,SP,TG,N,L,W,emis,dot:LM.tx(c)});if(!RM)DECO.traf=window.__traf=TRF;
     // ciné-parc : reprend les carrosseries de la circulation ; l'écran montre les projets l'un après l'autre
-    DECO.cin=cineBuild({T,S,LM,QL,MOB,RM,emis,mergeGeometries,tex,A:CIN,cars:TRF.V.slice(0,5).map(v=>v.m.geometry),grav:TX.grav,film:(pos,SC)=>{const t=new T.CanvasTexture(document.createElement('canvas')),c1=document.createElement('canvas'),x1=c1.getContext('2d',{willReadFrequently:true}),al=PROJ.map((_,j)=>shot(j,0));c1.width=c1.height=1;t.colorSpace=T.SRGBColorSpace;t.anisotropy=ANI;
+    DECO.cin=cineBuild({T,S,LM,QL,MOB,RM,emis,mergeGeometries,tex,A:CIN,cars:TRF.V.slice(0,5).map(v=>v.far),atlas:TRF.atlas,grav:TX.grav,film:(pos,SC)=>{const t=new T.CanvasTexture(document.createElement('canvas')),c1=document.createElement('canvas'),x1=c1.getContext('2d',{willReadFrequently:true}),al=PROJ.map((_,j)=>shot(j,0));c1.width=c1.height=1;t.colorSpace=T.SRGBColorSpace;t.anisotropy=ANI;
      PST.add(t,pos,al[0],function(x,w,h,im){const j=this.k||0,p=PROJ[j];filmImage(x,w,h,im,{t:p[0],k:p[2],n:j+1,N:PROJ.length});if(im){x1.drawImage(im,0,0,1,1);const q=x1.getImageData(0,0,1,1).data;SC.value.setRGB(.25+q[0]/340,.25+q[1]/340,.3+q[2]/340)}},RM?null:al);return t}})});
-   FARB.push(()=>{DECO.mxt=window.__mxt=crossBuild({T,S,R,LM,QL,MOB,RM,cam,mergeGeometries,A:MXT,hAt:TX.hAt||hAtG,van:DECO.traf&&DECO.traf.V[4].m.geometry,dirt:TX.grav})});
+   FARB.push(()=>{DECO.mxt=window.__mxt=crossBuild({T,S,R,LM,QL,MOB,RM,cam,mergeGeometries,A:MXT,hAt:TX.hAt||hAtG,van:DECO.traf&&DECO.traf.V[4].cuit,dirt:TX.grav})});
    FARB.push(()=>{DECO.biv=bivBuild({T,S,LM,QL,MOB,RM,emis,A:BIV,hAt:TX.hAt||hAtG})});
    FARB.push(()=>{DECO.pla=placeBuild({T,S,ARCH,LM,QL,MOB,RM,emis,mergeGeometries,tileRoofG,A:PLA,hAt:TX.hAt||hAtG})});
    FARB.push(()=>abbayeBuild({T,S,ARCH,LM,QL,MOB,RM,emis,mergeGeometries,tileRoofG,tex,grav:TX.grav,A:ABB,hAt:TX.hAt||hAtG}));

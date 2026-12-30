@@ -9,7 +9,7 @@ export function envolPlan({SP,SD,N}){const i=Math.round(UE*N),p=SP[i],s=SD[i],x=
  for(const a of[-48,-60,-72,-84,-96])for(const b of[2,14,24]){const [X,Z]=P(a,b);ex.push({x:X,z:Z,r:7,y:0,flat:false,pre:true})}for(let a=-36;a<=36;a+=12){const [X,Z]=P(a,28);ex.push({x:X,z:Z,r:5,y:0,flat:false,pre:true})}
  return{x,z,py:y-.2,ry,ex,mow:[{x,z,r:Math.hypot(38,22)+3,flat:true,box:[c,-n,22,38,38]}]}}
 
-export function envolBuild(o){const {T,S,LM,QL,MOB,RM,mergeGeometries,A,hAt}=o,V3=T.Vector3,M4=T.Matrix4,g=new T.Group();g.position.set(A.x,A.py,A.z);g.rotation.y=A.ry;g.userData.loin=1;S.add(g);g.updateMatrixWorld();
+export function envolBuild(o){const {T,S,LM,QL,MOB,RM,mergeGeometries,A,hAt}=o,V3=T.Vector3,M4=T.Matrix4,g=new T.Group();g.position.set(A.x,A.py,A.z);g.rotation.y=A.ry;g.userData.loin=1;g.userData.twin=1;S.add(g);g.updateMatrixWorld();
  let sd=91;const rr=()=>(sd=(sd*16807)%2147483647)/2147483647,mul=(a,b)=>new M4().multiplyMatrices(a,b),mx=(...a)=>LM.mx(...a).clone(),I=new M4(),tv=new V3(),gy=(x,z)=>{tv.set(x,0,z).applyMatrix4(g.matrixWorld);return hAt(tv.x,tv.z)-A.py},
  bx=(b,M,w,h,d,x,y,z,c,rx=0,ry=0,rz=0)=>b.add(new T.BoxGeometry(w,h,d),c,mul(M,LM.mx(x,y,z,rx,ry,rz)),.02),cy=(b,M,r0,r1,h,x,y,z,c,n=12,rx=0,rz=0)=>b.add(new T.CylinderGeometry(r0,r1,h,n),c,mul(M,LM.mx(x,y,z,rx,0,rz)),0),
  bar=(b,M,a,e,t,c,n=5)=>{const p=new V3(...a),d=new V3(...e).sub(p),l=d.length(),m=new M4().compose(p.addScaledVector(d,.5),new T.Quaternion().setFromUnitVectors(new V3(0,1,0),d.normalize()),new V3(1,1,1));b.add(new T.CylinderGeometry(t,t,l,n,1),c,mul(M,m),0)},
