@@ -3357,11 +3357,19 @@ function setRung(i){RGI=AD.r=Math.max(0,Math.min(RG.length-1,i));setLV(RG[RGI][0
 const fitRung=(dt,goal,from=RGI)=>{let j=from;while(j<RG.length-1&&dt*RC[j]/RC[RGI]>goal)j++;return j};
 setRung(0);
 /* avant le départ : quelques images chronométrées jusqu'au bout par la carte graphique, pour partir tout de suite au bon cran */
+/* répétition : la route entière est parcourue une fois avant le départ, sur la vraie carte graphique. Tout y passe (images, reflets, ombres, affiches), et le réglage de qualité est choisi d'après les endroits les plus lourds */
+const REH={g:0,n:0};async function rehearse(step){const g=R.getContext(),px=new Uint8Array(4),t0=performance.now(),G=[],p0=cam.position.clone(),q0=cam.quaternion.clone(),b0=bike.position.clone(),N1=SP.length-1,K=44;
+ const go=async(u,n)=>{const i=Math.min(N1-9,Math.floor(u*N1)),a=SP[i],b=SP[i+8];cam.position.copy(a).add(V(0,2.6,0));cam.lookAt(b.x,b.y+1.2,b.z);bike.position.copy(SP[Math.min(N1,i+1)]);cam.updateMatrixWorld();day(u);updEnv(u,true);for(let k=0;k<16;k++)TC.run(cam,innerHeight*DPR);
+  let d=0;for(let k=0;k<n;k++){R.shadowMap.needsUpdate=true;const t=performance.now();render();g.readPixels(0,0,1,1,g.RGBA,g.UNSIGNED_BYTE,px);d=performance.now()-t}await breathe();return d};
+ for(let k=0;k<=K;k++){G.push(await go(.97*k/K,2));step(k/K);if(performance.now()-t0>9000)break}
+ for(let k=0;k<30&&performance.now()-t0<11000;k++){PST.run(SP[0]);await new Promise(r=>setTimeout(r,16))}
+ cam.position.copy(p0);cam.quaternion.copy(q0);bike.position.copy(b0);cam.updateMatrixWorld();day(0);updEnv(0,true);await go(0,3);cam.position.copy(p0);cam.quaternion.copy(q0);bike.position.copy(b0);
+ REH.n=G.length;if(G.length>8){G.sort((a,b)=>a-b);REH.g=G[Math.floor(G.length*.85)]}}
 async function calib(){if(AD.hold>5)return;const g=R.getContext(),px=new Uint8Array(4);let m=1e9,gp=1e9,cp=1e9;for(let i=0;i<7;i++){const t=performance.now();render();const c=performance.now()-t;g.readPixels(0,0,1,1,g.RGBA,g.UNSIGNED_BYTE,px);const d=performance.now()-t;
   /* la 1re vide la file d'attente : non comptée. Processeur et carte graphique travaillent en même temps : on les juge séparément */
   if(i){m=Math.min(m,d);cp=Math.min(cp,c);gp=Math.min(gp,Math.max(d-c,d*.35))}AD.cal=m;AD.calG=gp;AD.calC=cp;if(m<1e9&&m>120)break;await breathe()}
  /* départ au plus beau cran que la machine tient, avec une marge ; carte très rapide : image plus nette que le plafond habituel */
- const j=Math.max(fitRung(gp/1000,.0105),cp>22?3:cp>13?1:0);if(!j&&gp<5&&QL>0){PXB=Math.min(2,8/gp);DPR0=dprMax()}setRung(j);AD.st=j}
+ if(REH.g)gp=Math.max(gp,Math.min(gp*2.5,REH.g-cp*.5));const j=Math.max(fitRung(gp/1000,.0105),cp>22?3:cp>13?1:0);if(!j&&gp<5&&QL>0){PXB=Math.min(2,8/gp);DPR0=dprMax()}setRung(j);AD.st=j}
 /* pendant le trajet : moyenne sur une seconde, sans les pires images (accrocs isolés) ; on descend d'un coup au cran qui convient, on remonte cran par cran */
 AD.f=[];AD.floor=0;AD.cpu=0;
 function adapt(rdt){if(document.hidden||prWarm)return;AD.hold-=rdt;if(AD.hold>0){AD.f.length=0;AD.t=0;return}AD.f.push(rdt);AD.t+=rdt;if(AD.t<.9||AD.f.length<4)return;
@@ -3377,7 +3385,7 @@ function adapt(rdt){if(document.hidden||prWarm)return;AD.hold-=rdt;if(AD.hold>0)
   const low=GPT.ms&&GPT.ms<9?Math.max(3,AD.st||0):window.__lod!==1&&(fps>18||(AD.vs=(AD.vs||0)+1)<3)?Math.min(last,(AD.st||0)+2):last;if(RGI>=low&&low<last){AD.bad=0;return}
   if(RGI<last){setRung(Math.min(low,Math.max(c30?Math.min(last,RGI+2):RGI+1,fps>=50||fps>20&&window.__lod!==1?RGI+1:fitRung(dt,.0155,RGI+1))));AD.hold=.7}
   else if(fps<24){if(++AD.bad>=3&&!AD.asked){AD.asked=true;slowAsk()}}else AD.bad=0}
- else{AD.n30=0;AD.bad=0;if(fps>57&&RGI>AD.floor&&!(window.__stg&&window.__stg.left)){/* de la marge mesurée : on monte vite ; sinon prudemment */const sure=GPT.ms&&GPT.ms*RC[RGI-1]/RC[RGI]<9&&AD.cpu<9;if(++AD.ok>=(sure?2:5)){setRung(RGI-1);AD.up=now;AD.ok=0;AD.hold=.7}}else AD.ok=0}}
+ else{AD.n30=0;AD.bad=0;if(fps>57&&RGI>AD.floor&&!(window.__stg&&window.__stg.left)){/* de la marge mesurée : on monte vite ; sinon prudemment */const sure=GPT.ms&&GPT.ms*RC[RGI-1]/RC[RGI]<9&&AD.cpu<9;if(RGI<=(AD.st||0)&&now-(AD.go||0)<3e4)return;if(++AD.ok>=(sure?2:5)){setRung(RGI-1);AD.up=now;AD.ok=0;AD.hold=.7}}else AD.ok=0}}
 function slowAsk(){const d=document.createElement('div');d.className='slow';d.setAttribute('role','alertdialog');d.setAttribute('aria-label','Affichage lent');
  d.innerHTML='<p><b>Ton ordinateur a du mal avec la 3D.</b> Tu peux passer en qualité basse ou lire la version roadbook.</p><div class="row"></div>';const row=d.querySelector('.row');
  const b=(t,f,c)=>{const e=document.createElement('button');e.type='button';e.className='btn'+(c?' go':'');e.textContent=t;e.onclick=f;row.appendChild(e)};
@@ -3537,6 +3545,8 @@ async function glb(GL,n){const j=await (await fetch('assets/'+n+'/'+n+'.q.json')
  const js=new TextEncoder().encode(JSON.stringify(j));const jl=(js.length+3)&~3,bl=(bin.length+3)&~3,buf=new ArrayBuffer(12+8+jl+8+bl),dv=new DataView(buf),u8=new Uint8Array(buf);
  dv.setUint32(0,0x46546C67,true);dv.setUint32(4,2,true);dv.setUint32(8,buf.byteLength,true);dv.setUint32(12,jl,true);dv.setUint32(16,0x4E4F534A,true);u8.fill(32,20,20+jl);u8.set(js,20);
  dv.setUint32(20+jl,bl,true);dv.setUint32(24+jl,0x004E4942,true);u8.set(bin,28+jl);return GL.parseAsync(buf,'assets/'+n+'/')}
+/* ?mesure : relevé des à-coups, affiché à l'écran seulement */
+const MES=/[?&]mesure\b/.test(location.search)?await import('./mesure.js').catch(()=>null):null;
 async function boot(){
  const LM=new T.LoadingManager();LM.onProgress=(u,l,t)=>{if(!BLD.scn)prog(5+l/t*19)};
  const TL=new T.TextureLoader(LM),GL=new GLTFLoader(LM);
@@ -3586,14 +3596,14 @@ async function boot(){
   const lim=ms=>new Promise(r=>setTimeout(r,ms)),hP=hires();await Promise.race([hP,lim(9000)]);load(91);
   const cP=hP.then(async()=>{const e=R.getContext().getExtension('WEBGL_debug_renderer_info');if(!window.__bc&&/swiftshader|llvmpipe|software|basic render/i.test(e?R.getContext().getParameter(e.UNMASKED_RENDERER_WEBGL):''))return;const{compactTextures}=await import('./compact.js');const c=window.__cpt=compactTextures(T,R,()=>[S],{BH:QL>1?64:QL?32:16,fast:!BLD.all});if(!c)return;while(!c.done)await lim(50)}).catch(e=>console.warn('compact',e));
   await Promise.race([cP,lim(8000)]);if(window.__cpt)window.__cpt.fast=false;load(95);
-  try{const n=await warmDraw(T,R,S,cam,()=>rtM,TC,p=>load(95+4*p));window.__wn=n}catch(e){console.warn('tour',e)}
-  SLIM.free();try{render();await calib()}catch(e){console.warn('calibrage',e)}window.__lod=1;BLD.all=true;performance.mark('pret');
-  prog(100);goB.disabled=muteB.disabled=false;goB.textContent='Démarrer le moteur';goB.focus()});
+  try{const n=await warmDraw(T,R,S,cam,()=>rtM,TC,p=>load(95+2*p));window.__wn=n}catch(e){console.warn('tour',e)}
+  SLIM.free();try{const e=R.getContext().getExtension('WEBGL_debug_renderer_info');if(window.__reh||!/swiftshader|llvmpipe|software|basic render/i.test(e?R.getContext().getParameter(e.UNMASKED_RENDERER_WEBGL):''))await rehearse(p=>load(97+2.9*p));render();await calib()}catch(e){console.warn('calibrage',e)}window.__lod=1;BLD.all=true;performance.mark('pret');
+  if(MES)MES.default({R,AD,GT:GPT,QL,get:()=>({started,u:s/L})});prog(100);goB.disabled=muteB.disabled=false;goB.textContent='Démarrer le moteur';goB.focus()});
  const idle=window.requestIdleCallback||(f=>setTimeout(f,1));setTimeout(()=>idle(()=>PRJ.forEach((p,j)=>{if(!PMOD[p.k])import('./env/'+p.k+'.js').then(m=>PMOD[p.k]=PMOD[p.k]||m).catch(()=>{})})),9000);
 /* lien direct vers une section (#parcours, #competences…) : on y va sans la cinématique de départ */
  const HS={parcours:'parcours',competences:'comp',projets:'projets',services:'services',contact:'contact'},HR=Object.fromEntries(Object.entries(HS).map(([k,v])=>[v,k]));
  window.ltHash=()=>HR[window.__act]?'#'+HR[window.__act]:'';
- const go=snd=>{audio(snd);started=true;document.body.classList.add('go');const S=SECS.find(x=>x.id===HS[location.hash.slice(1)]);if(S){cine=-1;setTimeout(()=>window.__to(S.a+.006),30)}else if(/^#projet-\d+$/.test(location.hash)){const j=+location.hash.slice(8)-1;if(j>=0&&j<PROJ.length){cine=-1;setTimeout(()=>{window.__to(PF[j]-.02);setTimeout(()=>enterPR(j),300)},30)}}else if(!RM)cine=0;$('#start').classList.add('off')};
+ const go=snd=>{audio(snd);started=true;AD.go=performance.now();AD.hold=Math.max(AD.hold,2.5);document.body.classList.add('go');const S=SECS.find(x=>x.id===HS[location.hash.slice(1)]);if(S){cine=-1;setTimeout(()=>window.__to(S.a+.006),30)}else if(/^#projet-\d+$/.test(location.hash)){const j=+location.hash.slice(8)-1;if(j>=0&&j<PROJ.length){cine=-1;setTimeout(()=>{window.__to(PF[j]-.02);setTimeout(()=>enterPR(j),300)},30)}}else if(!RM)cine=0;$('#start').classList.add('off')};
  const st=(b,snd)=>{if(goB.disabled)return;goB.disabled=muteB.disabled=true;allP.then(()=>go(snd))};
  goB.onclick=()=>st(goB,true);muteB.onclick=()=>st(muteB,false)}
 const MODELS={},BLD={};
