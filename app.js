@@ -3166,7 +3166,10 @@ async function enterPR(j){if(prBusy||j<0)return;prBusy=true;VOF=VOFa=0;cam.clear
  const dots=$('#pr-dots');dots.textContent='';PRD.shots.forEach((s,i)=>{const b=document.createElement('button');b.type='button';b.title=(i+1)+' · '+(s.c||'');b.setAttribute('aria-label','Capture '+(i+1)+(s.c?' : '+s.c:''));b.onclick=()=>openLB(i);dots.appendChild(b)});
  $('#pr-g').hidden=!PRD.shots.length;$('#pr-g').textContent='Voir les captures ('+PRD.shots.length+')';
  prE.hidden=false;prE.classList.remove('mini');clearTimeout(PRD.mt);PRD.mt=setTimeout(()=>prE.classList.add('mini'),9000);cam.position.set(0,0,0);PRD.cam=null;setTimeout(()=>fadeE.classList.remove('on'),120);$('#pr-x').focus();prBusy=false;setTimeout(()=>{if(PRD.on){prefPR(j+1);prefPR(j-1)}},1500)}
-window.__pr=j=>enterPR(j);window.__prU=u=>{PRD.u=u;PRD.cam=null;PRD.intro=1};window.__prYaw=a=>{yawT=yaw=a;yawIdle=-1e9};window.__prV=v=>{PRD.v=v;PRD.man=1e9};window.__prx=()=>exitPR();
+window.__pr=j=>enterPR(j);
+/* garage : changer de moto à tout moment */
+let GRG=null;const ouvreG=()=>(GRG||(GRG=import('./env/garage.js').then(m=>m.default(prG())))).then(g=>g.ouvre()).catch(e=>{GRG=null;console.warn('garage',e)});$('#gar-b').onclick=e=>{e.stopPropagation();ouvreG()};
+addEventListener('keydown',e=>{if(e.code!=='KeyG'||e.repeat||e.ctrlKey||e.metaKey||!started||(e.target.closest&&e.target.closest('input,textarea')))return;ouvreG()});window.__garage=ouvreG;window.__prU=u=>{PRD.u=u;PRD.cam=null;PRD.intro=1};window.__prYaw=a=>{yawT=yaw=a;yawIdle=-1e9};window.__prV=v=>{PRD.v=v;PRD.man=1e9};window.__prx=()=>exitPR();
 function exitPR(){if(!PRD.on||prBusy)return;closeLB();fadeE.classList.add('on');setTimeout(()=>{PRS.remove(bike);S.add(bike);bike.userData.bs.visible=QL===0;const P=PRS;PRS=null;PRD.on=false;prDispose(P);if(PRD.fb){FOGU.fogSunD.value.copy(PRD.fb[0]);FOGU.fogSunC.value.copy(PRD.fb[1]);FOGU.fogHg.value.copy(PRD.fb[2])}prE.hidden=true;document.body.classList.remove('pr-on');document.documentElement.classList.remove('pr-lock');if(PRD.j!==PRD.j0)window.__to(PF[PRD.j]-.015);window.__snap=1;setTimeout(()=>fadeE.classList.remove('on'),150)},380)}
 // lightbox for the screens
 const capE=$('#pr-cap'),capN=$('#pr-cn'),capT=$('#pr-ct');capE.onclick=()=>openLB(PRD.capI);

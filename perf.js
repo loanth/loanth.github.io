@@ -118,12 +118,12 @@ export function tinyCuller(T, S) {
       for (const e of E) { ask(A, e.l, e.l.cell, e.o); if (e.l.mid) ask(B, e.l, e.l.mid, e.o); }
       for (const e of E) { const g = await A.get(e.l.g0); if (g) e.l.g = g; else e.l.no = 1; if (e.l.mid) e.l.m = await B.get(e.l.g0); }
     },
-    maskOf: o => { const e = L && L.find(e => e.o === o); return e ? e.m : o.layers.mask; },
+    maskOf: o => { const e = L && L.find(e => e.o === o); return o.userData.hors ? 0 : e ? e.m : o.layers.mask; },
     *variants() { for (const e of L || []) if (e.l) for (const g of [e.l.g, e.l.m]) if (g) yield [e.o, g]; },
     /* f(position caméra) : appelé à chaque image */
     each(f) { SC.push(f); },
     scan() {
-      if (L) for (const e of L) { e.o.layers.mask = e.m; if (e.l && (e.l.g || e.l.m)) e.o.geometry = e.l.g0; }
+      if (L) for (const e of L) { e.o.layers.mask = e.o.userData.hors ? 0 : e.m; if (e.l && (e.l.g || e.l.m)) e.o.geometry = e.l.g0; }
       L = []; S.traverse(o => {
         if (!(o.isMesh || o.isLine) || !o.frustumCulled || !o.layers.mask || !o.material || [].concat(o.material).some(m => m.isShaderMaterial)) return;
         if (o.isInstancedMesh) { if (!o.boundingSphere) o.computeBoundingSphere(); } else if (!o.geometry.boundingSphere) o.geometry.computeBoundingSphere();
@@ -136,7 +136,7 @@ export function tinyCuller(T, S) {
       for (const f of SC) f(c);
       for (let n = Math.min(L.length, 240); n--;) {
         const e = L[i = (i + 1) % L.length], o = e.o; s.copy(o.isInstancedMesh ? o.boundingSphere : o.geometry.boundingSphere).applyMatrix4(o.matrixWorld);
-        o.layers.mask = s.radius >= 0 && s.radius * k < s.center.distanceTo(c) * e.t * (e.p ? Math.min(C, 1.2) : C) ? 0 : e.m; // moto et pilote (pres) : jamais allégés jusqu'à perdre le casque
+        o.layers.mask = o.userData.hors || s.radius >= 0 && s.radius * k < s.center.distanceTo(c) * e.t * (e.p ? Math.min(C, 1.2) : C) ? 0 : e.m; // moto et pilote (pres) : jamais allégés jusqu'à perdre le casque
         if (e.l && (e.l.g || e.l.m)) { // trois niveaux : complet, intermédiaire, lointain ; petite marge pour ne pas osciller
           const l = e.l, d = s.center.distanceTo(c) - s.radius, G = o.geometry, h = x => d > (x * k / PX) / C * (G === l.g0 ? 1 : G === l.g || x === l.mid ? .94 : 1);
           o.geometry = l.g && h(l.cell) ? l.g : l.m && h(l.mid) ? l.m : l.g0;
