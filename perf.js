@@ -648,3 +648,17 @@ export function farTwin(T) {
     run(p) { for (const e of L) { const d = Math.hypot(e.w.x - p.x, e.w.z - p.z) - e.r, far = d > e.dist + (e.far ? -6 : 0); if (e.g2) { const vf = d > 450 + (e.vf ? -15 : 0); if (vf !== e.vf) { e.vf = vf; e.o.geometry = vf ? e.g2 : e.g1; } } if (far === e.far) continue; e.far = far; e.o.visible = far; for (const o of e.parts) o.visible = !far; } }
   };
 }
+
+/* Images peintes par le site : une fois sur la carte graphique, la copie en mémoire vive ne sert plus. On n'y garde qu'une référence faible :
+   si un décor repeint encore cette image, il la tient lui-même et rien ne change ; sinon le navigateur la libère. */
+export function freeCanvas(T, R, S) {
+  const PR = R.properties, seen = new Set(), st = { n: 0, mo: 0, refs: [], manque: 0 };
+  const add = t => {
+    if (!t || !t.isTexture || !t.source || seen.has(t.source)) return; const c = t.source.data, p = PR.get(t); if (!(c instanceof HTMLCanvasElement) || !p.__webglTexture || p.__version !== t.version) return;
+    seen.add(t.source); const w = c.width, h = c.height, r = new WeakRef(c), vide = { width: w, height: h };
+    Object.defineProperty(t.source, 'data', { configurable: true, get: () => r.deref() || (st.manque++, vide), set(v) { Object.defineProperty(this, 'data', { value: v, writable: true, configurable: true }); } });
+    st.n++; st.mo += w * h * 4 / 1048576; st.refs.push(r);
+  }, um = u => { for (const k in u) { const v = u[k] && u[k].value; Array.isArray(v) ? v.forEach(add) : add(v); } }, M = new Set();
+  S.traverse(o => { for (const m of [].concat(o.material || [], o.customDepthMaterial || [])) { if (M.has(m)) continue; M.add(m); for (const k in m) add(m[k]); if (m.uniforms) um(m.uniforms); const p = PR.get(m); if (p.uniforms) um(p.uniforms); } });
+  return st;
+}
