@@ -67,7 +67,11 @@ for(const c of document.querySelectorAll('.chips'))c.innerHTML=c.dataset.c.split
 
 /* ---------- renderer ---------- */
 const cv=$('#c');
-const R=window.__R=new T.WebGLRenderer({canvas:cv,antialias:false,powerPreference:'high-performance'});R.debug.checkShaderErrors=/[?&]debug\b/.test(location.search);R.useLegacyLights=true;
+/* carte graphique occupée ou pilote qui redémarre : on réessaie, avec d'autres réglages, avant d'abandonner */
+let glWhy='';cv.addEventListener('webglcontextcreationerror',e=>{glWhy=e.statusMessage||glWhy});
+const mkR=()=>{for(const p of['high-performance','default','low-power'])try{return new T.WebGLRenderer({canvas:cv,antialias:false,powerPreference:p})}catch(e){glWhy=glWhy||e.message}};
+let R0=mkR();for(const w of[600,1800])if(!R0){await new Promise(r=>setTimeout(r,w));R0=mkR()}if(!R0)throw new Error('WebGL indisponible. '+glWhy);
+const R=window.__R=R0;R.debug.checkShaderErrors=/[?&]debug\b/.test(location.search);R.useLegacyLights=true;
 const MOBUI=matchMedia('(pointer:coarse)').matches||Math.min(innerWidth,innerHeight)<700;
 /* niveau de qualité : 2 haute, 1 moyenne, 0 basse. Choix manuel (localStorage lt-q) ou détection : carte graphique, cœurs, mémoire */
 const QL=window.__QL=window.ltQ!=null?window.ltQ:(()=>{let o=null;try{o=localStorage.getItem('lt-q')}catch(e){}if(o==='0'||o==='1'||o==='2')return +o;
