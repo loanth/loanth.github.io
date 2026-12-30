@@ -21,6 +21,7 @@ import {REL_U,relSide,relaisPlan,relaisBuild} from './relais.js';
 import {AERO_IN,aeroPlan,aeroBuild} from './aero.js';
 import {SCI_IN,sciPlan,sciBuild} from './scierie.js';
 import {moissonPlan,moissonBuild} from './moisson.js';
+import {pontBuild} from './pont.js';
 import {crossPlan,crossBuild} from './cross.js';
 import {bivPlan,bivBuild} from './bivouac.js';
 import {cinePlan,cineBuild,filmImage} from './cine.js';
@@ -2511,73 +2512,11 @@ function* deco(){
  // village rubble stone: Poly Haven old_stone_wall (CC0) photo texture swapped in once loaded (same defines → no recompilation)
  if(QL>0){stoneM.vertexColors=true;const ld=new T.TextureLoader();ld.load('assets/ph/old_stone_wall_diff.webp',t=>{t.colorSpace=T.SRGBColorSpace;t.wrapS=t.wrapT=T.RepeatWrapping;t.anisotropy=ANI;stoneM.map=t;stoneM.color.setRGB(1.18,1.1,1.02)});
   ld.load('assets/ph/old_stone_wall_nor_gl.webp',t=>{t.wrapS=t.wrapT=T.RepeatWrapping;t.anisotropy=ANI;stoneM.normalMap=t;stoneM.normalScale.set(1.4,1.4)})}
- const pyS=dzStone(512,512,{seed:3,rows:9,sw:110,pal:[[168,164,156],[150,146,140],[184,178,168],[160,152,140]],mortar:'#5d5a54',str:2.2}),pylM=new T.MeshStandardMaterial({map:pyS.map,normalMap:pyS.nrm,normalScale:new T.Vector2(.9,.9),roughness:.92});
  const wdT=dzWood(),detM=new T.MeshStandardMaterial({map:wdT.map,normalMap:wdT.nrm,vertexColors:true,roughness:.85});
  gorgeCliffs();
  /* --- suspension bridge --- */
  yield;{const g=new T.Group();S.add(g);DECO.pont=g;const ry=GBR.y,i0=at(DU.bridge-.0125),i1=at(DU.bridge+.0125);
-  const steel=new T.MeshStandardMaterial({color:0x3b3f45,metalness:.75,roughness:.45}),red=new T.MeshStandardMaterial({color:0x9a3220,metalness:.55,roughness:.5});
-  // deck: steel box under the asphalt + lattice side trusses
-  const strip=(a,b,ya,yb,flip)=>{const pos=[],uv=[],idx=[];let d=0;for(let i=i0;i<=i1;i++){if(i>i0)d+=SP[i].distanceTo(SP[i-1]);const p=SP[i],s=SD[i];pos.push(p.x+s.x*a,p.y+ya,p.z+s.z*a,p.x+s.x*b,p.y+yb,p.z+s.z*b);uv.push(d/4,0,d/4,1);if(i<i1){const k=(i-i0)*2;flip?idx.push(k,k+2,k+1,k+1,k+2,k+3):idx.push(k,k+1,k+2,k+1,k+3,k+2)}}
-   const q=new T.BufferGeometry();q.setAttribute('position',new T.Float32BufferAttribute(pos,3));q.setAttribute('uv',new T.Float32BufferAttribute(uv,2));q.setIndex(idx);q.computeVertexNormals();return q};
-  const trT=tex(512,128,(x,w,h)=>{x.clearRect(0,0,w,h);x.strokeStyle='#8e2a1c';x.lineWidth=12;x.strokeRect(6,6,w-12,h-12);x.lineWidth=8;for(let k=0;k<4;k++){x.beginPath();x.moveTo(k*128,8);x.lineTo(k*128+128,h-8);x.moveTo(k*128+128,8);x.lineTo(k*128,h-8);x.stroke()}});trT.wrapS=T.RepeatWrapping;
-  const trM=new T.MeshStandardMaterial({map:trT,alphaTest:.5,side:T.DoubleSide,metalness:.4,roughness:.55});
-  const dk=new dzBag();for(const sd of[-1,1]){const a=sd*(W+2.55);dk.add(strip(a,a,-2.2,.02))}
-  const trus=dk.mesh(trM);if(QL===0)g.add(trus);
-  // QL>0: real riveted Warren trusses under the deck, 3D railings, dressed-stone pylons (Poly Haven sandstone_blocks_05)
-  if(QL>0){const gus=[],segs=[],rails=[],Z1=V(0,0,1),dv=V(0,0,0),q=new T.Quaternion(),m4=new T.Matrix4(),seg=(L_,a2,b2,t,t2)=>L_.push([a2.clone(),b2.clone(),t,t2??t]);
-   const at2=(f,lat,y)=>{const ix=Math.round(lerp(i0,i1,f)),p=SP[ix],sd=SD[ix];return V(p.x+sd.x*lat,p.y+y,p.z+sd.z*lat)};const np=Math.round(SP[i0].distanceTo(SP[i1])/2.6);
-   for(const sd of[-1,1]){const lat=sd*(W+2.55);for(let k=0;k<np;k++){const f0=k/np,f1=(k+1)/np,T0=at2(f0,lat,-.3),T1=at2(f1,lat,-.3),B0=at2(f0,lat,-2.1),B1=at2(f1,lat,-2.1);
-     seg(segs,T0,T1,.34,.42);seg(segs,B0,B1,.34,.42);for(const [yy,ff] of[[-.3,f0],[-2.1,f0]])for(const e2 of[-1,1]){const c0=at2(ff,lat+e2*.18,yy),dd=at2(f1,lat+e2*.18,yy).sub(c0).normalize();gus.push([c0.clone().addScaledVector(dd,-.36),c0.clone().addScaledVector(dd,.36),.02,.6])}seg(segs,B0,T0,.2);seg(segs,k%2?B0:T0,k%2?T1:B1,.18);
-     if(sd>0){const O0=at2(f0,-lat,-2.1);seg(segs,B0,O0,.16);if(k%2===0)seg(segs,B0,at2(f1,-lat,-2.1),.1)}}
-    seg(segs,at2(1,lat,-.3),at2(1,lat,-2.1),.2);
-    const rl=sd*(W+2.05);for(let k=0;k<=np*2;k++){const f=k/(np*2);seg(rails,at2(f,rl,.05),at2(f,rl,1.12),.07)}
-    for(const [y,t] of[[1.12,.09],[.62,.05],[.3,.05]])for(let k=0;k<np;k++)seg(rails,at2(k/np,rl,y),at2((k+1)/np,rl,y),t)}
-   const mk=(L_,mt)=>{const I=new T.InstancedMesh(new T.BoxGeometry(1,1,1),mt,L_.length);L_.forEach(([a2,b2,t,t2],j)=>{dv.subVectors(b2,a2);const ln=dv.length();q.setFromUnitVectors(Z1,dv.normalize());m4.compose(a2.clone().lerp(b2,.5),q,V(t,t2,ln+.02));I.setMatrixAt(j,m4)});I.castShadow=I.receiveShadow=true;g.add(I);return I};
-   // acier peint vieilli : peinture oxyde passée, coulures de rouille verticales, écaillage aux arêtes, rouille plus rugueuse
-   const trM=new T.MeshStandardMaterial({color:0x86301e,metalness:.35,roughness:.62});trM.customProgramCacheKey=()=>'trussw1';
-   trM.onBeforeCompile=sh=>{sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 vTw;').replace('#include <project_vertex>','#include <project_vertex>\n{vec4 tw=vec4(transformed,1.);\n#ifdef USE_INSTANCING\ntw=instanceMatrix*tw;\n#endif\nvTw=(modelMatrix*tw).xyz;}');
-    sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nvarying vec3 vTw;float tH(vec3 p){return fract(sin(dot(p,vec3(127.1,311.7,74.7)))*43758.5);}float tN(vec3 p){vec3 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(mix(tH(i),tH(i+vec3(1,0,0)),f.x),mix(tH(i+vec3(0,1,0)),tH(i+vec3(1,1,0)),f.x),f.y),mix(mix(tH(i+vec3(0,0,1)),tH(i+vec3(1,0,1)),f.x),mix(tH(i+vec3(0,1,1)),tH(i+1.),f.x),f.y),f.z);}')
-     .replace('#include <color_fragment>','#include <color_fragment>\nfloat tn=tN(vTw*1.3)*.6+tN(vTw*4.7)*.3+tN(vTw*17.)*.1;float st=tN(vec3(vTw.x*9.,vTw.y*.35,vTw.z*9.));float ru=smoothstep(.46,.66,tn*.7+st*.45);float fd=tN(vTw*.35);\ndiffuseColor.rgb*=mix(vec3(1.),vec3(1.12,1.,.92),fd)*(.82+.3*tn);diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.2,.085,.035)*(.7+.6*tN(vTw*31.)),ru);diffuseColor.rgb*=1.-.4*smoothstep(.58,.9,st)*(1.-ru);')
-     .replace('#include <roughnessmap_fragment>','#include <roughnessmap_fragment>\nroughnessFactor=mix(roughnessFactor,.9,ru);')
-     .replace('#include <metalnessmap_fragment>','#include <metalnessmap_fragment>\nmetalnessFactor=mix(metalnessFactor,.15,ru);')};
-   mk(segs,trM);mk(gus,trM);mk(rails,new T.MeshStandardMaterial({color:0x2e3236,metalness:.7,roughness:.38}));
-   const ld=new T.TextureLoader();ld.load('assets/ph/sandstone_blocks_05_diff.webp',t=>{t.colorSpace=T.SRGBColorSpace;t.wrapS=t.wrapT=T.RepeatWrapping;t.anisotropy=ANI;pylM.map=t;pylM.color.setRGB(1.05,1.02,.98)});
-   ld.load('assets/ph/sandstone_blocks_05_nor_gl.webp',t=>{t.wrapS=t.wrapT=T.RepeatWrapping;t.anisotropy=ANI;pylM.normalMap=t;pylM.normalScale.set(1.3,1.3)})}
-  const sb=new dzBag();sb.add(strip(-W-2.6,W+2.6,-.35,-.35,true));sb.add(strip(-W-2.6,W+2.6,-2.2,-2.2,true));g.add(sb.mesh(steel));
-  const rlT=tex(256,64,(x,w,h)=>{x.clearRect(0,0,w,h);x.fillStyle='#d9d4ca';x.fillRect(0,0,w,9);x.fillRect(0,30,w,5);for(let k=0;k<w;k+=32)x.fillRect(k,0,6,h)});rlT.wrapS=T.RepeatWrapping;
-  const rlM=new T.MeshStandardMaterial({map:rlT,alphaTest:.5,side:T.DoubleSide,metalness:.6,roughness:.4}),rb=new dzBag();
-  for(const sd of[-1,1]){const a=sd*(W+2);rb.add(strip(a,a,.05,1.15))}if(QL===0)g.add(rb.mesh(rlM,false));
-  // expansion joints across the deck and kerbs
-  yield;{const jb=new dzBag();for(const f of[0,.34,.67,1]){const ix=Math.round(lerp(i0,i1,f)),p=SP[ix],sd=SD[ix];jb.add(new T.BoxGeometry(2*(W+2.2),.03,.3),dzM(p.x,p.y+.04,p.z,0,Math.atan2(-sd.z,sd.x),0),[.2,.2,.22]);
-    for(const e of[-1,1])jb.add(new T.BoxGeometry(.5,.07,.5),dzM(p.x+sd.x*e*(W+1.6),p.y+.07,p.z+sd.z*e*(W+1.6),0,Math.atan2(-sd.z,sd.x),0),[.5,.5,.5])}
-   const jm=jb.mesh(new T.MeshStandardMaterial({vertexColors:true,metalness:.8,roughness:.4}),false);g.add(jm)}
-  // QL>0 : trottoirs en béton surélevés (dalle, bordure chanfreinée, joints tous les 3 m, caniveau sombre au pied)
-  if(QL>0){const sw=new dzBag(),swM=new T.MeshStandardMaterial({vertexColors:true,roughness:.9,side:T.DoubleSide,color:new T.Color(.74,.73,.7)});LM.dirt(swM,true);
-   for(const sd of[-1,1]){const k0=sd*(W+.08),k1=sd*(W+.2),o=sd*(W+2.15);const fl=sd<0;sw.add(strip(k0,k0,.02,.2,!fl),dzM(0,0,0),[.78,.77,.74]);sw.add(strip(k0,k1,.2,.215,fl),dzM(0,0,0),[.86,.85,.82]);sw.add(strip(k1,o,.215,.215,fl),dzM(0,0,0),[.72,.71,.68]);sw.add(strip(sd*(W-.25),k0,.025,.025,fl),dzM(0,0,0),[.16,.16,.17])}
-   const swm=sw.mesh(swM);swm.receiveShadow=true;g.add(swm);
-   const jt2=new dzBag();for(let ix=i0;ix<=i1;ix+=Math.max(1,Math.round(3/(L/N)))){const p=SP[ix],sd=SD[ix];for(const e of[-1,1])jt2.add(new T.BoxGeometry(1.95,.012,.025),dzM(p.x+sd.x*e*(W+1.18),p.y+.222,p.z+sd.z*e*(W+1.18),0,Math.atan2(-sd.z,sd.x),0),[.3,.3,.3])}
-   g.add(jt2.mesh(new T.MeshStandardMaterial({vertexColors:true,roughness:.95}),false))}
-  // stone pylons at both rims (one merged mesh each), cables, hangers
-  const H=21,cl=W+3.4,clc=W+2.6,pyl=[];
-  for(const e of[-1,1]){const c=GBR.clone().addScaledVector(GA_,e*(GHW+1.5)),tw=new T.Group();tw.position.copy(c);tw.position.y=ry;tw.lookAt(c.clone().add(GA_).setY(ry));g.add(tw);tw.updateMatrixWorld(true);pyl.push(tw);(DECO.pyl=DECO.pyl||[]).push(tw);
-   const tb=new dzBag(),bsh=y=>{const k=.82+.18*sm(-3,12,y);return[k,k,k]};
-   for(const sd of[-1,1]){tb.add(dzBox(1.9,H+6,2.4,5,6),dzM(sd*cl,H/2-3,0),(x,y)=>bsh(y));tb.add(dzBox(2.3,.6,2.8,5),dzM(sd*cl,H+.3,0));tb.add(dzBox(2.1,.3,2.6,5),dzM(sd*cl,H-.95,0));tb.add(dzBox(2.1,.3,2.6,5),dzM(sd*cl,H-9,0));
-    tb.add(new T.BoxGeometry(.9,.5,.9),dzM(sd*clc,H+.85,0),[.22,.22,.24])}
-   tb.add(dzBox(cl*2,1.6,1.8,5),dzM(0,H-2.2,0));tb.add(new T.TorusGeometry(cl-.95,.55,10,32,PI),dzM(0,H-6.8,0,0,0,0,1,.42,1));tb.add(dzBox(cl*2,.9,1.6,5),dzM(0,H-10.8,0));
-   tw.add(tb.mesh(pylM))}
-  const cab=[],cb2=new dzBag(),ab=new dzBag();for(const sd of[-1,1]){const P=[],A=pyl[0].localToWorld(V(sd*clc,H+1.1,0)),B=pyl[1].localToWorld(V(sd*clc,H+1.1,0)),aA=A.clone().addScaledVector(GA_,-30),aB=B.clone().addScaledVector(GA_,30);aA.y=hAtG(aA.x,aA.z)+.4;aB.y=hAtG(aB.x,aB.z)+.4;
-   for(let k=0;k<=24;k++){const f=k/24,p=A.clone().lerp(B,f);p.y=lerp(A.y,B.y,f)-(H-.6)*(1-Math.pow(2*f-1,2));P.push(p)}cab.push(P);
-   for(const [a,b] of[[aA,A],[B,aB]])cb2.add(new T.TubeGeometry(new T.LineCurve3(a,b),4,.16,8));
-   cb2.add(new T.TubeGeometry(new T.CatmullRomCurve3(P),72,.17,8));
-   for(const a of[aA,aB])ab.add(dzBox(2.6,1.8,2.6,5),dzM(a.x,a.y,a.z,0,Math.atan2(GA_.x,GA_.z)))}
-  let cbM=red;if(QL>0){const ct=tex(64,256,(x,w,h)=>{x.fillStyle='#8a2c1c';x.fillRect(0,0,w,h);x.save();x.translate(w/2,h/2);x.rotate(.5);for(let k=-40;k<40;k++){const y=k*9;const g_=x.createLinearGradient(0,y,0,y+9);g_.addColorStop(0,'#5a1a10');g_.addColorStop(.45,'#a8402a');g_.addColorStop(1,'#4a140c');x.fillStyle=g_;x.fillRect(-w*2,y,w*4,9)}x.restore();for(let i=0;i<220;i++){x.fillStyle=`rgba(${60+Math.random()*60|0},${30+Math.random()*20|0},20,${Math.random()*.25})`;x.fillRect(Math.random()*w,Math.random()*h,2+Math.random()*5,1+Math.random()*3)}});ct.wrapS=ct.wrapT=T.RepeatWrapping;ct.repeat.set(120,1);ct.anisotropy=ANI;
-   const cn=dzNrm(64,256,(x,w,h)=>{x.fillStyle='#808080';x.fillRect(0,0,w,h);x.save();x.translate(w/2,h/2);x.rotate(.5);for(let k=-40;k<40;k++){const g_=x.createLinearGradient(0,k*9,0,k*9+9);g_.addColorStop(0,'#202020');g_.addColorStop(.5,'#f0f0f0');g_.addColorStop(1,'#202020');x.fillStyle=g_;x.fillRect(-w*2,k*9,w*4,9)}x.restore()},2.2);cn.wrapS=cn.wrapT=T.RepeatWrapping;cn.repeat.copy(ct.repeat);
-   cbM=new T.MeshStandardMaterial({map:ct,color:new T.Color(.62,.55,.52),normalMap:cn,normalScale:new T.Vector2(2,2),metalness:.45,roughness:.52,envMapIntensity:.9});steel.color.setHex(0x80868c);steel.metalness=.85;steel.roughness=.32}
-  g.add(cb2.mesh(cbM));g.add(ab.mesh(pylM));
-  const nh=Math.floor((GHW*2+3)/2.2),hg=new T.InstancedMesh(new T.CylinderGeometry(QL>0?.026:.04,QL>0?.026:.04,1,QL>0?6:5).translate(0,.5,0),steel,nh*2);let k=0;const m=new T.Matrix4();
-  for(const P of cab){const c0=P[0],c1=P[P.length-1],cv=new T.CatmullRomCurve3(P);for(let j=1;j<nh;j++){const f=j/nh,cp=cv.getPointAt(f),lo=c0.clone().lerp(c1,f);lo.y=ry+.05;const h=cp.y-lo.y;if(h<.3)continue;m.makeScale(1,h,1).setPosition(lo.x,lo.y,lo.z);hg.setMatrixAt(k++,m);if(QL>0)(DECO.cbP=DECO.cbP||[]).push(cp.clone(),cv.getTangentAt(f))}}hg.count=k;g.add(hg);
-  if(QL>0&&DECO.cbP){const P_=DECO.cbP,n2=P_.length/2,I=new T.InstancedMesh(new T.CylinderGeometry(.205,.205,.28,12),new T.MeshStandardMaterial({color:0x5e1c12,metalness:.7,roughness:.38}),n2),q=new T.Quaternion(),m2=new T.Matrix4();for(let j=0;j<n2;j++){q.setFromUnitVectors(UP,P_[j*2+1].clone().normalize());m2.compose(P_[j*2],q,V(1,1,1));I.setMatrixAt(j,m2)}I.castShadow=true;g.add(I);DECO.cbP=null}
+  DECO.pt=window.__pt=pontBuild({T,g,LM,QL,MOB,RM,SP,SD,L,N,W,i0,i1,GBR,GA:GA_,HW:GHW,hAt:hAtG,tex,cam});DECO.pyl=DECO.pt.pyl;yield;
   // river in the gorge (two levels, normal-mapped flowing water with bank foam) and the waterfall between them
   const rvN=dzNrm(256,256,(x,w,h)=>{x.fillStyle='#808080';x.fillRect(0,0,w,h);for(let i=0;i<340;i++){const px=Math.random()*w,py=Math.random()*h,v=Math.random()<.5?40+Math.random()*60|0:170+Math.random()*80|0,rw=2+Math.random()*7,rl=10+Math.random()*44;x.fillStyle=`rgb(${v},${v},${v})`;for(const dx of[-w,0,w])for(const dy of[-h,0,h]){x.beginPath();x.ellipse(px+dx,py+dy,rw,rl,0,0,7);x.fill()}}blurT(x,w,h,1.4)},4.2);
   const fT=tex(256,256,(x,w,h)=>{x.fillStyle='#000';x.fillRect(0,0,w,h);for(const side of[0,1])for(let i=0;i<220;i++){const e=Math.pow(Math.random(),2.2)*.2,px=(side?1-e:e)*w,py=Math.random()*h;x.fillStyle=`rgba(255,255,255,${.12+Math.random()*.5})`;x.beginPath();x.ellipse(px,py,2+Math.random()*7,4+Math.random()*14,0,0,7);x.fill()}
@@ -2923,7 +2862,7 @@ function decoUpd(dt,t,u,spd){if(!DECO.rain)return;const tt=RM?0:t;if(DECO.traf)D
  // water
  if(DECO.rv)for(const [x,sp] of DECO.rv)x.offset.y=tt*sp;if(DECO.wf)DECO.wf.forEach((x,k)=>x.offset.y=tt*(1.4+k*.6));
  if(DECO.mist&&Math.abs(s-DU.bridge*L)<260){const D=DECO.mist,a_=D.mp,o=D.mo;for(let k=0;k<D.n;k++){const ph=o[k*4+3]*6.28,f=((o[k*4]+tt*(.05+o[k*4+1]*.06))%1);const r=(o[k*4+1]-.5)*9+Math.sin(tt*.6+ph)*1.2;a_[k*3]=D.c.x+D.S.x*(r*.2-f*2)+D.A.x*(o[k*4+2]-.5)*11;a_[k*3+1]=D.c.y+f*16;a_[k*3+2]=D.c.z+D.S.z*(r*.2-f*2)+D.A.z*(o[k*4+2]-.5)*11}D.o.geometry.attributes.position.needsUpdate=true;D.o.material.opacity=.3+.06*Math.sin(tt*.8)}
- if(DECO.cast)DECO.cast.upd(tt);if(DECO.fair)DECO.fair.upd(tt,cam.position);if(DECO.moul)DECO.moul.upd(tt,cam.position);if(DECO.aero)DECO.aero.upd(tt,cam.position);if(DECO.sci)DECO.sci.upd(tt,cam.position);if(DECO.envol)DECO.envol.upd(tt,cam.position);if(DECO.vig)DECO.vig.upd(tt,cam.position);if(DECO.pla)DECO.pla.upd(tt,cam.position);if(DECO.moi)DECO.moi.upd(tt,cam.position);if(DECO.mxt)DECO.mxt.upd(tt,cam.position);if(DECO.biv)DECO.biv.upd(tt,cam.position);if(DECO.cin)DECO.cin.upd(tt,cam.position);if(DECO.rail)DECO.rail.upd(tt,RAIL_U*L-s);
+ if(DECO.cast)DECO.cast.upd(tt);if(DECO.fair)DECO.fair.upd(tt,cam.position);if(DECO.moul)DECO.moul.upd(tt,cam.position);if(DECO.aero)DECO.aero.upd(tt,cam.position);if(DECO.sci)DECO.sci.upd(tt,cam.position);if(DECO.envol)DECO.envol.upd(tt,cam.position);if(DECO.vig)DECO.vig.upd(tt,cam.position);if(DECO.pla)DECO.pla.upd(tt,cam.position);if(DECO.moi)DECO.moi.upd(tt,cam.position);if(DECO.mxt)DECO.mxt.upd(tt,cam.position);if(DECO.pt)DECO.pt.upd(tt,cam.position);if(DECO.biv)DECO.biv.upd(tt,cam.position);if(DECO.cin)DECO.cin.upd(tt,cam.position);if(DECO.rail)DECO.rail.upd(tt,RAIL_U*L-s);
  if(DECO.lakeB&&DECO.lake.visible)DECO.lakeB.upd(tt);
  if(DECO.pyl)for(const p of DECO.pyl)p.visible=!(VIEW===1&&b2k>.3&&cam.position.distanceTo(p.position)<34);
  DECO.lake.visible=Math.abs(s-DU.lake*L)<(VIEW===1?600:380);if(DECO.lakeU)DECO.lakeU.value=tt;
@@ -3087,7 +3026,7 @@ let mooT=0;function moo(){if(!sound||!AC)return;try{const c=AC.currentTime+.35,o
  o.frequency.setValueAtTime(128,c);o.frequency.linearRampToValueAtTime(150,c+.35);o.frequency.linearRampToValueAtTime(96,c+1.4);o2.frequency.setValueAtTime(129.5,c);o2.frequency.linearRampToValueAtTime(151,c+.35);o2.frequency.linearRampToValueAtTime(97,c+1.4);
  f.type='bandpass';f.frequency.setValueAtTime(420,c);f.frequency.linearRampToValueAtTime(820,c+.5);f.frequency.linearRampToValueAtTime(380,c+1.4);f.Q.value=3;f2.type='lowpass';f2.frequency.value=1600;
  o.connect(f);o2.connect(f);f.connect(f2);f2.connect(g);g.connect(MG);g.gain.setValueAtTime(.0001,c);g.gain.exponentialRampToValueAtTime(.5,c+.18);g.gain.setValueAtTime(.5,c+1.05);g.gain.exponentialRampToValueAtTime(.0001,c+1.5);o.start(c);o2.start(c);o.stop(c+1.6);o2.stop(c+1.6)}catch(e){}}
-function hornNear(){if(DECO.mxt)DECO.mxt.horn();const n=performance.now();if(!started||n-mooT<4000)return;const dc=Math.abs(s/L-DU.cow)*L,dh=Math.abs(s/L-DU.cham)*L;
+function hornNear(){if(DECO.mxt)DECO.mxt.horn();if(DECO.pt)DECO.pt.horn();const n=performance.now();if(!started||n-mooT<4000)return;const dc=Math.abs(s/L-DU.cow)*L,dh=Math.abs(s/L-DU.cham)*L;
  if(dc<90){mooT=n;moo();ach('cow');toast(['<b>Meuuuh.</b> Les vaches te saluent.','<b>Meuuuh !</b> Elles n\'aiment pas trop le bruit.','<b>Meuh…</b> Elles ont l\'habitude des motards.'][Math.random()*3|0],3)}
  else if(dh<90){mooT=n;toast('<b>Les chamois</b> lèvent la tête, puis retournent brouter.',3)}}
 /* appel de phares (L) */
