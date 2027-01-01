@@ -61,7 +61,8 @@ export default function build(c){...}
 
 ## Rendu cinéma (`cine.js`, `details.js`, `son.js`)
 Réglages par monde dans ces fichiers, rien à écrire dans `env/<projet>.js`.
-- `cine.js` / `CFG` : `vol`, `dn`, `hh`, `vc` (rayons de lumière dans la brume, lus dans la carte d'ombre), `air` (particules), `roue` (poussière ou gouttes de la roue), `ga` (étalonnage : ombres, lumières, contraste, saturation), `df` (profondeur de champ), `route` (retouches de la chaussée), `semis` (détails au sol).
+- `cine.js` / `CFG` : `vol`, `dn`, `hh`, `vc` (rayons de lumière dans la brume, lus dans la carte d'ombre), `air` (particules), `roue` (poussière ou gouttes de la roue), `ga` (étalonnage : ombres, lumières, contraste, saturation), `df` (profondeur de champ), `route` (retouches de la chaussée), `semis` (détails au sol), `nu` (ombres de nuages, 0 à 1), `trace` (trace du pneu, opacité ; sols meubles seulement).
+- `plans.js` : plans de caméra. Première entrée dans un monde : survol de `c.fini`, puis tour de la moto qui finit sur la caméra de conduite. Arrivée : tour lent. Une touche, un clic ou la molette rend la main. Coupé si l'animation est réduite, pendant une visite ou une image agrandie.
 - Ordre du rendu : image, rayons (demi-définition), reflets dans l'image + flou + rayons (`cinM`), puis l'étalonnage de la balade (`finM`, `cin` = 1 dans les mondes). Sans carte de profondeur (QL0, téléphone) : étalonnage et particules seulement. Les paliers automatiques coupent d'abord le flou, puis les rayons et les reflets, puis tout.
 - Un matériau `sol()` écrit sa part de reflet dans l'alpha de l'image ; `refl: 0` la coupe. Cartes `assets/ph/<nom>_hra.webp` : relief (R), rugosité (V), ombrage (B), faites par `maps.py` ; `prof` = creux en mètres.
 - Ombres douces : `sunL.shadow.radius` > 1,5 active la pénombre variable (`app.js`), donc dans les mondes seulement.
