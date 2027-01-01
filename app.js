@@ -87,6 +87,14 @@ const S=window.__S=new T.Scene();S.fog=new T.FogExp2(0xa9b6c4,.00085);
 /* aerial perspective: exponential height fog + sun in-scattering (main scene only; project rides keep linear Fog) */
 const FOGU={uCl:{value:new T.Vector3(0,0,0)},fogSunD:{value:new T.Vector3(0,1,0)},fogSunC:{value:new T.Color(0,0,0)},fogHg:{value:new T.Vector3(.0032,0,110)}};
 {const SC=T.ShaderChunk;{const o='getShadow( directionalShadowMap[ i ], directionalLightShadow.shadowMapSize, directionalLightShadow.shadowBias, directionalLightShadow.shadowRadius, vDirectionalShadowCoord[ i ] ) : 1.0;';if(SC.lights_fragment_begin.includes(o))SC.lights_fragment_begin=SC.lights_fragment_begin.replace(o,'mix( 1.0, '+o.replace(' : 1.0;','')+', smoothstep( .5, .36, max( abs( vDirectionalShadowCoord[ i ].x - .5 ), abs( vDirectionalShadowCoord[ i ].y - .5 ) ) ) * smoothstep( 1.0, .8, vDirectionalShadowCoord[ i ].z ) ) : 1.0;')}
+ {const k='float shadow = 1.0;',q='if ( frustumTest ) {',p=SC.shadowmap_pars_fragment;if(p.includes(k)&&p.includes(q))SC.shadowmap_pars_fragment=p.replace('float getShadow(',`#if defined( SHADOWMAP_TYPE_PCF ) || defined( SHADOWMAP_TYPE_PCF_SOFT )
+float pcssS(sampler2D m,vec3 c){float a=6.2831853*fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715)))),b=0.,n=0.;for(int i=0;i<7;i++){float r=sqrt((float(i)+.5)/7.),t=a+float(i)*2.39996;float z=unpackRGBAToDepth(texture2D(m,c.xy+vec2(cos(t),sin(t))*r*.0055));float h=step(z,c.z-.0006);b+=z*h;n+=h;}if(n<.5)return 1.;float w=clamp((c.z-b/n)*.055,.0003,.0062),s=0.;for(int i=0;i<16;i++){float r=sqrt((float(i)+.5)/16.),t=a+float(i)*2.39996;s+=step(c.z-.0002-w*r*.035,unpackRGBAToDepth(texture2D(m,c.xy+vec2(cos(t),sin(t))*r*w)));}return s/16.;}
+#endif
+float getShadow(`).replace(q,q+`
+#if defined( SHADOWMAP_TYPE_PCF ) || defined( SHADOWMAP_TYPE_PCF_SOFT )
+if(shadowRadius>1.5)return pcssS(shadowMap,shadowCoord.xyz);
+#endif
+`)}
  SC.fog_pars_vertex='#ifdef USE_FOG\nvarying float vFogDepth;varying vec3 vFogV;\n#endif';
  SC.fog_vertex='#ifdef USE_FOG\nvFogDepth=-mvPosition.z;vFogV=mvPosition.xyz;\n#endif';
  SC.fog_pars_fragment='#ifdef USE_FOG\nuniform vec3 fogColor;varying float vFogDepth;varying vec3 vFogV;uniform vec3 uCl;\nfloat clH(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}float clN(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(clH(i),clH(i+vec2(1,0)),f.x),mix(clH(i+vec2(0,1)),clH(i+vec2(1,1)),f.x),f.y);}\nfloat cloudSh(){if(uCl.y<.01)return 1.;vec3 wp=cameraPosition+vFogV*mat3(viewMatrix);vec2 q=wp.xz*.011+vec2(uCl.x*.03,uCl.x*.012);float n=clN(q)*.62+clN(q*2.3+7.1)*.38;return 1.-uCl.y*smoothstep(.52,.68,n);}\n#ifdef FOG_EXP2\nuniform float fogDensity;uniform vec3 fogSunD;uniform vec3 fogSunC;uniform vec3 fogHg;\n#else\nuniform float fogNear;uniform float fogFar;\n#endif\n#endif';
@@ -135,8 +143,8 @@ void main(){float d0=texture2D(d,vUv).r;if(d0>.99995){gl_FragColor=vec4(1.);retu
  for(int i=0;i<${AOK||1};i++){float t=(float(i)+.5)/${(AOK||1).toFixed(1)};float a=a0+float(i)*2.39996;vec2 o=vec2(cos(a),sin(a))*r*sqrt(t);vec2 uv=vUv+o*pj*.5/z;
   vec3 S=vp(uv),v=S-P;float l2=dot(v,v);occ+=max(dot(N,v)-.02*z*.02-.01,0.)/(l2+.05*r*r)*(1.-smoothstep(r*r,4.*r*r,l2));}
  float ao=clamp(1.-occ*r*1.6/${(AOK||1).toFixed(1)},0.,1.);ao=mix(1.,ao,1.-smoothstep(70.,160.,z));gl_FragColor=vec4(vec3(ao),1.);}`});
-const finM=new T.ShaderMaterial({uniforms:{t:{value:null},b1:{value:null},b2:{value:null},gr:{value:null},ao:{value:null},mon:{value:0},aoK:{value:0},aoR:{value:new T.Vector2(1,1)},grK:{value:0},flK:{value:0},spd:{value:0},ex:{value:1},time:{value:0},night:{value:0},gold:{value:0},dayK:{value:0},res:{value:new T.Vector2(1,1)}},vertexShader:VS,depthTest:false,
- fragmentShader:`uniform sampler2D t,b1,b2,gr,ao;uniform float mon,spd,ex,time,night,grK,flK,aoK,gold,dayK;uniform vec2 res,aoR;varying vec2 vUv;
+const finM=new T.ShaderMaterial({uniforms:{t:{value:null},b1:{value:null},b2:{value:null},gr:{value:null},ao:{value:null},mon:{value:0},aoK:{value:0},aoR:{value:new T.Vector2(1,1)},grK:{value:0},flK:{value:0},spd:{value:0},ex:{value:1},time:{value:0},night:{value:0},gold:{value:0},dayK:{value:0},cin:{value:0},gS:{value:new T.Vector3()},gH:{value:new T.Vector3()},gP:{value:new T.Vector2(1,1)},res:{value:new T.Vector2(1,1)}},vertexShader:VS,depthTest:false,
+ fragmentShader:`uniform float cin;uniform vec3 gS,gH;uniform vec2 gP;uniform sampler2D t,b1,b2,gr,ao;uniform float mon,spd,ex,time,night,grK,flK,aoK,gold,dayK;uniform vec2 res,aoR;varying vec2 vUv;
 vec3 agxC(vec3 x){vec3 x2=x*x,x4=x2*x2;return 15.5*x4*x2-40.14*x4*x+31.96*x4-6.868*x2*x+.4298*x2+.1191*x-.00232;}
 vec3 agx(vec3 v){const mat3 m=mat3(.842479062253094,.0423282422610123,.0423756549057051,.0784335999999992,.878468636469772,.0784336,.0792237451477643,.0791661274605434,.879142973793104);
  const float mn=-12.47393,mx=4.026069;v=m*max(v,vec3(1e-10));v=clamp(log2(v),mn,mx);v=(v-mn)/(mx-mn);v=agxC(v);
@@ -168,6 +176,7 @@ void main(){vec2 c=vUv-.5;float r=length(c*vec2(res.x/res.y,1.));
  {float mxc=max(col.r,max(col.g,col.b)),mnc=min(col.r,min(col.g,col.b)),sat=(mxc-mnc)/max(mxc,1e-4),l4=dot(col,vec3(.299,.587,.114));col=mix(vec3(l4),col,1./(1.+1.1*max(sat-.42,0.)));
   col=max(col-.018,0.)/(.982);col=col/(1.+.18*max(col-.75,0.));
   col=mix(col,col*vec3(1.02,1.,.97),smoothstep(.45,.9,l4)*(1.-night));col=mix(col,col*vec3(.97,1.,1.04),(1.-smoothstep(.05,.35,l4))*(1.-night));}
+ if(cin>0.){float l6=dot(col,vec3(.299,.587,.114));col+=gS*(1.-smoothstep(0.,.55,l6))+gH*smoothstep(.35,1.,l6);col=mix(vec3(l6),col,gP.y);col=max((col-.42)*gP.x+.42,0.);col=mix(col,1.-exp(-col*1.9),smoothstep(.62,1.05,l6)*.55);}
  col*=1.-smoothstep(.4,1.1,r)*(.3+night*.2)*(1.-.6*mon);
  col+=(hs(vUv*res+fract(time))-.5)*.028;
  gl_FragColor=vec4(col,1.);}`});
@@ -196,12 +205,12 @@ let shNow=false;function thin(o,every){const f=o.onBeforeRender;let n=1e3;o.onBe
 function render(){gtBeg();try{if(PRS)render0();else{for(const o of S.children)if(o.visible)o.updateMatrixWorld();S.matrixWorldAutoUpdate=false;try{render0()}finally{S.matrixWorldAutoUpdate=true}}}finally{gtEnd()}}
 function render0(){const sk=LV>3?4:LV>1?3:2;R.shadowMap.autoUpdate=sk===1;shNow=false;if(sk>1&&shF++%sk===0){R.shadowMap.needsUpdate=true;shNow=QL>0}if(PRS){if(PRD.grass)GC.run(cam)}else{GC.run(cam);if(BLD.rdy){TC.run(cam,innerHeight*DPR);if(window.__stg&&window.__stg.left===0)FARG.run(cam.position);TWIN.run(cam.position)}}if(VIEW===2&&!PRS&&(mirF++&1)===0){R.setRenderTarget(mirRT);R.render(S,mirCam)}R.setRenderTarget(rtM);R.render(PRS||S,cam);RI.c=R.info.render.calls;RI.t=R.info.render.triangles;
  if(LV>0)finM.uniforms.aoK.value=0;else if(rtO&&rtM.depthTexture){const c0=PRS?cam:cam;aoM.uniforms.d.value=rtM.depthTexture;aoM.uniforms.pj.value.set(c0.projectionMatrix.elements[0],c0.projectionMatrix.elements[5]);aoM.uniforms.nf.value.set(c0.near,c0.far);pass(aoM,null,rtO);finM.uniforms.ao.value=rtO.texture;finM.uniforms.aoK.value=window.__noao?0:.9}
- pass(brightM,rtM.texture,rtA);
+ const src=PRS&&KIT&&KIT.rendu?KIT.rendu(rtM,cam,pass,LV):rtM.texture;pass(brightM,src,rtA);
  blurM.uniforms.d.value.set(1/rtA.width,0);pass(blurM,rtA.texture,rtB);blurM.uniforms.d.value.set(0,1/rtA.height);pass(blurM,rtB.texture,rtA);
  blurM.uniforms.d.value.set(1/rtC.width,0);pass(blurM,rtA.texture,rtC);blurM.uniforms.d.value.set(0,1/rtC.height);pass(blurM,rtC.texture,rtD);
  blurM.uniforms.d.value.set(2/rtC.width,0);pass(blurM,rtD.texture,rtC);blurM.uniforms.d.value.set(0,2/rtC.height);pass(blurM,rtC.texture,rtD);
  if(finM.uniforms.grK.value>.005){const gt=QL===2?rtB:rtC;pass(grM,rtA.texture,gt);finM.uniforms.gr.value=gt.texture}else finM.uniforms.gr.value=rtD.texture;
- finM.uniforms.b1.value=rtA.texture;finM.uniforms.b2.value=rtD.texture;pass(finM,rtM.texture,null)}
+ finM.uniforms.b1.value=rtA.texture;finM.uniforms.b2.value=rtD.texture;pass(finM,src,null)}
 
 /* ---------- road & world (photo textures) ---------- */
 const pts=[];
@@ -3143,7 +3152,7 @@ const PRJ=[
 const PRD={on:false,j:-1,u:0,v:24,lane:1.6,lean:0,curve:null,L:1,yaw:0};let PRS=null;
 const prE=$('#pr'),fadeE=$('#fade');
 /* le socle des mondes (env/monde.js) est chargé avec le premier projet ; il emprunte ciel, soleil, herbe et matières de la balade */
-let KIT=null;const prG=()=>({T,R,S,cam,PRD,PROJ,PRJ,V,UP,PI,W,QL,MOB,RM,ANI,TX,MX,LM,mergeGeometries,tex,puffT,sm,lerp,sky,skyMat,envMat,envS,pmrem,hemi,sunL,SUN,DZ,GF,FOGU,finM,brightM,RFL,RFU,NZT,WU,SHX,bike:{lean,frontS,rearS,wheelF,wheelR,ub,hg,GRP},droit:(y=0)=>{yaw=yawT=y;PRD.pt=PRD.pa=0;yawIdle=0},broadImp,firImp,sfx,son:()=>sound&&AC?{AC,MG}:null,get ARCH(){return ARCH},traf:()=>DECO.traf});
+let KIT=null;const prG=()=>({T,R,S,cam,PRD,PROJ,PRJ,V,UP,PI,W,QL,MOB,RM,ANI,TX,MX,LM,mergeGeometries,tex,puffT,sm,lerp,sky,skyMat,envMat,envS,pmrem,hemi,sunL,SUN,DZ,GF,FOGU,finM,brightM,HF,get DPR(){return DPR},get eng(){return eng},RFL,RFU,NZT,WU,SHX,bike:{lean,frontS,rearS,wheelF,wheelR,ub,hg,GRP},droit:(y=0)=>{yaw=yawT=y;PRD.pt=PRD.pa=0;yawIdle=0},broadImp,firImp,sfx,son:()=>sound&&AC?{AC,MG}:null,get ARCH(){return ARCH},traf:()=>DECO.traf});
 const prKit=()=>KIT?Promise.resolve(KIT):import('./env/monde.js').then(m=>KIT=KIT||m.default(prG()));window.__pmod=()=>[PMOD,m=>KIT=m.default(prG())];
 /* les franges d'arbres du monde quitté sortent aussi de la liste de la route, sinon le monde entier reste en mémoire */
 const prDispose=P=>{P.userData.rend();for(let i=FRGL.length;i--;){let q=FRGL[i];while(q.parent)q=q.parent;if(q===P)FRGL.splice(i,1)}/* des fonctions du monde gardent encore la scène : on la vide, ses décors peuvent partir */P.clear();P.userData={};PRD.pick=[];PRD.upd=[]};

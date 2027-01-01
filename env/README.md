@@ -58,3 +58,12 @@ export default function build(c){...}
 - Modèles Poly Haven (CC0) allégés : `<nom>.bin` (géométrie), `<nom>_<n>d/r/b.webp` (couleur, matière, reliefs ; QL0 : couleur seule). Conversion : `portfolio-tools/objets`.
 - `LISTE[monde]` : modèles chargés avant d'entrer. `POSE[monde](c, O)` : `O.bord(nom, combien, a, b, o)` le long de la route, entre a et b mètres du bord ; `O.fin(nom, [[recul, écart, cap, taille]])` autour du parvis, par paires ; `O.met(nom, [[x, z, cap, taille]])`. `o.m` = taille en mètres de la plus grande dimension, `o.face` = tourné vers la route.
 
+
+## Rendu cinéma (`cine.js`, `details.js`, `son.js`)
+Réglages par monde dans ces fichiers, rien à écrire dans `env/<projet>.js`.
+- `cine.js` / `CFG` : `vol`, `dn`, `hh`, `vc` (rayons de lumière dans la brume, lus dans la carte d'ombre), `air` (particules), `roue` (poussière ou gouttes de la roue), `ga` (étalonnage : ombres, lumières, contraste, saturation), `df` (profondeur de champ), `route` (retouches de la chaussée), `semis` (détails au sol).
+- Ordre du rendu : image, rayons (demi-définition), reflets dans l'image + flou + rayons (`cinM`), puis l'étalonnage de la balade (`finM`, `cin` = 1 dans les mondes). Sans carte de profondeur (QL0, téléphone) : étalonnage et particules seulement. Les paliers automatiques coupent d'abord le flou, puis les rayons et les reflets, puis tout.
+- Un matériau `sol()` écrit sa part de reflet dans l'alpha de l'image ; `refl: 0` la coupe. Cartes `assets/ph/<nom>_hra.webp` : relief (R), rugosité (V), ombrage (B), faites par `maps.py` ; `prof` = creux en mètres.
+- Ombres douces : `sunL.shadow.radius` > 1,5 active la pénombre variable (`app.js`), donc dans les mondes seulement.
+- `details.js` : formes et quantités dans `SEMIS`, tirage au sort séparé (le reste du décor ne bouge pas) ; `accotement` = bas-côtés bosselés.
+- `son.js` / `SONS` : roulement, vent (mêmes rafales que les particules, `AIR.gust`), fond, évènements, écho, accord d'arrivée. Feux : `c.sfeux`.
