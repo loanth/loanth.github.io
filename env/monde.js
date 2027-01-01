@@ -39,10 +39,10 @@ float nz(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return texture2D(uNz
  vec2 uv=wq*pA.x;float hS=0.;
  #if ${QL>0?1:0}
  vec2 gx=dFdx(w)*pA.x,gy=dFdy(w)*pA.x;float pf=pP.x*(1.-smoothstep(16.,34.,ds));
- if(pf>.0015){vec3 e1=dFdx(vWp),e2=dFdy(vWp),q1=cross(e2,n),q2=cross(n,e1),Tg=q1*gx.x+q2*gy.x,Bt=q1*gx.y+q2*gy.y;float iv=inversesqrt(max(max(dot(Tg,Tg),dot(Bt,Bt)),1e-12));vec3 V=normalize(cameraPosition-vWp);float vn=max(abs(dot(V,n)),.2);vec2 st=vec2(dot(Tg,V),dot(Bt,V))*iv*pA.x/vn*pf/${QL>1?14:8}.;float ly=1.,h=1.,h0=1.;
-  for(int i=0;i<${QL>1?14:8};i++){h0=h;h=textureGrad(hT,uv,gx,gy).r;if(h>=ly)break;uv-=st;ly-=1./${QL>1?14:8}.;}{float a=h-ly,b=ly+1./${QL>1?14:8}.-h0;uv+=st*clamp(a/max(a+b,1e-4),0.,1.);}
+ if(pf>.0015){vec3 e1=dFdx(vWp),e2=dFdy(vWp),q1=cross(e2,n),q2=cross(n,e1),Tg=q1*gx.x+q2*gy.x,Bt=q1*gx.y+q2*gy.y;float iv=inversesqrt(max(max(dot(Tg,Tg),dot(Bt,Bt)),1e-12));vec3 V=normalize(cameraPosition-vWp);float vn=max(abs(dot(V,n)),.2);float np=floor(mix(${QL>1?14:8}.,4.,max(smoothstep(5.,24.,ds),smoothstep(.45,.95,vn)*.5))+.5),hl=.5*log2(max(sqrt(dot(gx,gx)*dot(gy,gy)),1e-12))+log2(float(textureSize(hT,0).x));vec2 st=vec2(dot(Tg,V),dot(Bt,V))*iv*pA.x/vn*pf/np;float ly=1.,h=1.,h0=1.;
+  for(int i=0;i<${QL>1?14:8};i++){h0=h;h=textureLod(hT,uv,hl).r;if(h>=ly||ly<=0.)break;uv-=st;ly-=1./np;}{float a=h-ly,b=ly+1./np-h0;uv+=st*clamp(a/max(a+b,1e-4),0.,1.);}
   #if NUM_DIR_LIGHTS > 0 && ${QL>1?1:0}
-  vec3 Ld=normalize((vec4(directionalLights[0].direction,0.)*viewMatrix).xyz);float ln=dot(Ld,n);if(ln>.05&&ds<24.){h=textureGrad(hT,uv,gx,gy).r;vec2 sl2=vec2(dot(Tg,Ld),dot(Bt,Ld))*iv*pA.x/max(ln,.25)*pf*(1.-h)/4.;for(int i=1;i<5;i++)hS=max(hS,textureGrad(hT,uv+sl2*float(i),gx,gy).r-h-(1.-h)*float(i)/4.);hS=smoothstep(.02,.22,hS)*(1.-smoothstep(14.,24.,ds));}
+  vec3 Ld=normalize((vec4(directionalLights[0].direction,0.)*viewMatrix).xyz);float ln=dot(Ld,n);if(ln>.05&&ds<24.){h=textureLod(hT,uv,hl).r;vec2 sl2=vec2(dot(Tg,Ld),dot(Bt,Ld))*iv*pA.x/max(ln,.25)*pf*(1.-h)/4.;for(int i=1;i<5;i++)hS=max(hS,textureLod(hT,uv+sl2*float(i),hl).r-h-(1.-h)*float(i)/4.);hS=smoothstep(.02,.22,hS)*(1.-smoothstep(14.,24.,ds));}
   #endif
  }
  #endif
@@ -66,7 +66,7 @@ float nz(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return texture2D(uNz
   .replace('#include <emissivemap_fragment>','#include <emissivemap_fragment>\ntotalEmissiveRadiance+=sE;')
   /* part de reflet, lue par les reflets dans l'image (cine.js) */
   .replace('#include <opaque_fragment>','#include <opaque_fragment>\ngl_FragColor.a=1.-pP.z*smoothstep(.62,.1,roughnessFactor)*step(.75,vWn.y);')};
- if(o.uv)m.defines=Object.assign(m.defines||{},{USE_UV:''});m.customProgramCacheKey=()=>o.uv?'mdsol4u':'mdsol4';return m}
+ if(o.uv)m.defines=Object.assign(m.defines||{},{USE_UV:''});m.customProgramCacheKey=()=>o.uv?'mdsol5u':'mdsol5';return m}
 /* ---------- façades : fenêtres en creux, pièces en trompe-l'œil, vitrines, enduits ; une matière pour toute une ville ---------- */
 const FAC={uNt:{value:0},uLit:{value:.5},cW:{value:new T.Color(1,.74,.45)},cC:{value:new T.Color(.55,.75,1)},cS:{value:new T.Color(1,.7,.4)}};
 function facM(){return once('fac',()=>{const pp=photo('plaster_stone_wall_01',[155,137,114]),U=Object.assign({uNz:NZT,dT:pp.d,dM:pp.m},FAC),m=new T.MeshStandardMaterial({vertexColors:true,roughness:.85,envMapIntensity:1.05});
