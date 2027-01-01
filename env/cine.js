@@ -15,7 +15,7 @@ export const CFG={
  jeux:{vol:.6,dn:.009,hh:12,air:['cube',300,.07,[0xff5a8a,0xffd23c,0x3ab8ff,0x3ddf7a,0xffffff],.5,-.35],roue:[0xa09cac,0],ga:[[-.006,-.006,.02],[.02,.01,0],1.05,1.08],df:.9,semis:['cubes']},
  bbow:{vol:.8,dn:.011,hh:10,air:['poussiere',480,.026,[0xfff0d0,0xffffff],1.3,.02],roue:[0xe0cca0,0],ga:[[-.012,.006,.022],[.022,.01,.002],1.06,1.02],df:1,semis:['coquillages']},
  gestuti:{vol:.25,dn:.005,hh:6,air:['poussiere',420,.022,[0xdfe6ff,0xffffff],.12,.015],roue:[0xa8aab4,0],ga:[[-.012,-.004,.02],[.006,.01,.016],1.13,.94],df:.95,semis:['regolithe']},
- compte:{vol:1.3,dn:.024,hh:12,vc:0xffb860,air:['braise',380,.03,[0xffc040,0xffe090,0xff9030],.25,-.18],roue:[0x8a6c54,0],route:{wet:.55},ga:[[-.016,0,.02],[.05,.02,-.03],1.12,1.06],df:1.15,semis:['cailloux','pepites']},
+ compte:{vol:.8,dn:.016,hh:12,vc:0xffb860,air:['braise',380,.03,[0xffc040,0xffe090,0xff9030],.25,-.18],roue:[0x8a6c54,0],route:{wet:.55},ga:[[-.016,0,.02],[.05,.02,-.03],1.12,1.06],df:1.15,semis:['cailloux','pepites']},
  echecs:{vol:.95,dn:.014,hh:12,air:['poussiere',560,.026,[0xffd8f0,0xffffff,0xd8c0ff],.45,.02],roue:[0xc8c0cc,0],route:{r:.3},ga:[[-.006,-.01,.028],[.036,.004,.006],1.09,1.03],df:1.05,semis:['petales']}};
 export const reglage=k=>CFG[k]||{};
 export const AIR={gust:0,wx:0,wz:0};/* rafale du moment (0 à 1) : la même pour les particules et le souffle du son */
@@ -62,9 +62,9 @@ void main(){vec4 c4=texture2D(t,vUv);vec3 c=c4.rgb;float z=ld(texture2D(d,vUv).r
  return{monde(ctx,k){c=ctx;K=CFG[k]||null;A=RO=null;if(!K)return;A=air();RO=roue();foc=8;ap=1;at=0},fin(){c=K=A=RO=null;U.cin.value=0;if(rE){[rV,rW,rE].forEach(q=>q.dispose());rV=rW=rE=null}sunL.shadow.radius=1},
   get on(){return !!K},
   image(dt,t,b,cam,o){if(!K)return;const g=RM?0:Math.pow(.5+.5*Math.sin(t*.37+Math.sin(t*.13)*2),3);AIR.gust=g;const a=t*.05,V=(K.air[4]||0)*(.35+1.5*g);AIR.wx=Math.cos(a)*V;AIR.wz=Math.sin(a*.7)*V;const ins=o.dedans,si=sunL.intensity,sc=volM.uniforms.sc.value.copy(sunL.color).multiplyScalar(si);
-   if(A){const u=A.m.uniforms;A.w.x+=AIR.wx*dt;A.w.z+=AIR.wz*dt;A.w.y-=A.ch*dt*(1+.6*g);u.w.value.copy(A.w);u.o.value.copy(cam.position);u.t.value=RM?0:t;u.h.value=innerHeight*o.dpr*.5*cam.projectionMatrix.elements[5];u.y0.value=b.y-.3;u.sd.value.copy(o.sv);u.sc.value.copy(sc).multiplyScalar(.28);u.am.value.copy(G.hemi.color).multiplyScalar(G.hemi.intensity*.75);A.o.visible=!ins;
+   if(A){const u=A.m.uniforms;A.w.x+=AIR.wx*dt;A.w.z+=AIR.wz*dt;A.w.y-=A.ch*dt*(1+.6*g);u.w.value.copy(A.w);u.o.value.copy(cam.position);u.t.value=RM?0:t;u.h.value=innerHeight*o.dpr*.5*cam.projectionMatrix.elements[5];u.y0.value=b.y-.3;u.sd.value.copy(o.sv);u.sc.value.copy(sc).multiplyScalar(.28);u.am.value.copy(G.hemi.color).multiplyScalar(G.hemi.intensity*.75);A.o.visible=!ins||(o.solI!=null&&(K.air[0]==='poussiere'||K.air[0]==='pollen'||K.air[0]==='braise'));if(ins)u.y0.value=o.solI;
     if(RO){const r=RO.m.uniforms;r.h.value=u.h.value;r.am.value.copy(u.am.value);r.sc.value.copy(u.sc.value);RO.image(dt,t,b)}}
-   sunL.shadow.radius=QL?4:1;
+   sunL.shadow.radius=QL?(ins?16:4):1;
    /* mise au point : la moto en route, l'endroit regardé pendant une visite ; ouverture plus grande à l'arrêt, presque fermée devant une capture */
    const v=Math.abs(PRD.v),F=o.foyer==null?cam.position.distanceTo(b):o.foyer,A1=(PRD.near>=0&&PRD.capOn?.25:o.foyer!=null?.65:v<1.5?1.5:.8+.25*Math.min(1,v/40))*K.df;foc+=(F-foc)*Math.min(1,dt*3.5);ap+=(A1-ap)*Math.min(1,dt*1.8);
    U.cin.value=1;U.gS.value.set(...K.ga[0]);U.gH.value.set(...K.ga[1]);U.gP.value.set(K.ga[2],K.ga[3]);this.vk=ins?0:1;this.y=b.y;this.t=t;this.sv=o.sv;this.hk=si>.05&&!ins},

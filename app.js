@@ -88,11 +88,11 @@ const S=window.__S=new T.Scene();S.fog=new T.FogExp2(0xa9b6c4,.00085);
 const FOGU={uCl:{value:new T.Vector3(0,0,0)},fogSunD:{value:new T.Vector3(0,1,0)},fogSunC:{value:new T.Color(0,0,0)},fogHg:{value:new T.Vector3(.0032,0,110)}};
 {const SC=T.ShaderChunk;{const o='getShadow( directionalShadowMap[ i ], directionalLightShadow.shadowMapSize, directionalLightShadow.shadowBias, directionalLightShadow.shadowRadius, vDirectionalShadowCoord[ i ] ) : 1.0;';if(SC.lights_fragment_begin.includes(o))SC.lights_fragment_begin=SC.lights_fragment_begin.replace(o,'mix( 1.0, '+o.replace(' : 1.0;','')+', smoothstep( .5, .36, max( abs( vDirectionalShadowCoord[ i ].x - .5 ), abs( vDirectionalShadowCoord[ i ].y - .5 ) ) ) * smoothstep( 1.0, .8, vDirectionalShadowCoord[ i ].z ) ) : 1.0;')}
  {const k='float shadow = 1.0;',q='if ( frustumTest ) {',p=SC.shadowmap_pars_fragment;if(p.includes(k)&&p.includes(q))SC.shadowmap_pars_fragment=p.replace('float getShadow(',`#if defined( SHADOWMAP_TYPE_PCF ) || defined( SHADOWMAP_TYPE_PCF_SOFT )
-float pcssS(sampler2D m,vec3 c){float a=6.2831853*fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715)))),b=0.,n=0.;for(int i=0;i<7;i++){float r=sqrt((float(i)+.5)/7.),t=a+float(i)*2.39996;float z=unpackRGBAToDepth(texture2D(m,c.xy+vec2(cos(t),sin(t))*r*.0055));float h=step(z,c.z-.0006);b+=z*h;n+=h;}if(n<.5)return 1.;float w=clamp((c.z-b/n)*.055,.0003,.0062),s=0.;for(int i=0;i<16;i++){float r=sqrt((float(i)+.5)/16.),t=a+float(i)*2.39996;s+=step(c.z-.0002-w*r*.035,unpackRGBAToDepth(texture2D(m,c.xy+vec2(cos(t),sin(t))*r*w)));}return s/16.;}
+float pcssS(sampler2D m,vec3 c,float shadowRadius){float a=6.2831853*fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715)))),b=0.,n=0.;for(int i=0;i<7;i++){float r=sqrt((float(i)+.5)/7.),t=a+float(i)*2.39996;float z=unpackRGBAToDepth(texture2D(m,c.xy+vec2(cos(t),sin(t))*r*.0055));float h=step(z,c.z-.0006);b+=z*h;n+=h;}if(n<.5)return 1.;float w=clamp((c.z-b/n)*.0138*shadowRadius,.0003,.0062),s=0.;for(int i=0;i<16;i++){float r=sqrt((float(i)+.5)/16.),t=a+float(i)*2.39996;s+=step(c.z-.0002-w*r*.035,unpackRGBAToDepth(texture2D(m,c.xy+vec2(cos(t),sin(t))*r*w)));}return s/16.;}
 #endif
 float getShadow(`).replace(q,q+`
 #if defined( SHADOWMAP_TYPE_PCF ) || defined( SHADOWMAP_TYPE_PCF_SOFT )
-if(shadowRadius>1.5)return pcssS(shadowMap,shadowCoord.xyz);
+if(shadowRadius>1.5)return pcssS(shadowMap,shadowCoord.xyz,shadowRadius);
 #endif
 `)}
  SC.fog_pars_vertex='#ifdef USE_FOG\nvarying float vFogDepth;varying vec3 vFogV;\n#endif';
