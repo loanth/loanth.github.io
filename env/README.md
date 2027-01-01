@@ -67,3 +67,7 @@ Réglages par monde dans ces fichiers, rien à écrire dans `env/<projet>.js`.
 - Ombres douces : `sunL.shadow.radius` > 1,5 active la pénombre variable (`app.js`), donc dans les mondes seulement.
 - `details.js` : formes et quantités dans `SEMIS`, tirage au sort séparé (le reste du décor ne bouge pas) ; `accotement` = bas-côtés bosselés.
 - `son.js` / `SONS` : roulement, vent (mêmes rafales que les particules, `AIR.gust`), fond, évènements, écho, accord d'arrivée. Feux : `c.sfeux`.
+
+## Intérieurs et personnages
+- `interieur.js` : `c.piece` arrondit les boîtes de la taille d'un meuble, leur donne une matière mate (`matiere`) et sépare la coque (murs, sol, plafond, qui ne porte pas d'ombre) du mobilier. Pendant la visite, le soleil devient une lampe de plafond (`eclaire`) avec une carte d'ombre serrée sur la pièce (`cadre`, monde.js). `lum.key` règle sa force (1 par défaut).
+- `gens.js` : `tissu: 1` (mondes seulement) ajoute plis, motifs, zip et jean délavé, de près uniquement.
