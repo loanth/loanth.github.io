@@ -82,16 +82,17 @@ const QL=window.__QL=window.ltQ!=null?window.ltQ:(()=>{let o=null;try{o=localSto
 const QAUTO=(()=>{try{return !localStorage.getItem('lt-q')}catch(e){return true}})();
 const MOB=MOBUI||QL===0;/* définition plafonnée en nombre de pixels : un écran 1440p ou 4K coûterait sinon deux à quatre fois plus qu'un écran 1080p */
 const PXM=[.95e6,1.45e6,2.1e6][QL],dprMax=()=>Math.min(devicePixelRatio,QL===2||PXB>1?1.25:1,Math.sqrt(PXM*PXB/(innerWidth*innerHeight)));let PXB=1,DPR0=dprMax(),DPR=DPR0;R.setPixelRatio(DPR);R.setSize(innerWidth,innerHeight);
-const HF=(R.capabilities.isWebGL2&&(R.extensions.has('EXT_color_buffer_float')||R.extensions.has('EXT_color_buffer_half_float')))||R.extensions.has('EXT_color_buffer_half_float')?T.HalfFloatType:T.UnsignedByteType;R.shadowMap.enabled=QL>0;R.shadowMap.type=QL===2?T.PCFSoftShadowMap:T.PCFShadowMap;R.toneMapping=T.NoToneMapping;
+const HF=(R.capabilities.isWebGL2&&(R.extensions.has('EXT_color_buffer_float')||R.extensions.has('EXT_color_buffer_half_float')))||R.extensions.has('EXT_color_buffer_half_float')?T.HalfFloatType:T.UnsignedByteType;R.shadowMap.enabled=QL>0;R.shadowMap.type=QL===2?T.PCFSoftShadowMap:T.PCFShadowMap;const ombM=m=>{R.shadowMap.type=(QL===2)!==m?T.PCFSoftShadowMap:T.PCFShadowMap};R.toneMapping=T.NoToneMapping;
 const S=window.__S=new T.Scene();S.fog=new T.FogExp2(0xa9b6c4,.00085);
 /* aerial perspective: exponential height fog + sun in-scattering (main scene only; project rides keep linear Fog) */
 const FOGU={uCl:{value:new T.Vector3(0,0,0)},fogSunD:{value:new T.Vector3(0,1,0)},fogSunC:{value:new T.Color(0,0,0)},fogHg:{value:new T.Vector3(.0032,0,110)}};
 {const SC=T.ShaderChunk;{const o='getShadow( directionalShadowMap[ i ], directionalLightShadow.shadowMapSize, directionalLightShadow.shadowBias, directionalLightShadow.shadowRadius, vDirectionalShadowCoord[ i ] ) : 1.0;';if(SC.lights_fragment_begin.includes(o))SC.lights_fragment_begin=SC.lights_fragment_begin.replace(o,'mix( 1.0, '+o.replace(' : 1.0;','')+', smoothstep( .5, .36, max( abs( vDirectionalShadowCoord[ i ].x - .5 ), abs( vDirectionalShadowCoord[ i ].y - .5 ) ) ) * smoothstep( 1.0, .8, vDirectionalShadowCoord[ i ].z ) ) : 1.0;')}
- {const k='float shadow = 1.0;',q='if ( frustumTest ) {',p=SC.shadowmap_pars_fragment;if(p.includes(k)&&p.includes(q))SC.shadowmap_pars_fragment=p.replace('float getShadow(',`#if defined( SHADOWMAP_TYPE_PCF ) || defined( SHADOWMAP_TYPE_PCF_SOFT )
+ /* ombres douces des mondes : le type d'ombre change à l'entrée d'un monde (ombM), les shaders de la route restent sans ces 23 lectures de plus par pixel */
+ {const k='float shadow = 1.0;',q='if ( frustumTest ) {',p=SC.shadowmap_pars_fragment,OD='defined( SHADOWMAP_TYPE_PCF'+(QL===2?'':'_SOFT')+' )';if(p.includes(k)&&p.includes(q))SC.shadowmap_pars_fragment=p.replace('float getShadow(',`#if ${OD}
 float pcssS(sampler2D m,vec3 c,float shadowRadius){float a=6.2831853*fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715)))),b=0.,n=0.;for(int i=0;i<7;i++){float r=sqrt((float(i)+.5)/7.),t=a+float(i)*2.39996;float z=unpackRGBAToDepth(texture2D(m,c.xy+vec2(cos(t),sin(t))*r*.0055));float h=step(z,c.z-.0006);b+=z*h;n+=h;}if(n<.5)return 1.;float w=clamp((c.z-b/n)*.0138*shadowRadius,.0003,.0062),s=0.;for(int i=0;i<16;i++){float r=sqrt((float(i)+.5)/16.),t=a+float(i)*2.39996;s+=step(c.z-.0002-w*r*.035,unpackRGBAToDepth(texture2D(m,c.xy+vec2(cos(t),sin(t))*r*w)));}return s/16.;}
 #endif
 float getShadow(`).replace(q,q+`
-#if defined( SHADOWMAP_TYPE_PCF ) || defined( SHADOWMAP_TYPE_PCF_SOFT )
+#if ${OD}
 if(shadowRadius>1.5)return pcssS(shadowMap,shadowCoord.xyz,shadowRadius);
 #endif
 `)}
@@ -3169,8 +3170,8 @@ async function loadPR(j){const k=PRJ[j].k,[ims]=await Promise.all([prefPR(j),prK
  let ex=[];try{ex=PMOD[k].screens?PMOD[k].screens({T,tex}):[]}catch(e){console.error(e)}return{mod:PMOD[k],shots:sh.filter(Boolean).concat(ex)}}
 async function enterPR(j){if(prBusy||j<0)return;prBusy=true;VOF=VOFa=0;cam.clearViewOffset();if(!PRD.on){PRD.j0=(j+PROJ.length)%PROJ.length;PRD.fb=[FOGU.fogSunD.value.clone(),FOGU.fogSunC.value.clone(),FOGU.fogHg.value.clone()]}j=(j+PROJ.length)%PROJ.length;fadeE.classList.add('on');document.body.classList.add('pr-load');
  const [d]=await Promise.all([loadPR(j),slp(380)]);await Promise.race([Promise.all([KIT.preCiel(d.mod),KIT.preObj(PRJ[j].k)]),slp(20000)]);
- if(PRD.on){PRS.remove(bike);const P=PRS;PRS=null;prDispose(P)}else S.remove(bike);
- PRD.mod=d.mod;PRD.shots=d.shots;PRD.on=true;PRD.j=j;PRD.u=0;PRD.uD=0;PRD.uF=1;PRD.v=12;PRD.man=0;PRD.lane=1.6;PRD.sens=1;PRD.hd=0;PRD.halt=0;PRD.pt=PRD.pa=0;PRD.zm=PRD.za=1;yaw=yawT=0;PRD.near=-1;PRD.capOn=false;PRD.capI=-1;capE.classList.remove('on');PRD.intro=RM?1:0;PRS=KIT.build(j);PRS.add(bike);bike.userData.bs.visible=true;await Promise.race([KIT.photos(),slp(4000)]);prWarm=true;{const r0=R.getRenderTarget();R.setRenderTarget(rtM);let pc=null;try{pc=R.compileAsync(PRS,cam)}catch(e){}R.setRenderTarget(r0);if(pc)await Promise.race([pc,slp(3000)]);warm(PRS,cam)}prWarm=false;document.body.classList.add('pr-on');document.body.classList.remove('pr-load');document.documentElement.classList.add('pr-lock');
+ if(PRD.on){PRS.remove(bike);const P=PRS;PRS=null;ombM(false);prDispose(P)}else S.remove(bike);
+ PRD.mod=d.mod;PRD.shots=d.shots;PRD.on=true;PRD.j=j;PRD.u=0;PRD.uD=0;PRD.uF=1;PRD.v=12;PRD.man=0;PRD.lane=1.6;PRD.sens=1;PRD.hd=0;PRD.halt=0;PRD.pt=PRD.pa=0;PRD.zm=PRD.za=1;yaw=yawT=0;PRD.near=-1;PRD.capOn=false;PRD.capI=-1;capE.classList.remove('on');PRD.intro=RM?1:0;ombM(true);PRS=KIT.build(j);PRS.add(bike);bike.userData.bs.visible=true;await Promise.race([KIT.photos(),slp(4000)]);prWarm=true;{const r0=R.getRenderTarget();R.setRenderTarget(rtM);let pc=null;try{pc=R.compileAsync(PRS,cam)}catch(e){}R.setRenderTarget(r0);if(pc)await Promise.race([pc,slp(3000)]);warm(PRS,cam)}prWarm=false;document.body.classList.add('pr-on');document.body.classList.remove('pr-load');document.documentElement.classList.add('pr-lock');
  const p=PROJ[j];$('#pr-n').textContent='Projet '+(j+1)+' sur '+PROJ.length;$('#pr-t').textContent=p[0];$('#pr-d').textContent=p[1];$('#pr-s').textContent=p[2];const A=$('#pr-a'),old=/loan-thomas\.com\/portfolio\//.test(p[3]);A.hidden=old;A.href=old?'#':p[3];
  const dots=$('#pr-dots');dots.textContent='';PRD.shots.forEach((s,i)=>{const b=document.createElement('button');b.type='button';b.title=(i+1)+' · '+(s.c||'');b.setAttribute('aria-label','Capture '+(i+1)+(s.c?' : '+s.c:''));b.onclick=()=>openLB(i);dots.appendChild(b)});
  $('#pr-g').hidden=!PRD.shots.length;$('#pr-g').textContent='Voir les captures ('+PRD.shots.length+')';
@@ -3179,7 +3180,7 @@ window.__pr=j=>enterPR(j);
 /* garage : changer de moto à tout moment */
 let GRG=null;const ouvreG=()=>(GRG||(GRG=import('./env/garage.js').then(m=>m.default(prG())))).then(g=>g.ouvre()).catch(e=>{GRG=null;console.warn('garage',e)});$('#gar-b').onclick=e=>{e.stopPropagation();ouvreG()};
 addEventListener('keydown',e=>{if(e.code!=='KeyG'||e.repeat||e.ctrlKey||e.metaKey||!started||(e.target.closest&&e.target.closest('input,textarea')))return;ouvreG()});window.__garage=ouvreG;window.__prU=u=>{PRD.u=Math.max(PRD.uD,Math.min(PRD.uF,u));PRD.cam=null;PRD.intro=1};window.__prYaw=a=>{yawT=yaw=a;yawIdle=-1e9};window.__prV=v=>{PRD.v=v;PRD.man=1e9};window.__prx=()=>exitPR();window.__prD=()=>[+PRD.u.toFixed(4),PRD.sens,+PRD.v.toFixed(1)];
-function exitPR(){if(!PRD.on||prBusy)return;closeLB();fadeE.classList.add('on');setTimeout(()=>{PRS.remove(bike);S.add(bike);bike.userData.bs.visible=QL===0;const P=PRS;PRS=null;PRD.on=false;prDispose(P);if(PRD.fb){FOGU.fogSunD.value.copy(PRD.fb[0]);FOGU.fogSunC.value.copy(PRD.fb[1]);FOGU.fogHg.value.copy(PRD.fb[2])}prE.hidden=true;document.body.classList.remove('pr-on');document.documentElement.classList.remove('pr-lock');if(PRD.j!==PRD.j0)window.__to(PF[PRD.j]-.015);window.__snap=1;setTimeout(()=>fadeE.classList.remove('on'),150)},380)}
+function exitPR(){if(!PRD.on||prBusy)return;closeLB();fadeE.classList.add('on');setTimeout(()=>{PRS.remove(bike);S.add(bike);bike.userData.bs.visible=QL===0;const P=PRS;PRS=null;ombM(false);PRD.on=false;prDispose(P);if(PRD.fb){FOGU.fogSunD.value.copy(PRD.fb[0]);FOGU.fogSunC.value.copy(PRD.fb[1]);FOGU.fogHg.value.copy(PRD.fb[2])}prE.hidden=true;document.body.classList.remove('pr-on');document.documentElement.classList.remove('pr-lock');if(PRD.j!==PRD.j0)window.__to(PF[PRD.j]-.015);window.__snap=1;setTimeout(()=>fadeE.classList.remove('on'),150)},380)}
 // lightbox for the screens
 const capE=$('#pr-cap'),capN=$('#pr-cn'),capT=$('#pr-ct');capE.onclick=()=>openLB(PRD.capI);
 const lbE=$('#lb'),lbC=$('#lb-c');let lbI=-1,lbF=null;
@@ -3530,7 +3531,7 @@ window.__warm=warm;
 /* compilation parallèle (KHR_parallel_shader_compile) : le navigateur reste fluide pendant le chargement */
 async function warmA(sc=S,c=cam){const hid=[];sc.traverse(o=>{if(!o.visible){hid.push(o);o.visible=true}});
  const rt=R.getRenderTarget();R.setRenderTarget(rtM);let p=null;try{p=R.compileAsync&&R.compileAsync(sc,c)}catch(e){}R.setRenderTarget(rt);hid.forEach(o=>o.visible=false);
- if(p)try{await Promise.race([p,new Promise(r=>setTimeout(r,20000))])}catch(e){}}
+ if(p)try{await Promise.race([p,new Promise(r=>setTimeout(r,45000))])}catch(e){}}
 boot().catch(e=>{goB.textContent='Erreur de chargement 3D';const p=document.createElement('p');p.textContent=String(e&&e.message||e).slice(0,160);p.style.cssText='font-size:13px;opacity:.7';goB.parentNode.after(p);console.error(e)});
 }
 }
