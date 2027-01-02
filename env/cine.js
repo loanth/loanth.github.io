@@ -23,7 +23,7 @@ const SORTE={poussiere:0,pollen:0,petale:1,feuille:2,brume:3,cube:4,braise:5};
 const VS='varying vec2 vUv;void main(){vUv=uv;gl_Position=vec4(position.xy,0.,1.);}';
 const DP=`uniform sampler2D d;uniform vec2 pj,nf;float ld(float z){z=z*2.-1.;return 2.*nf.x*nf.y/(nf.y+nf.x-z*(nf.y-nf.x));}
 vec3 vp(vec2 uv,float z){vec2 n=uv*2.-1.;return vec3(n.x*z/pj.x,n.y*z/pj.y,-z);}float ign(vec2 p){return fract(52.9829189*fract(dot(p,vec2(.06711056,.00583715))));}`;
-export default function cine(G){const {T,QL,RM,PRD,sunL,finM,HF,FOGU}=G,PI=Math.PI,TAU=PI*2;let rV=null,rW=null,rE=null,K=null,c=null,A=null,RO=null,TRC=null,plP=0,foc=8,ap=1,at=0;
+export default function cine(G){const {T,QL,RM,PRD,sunL,finM,HF,FOGU}=G,PI=Math.PI,TAU=PI*2;let rV=null,rW=null,rE=null,K=null,c=null,A=null,RO=null,TRC=null,foc=8,ap=1,at=0;
  const NV=QL>1?18:11,ND=QL>1?18:10,volM=new T.ShaderMaterial({uniforms:{t:{value:null},d:{value:null},sm:{value:null},sM:{value:new T.Matrix4()},iV:{value:new T.Matrix4()},pj:{value:new T.Vector2()},nf:{value:new T.Vector2()},sd:{value:new T.Vector3()},sc:{value:new T.Color()},p:{value:new T.Vector4()},res:{value:new T.Vector2()},tm:{value:0},hs:{value:0}},vertexShader:VS,depthTest:false,depthWrite:false,
   fragmentShader:`#include <packing>
 uniform sampler2D sm;uniform mat4 sM,iV;uniform vec3 sd,sc;uniform vec4 p;uniform vec2 res;uniform float tm,hs;varying vec2 vUv;${DP}
@@ -34,13 +34,13 @@ void main(){float z=ld(texture2D(d,vUv).r);vec3 r=vp(vUv,1.);float L=min(z*lengt
  const fltM=new T.ShaderMaterial({uniforms:{t:{value:null},e:{value:new T.Vector2()}},vertexShader:VS,depthTest:false,depthWrite:false,fragmentShader:'uniform sampler2D t;uniform vec2 e;varying vec2 vUv;void main(){vec4 s=vec4(0.);for(int y=-1;y<3;y++)for(int x=-1;x<3;x++)s+=texture2D(t,vUv+(vec2(float(x),float(y))-.5)*e);gl_FragColor=s/16.;}'});
  const cinM=new T.ShaderMaterial({uniforms:{t:{value:null},d:{value:null},v:{value:null},pj:{value:new T.Vector2()},nf:{value:new T.Vector2()},res:{value:new T.Vector2()},up:{value:new T.Vector3()},f:{value:new T.Vector4()},sr:{value:1}},vertexShader:VS,depthTest:false,depthWrite:false,
   fragmentShader:`uniform sampler2D t,v;uniform vec2 res;uniform vec4 f;uniform vec3 up;uniform float sr;varying vec2 vUv;${DP}
-float coc(float z){float k=(z-f.x)/max(z,.1);return clamp(k>0.?max(k-f.z,0.)*f.y:min(k+.25,0.)*f.y*.7,-f.w,f.w);}
+float coc(float z){return min(max((z-f.x)/max(z,.1)-f.z,0.)*f.y,f.w);}
 vec3 ssr(vec3 c,float m,float z){vec3 P=vp(vUv,z),V=normalize(P),N=normalize(cross(dFdx(P),dFdy(P)));if(dot(N,up)<.6)N=up;vec3 R=reflect(V,N);if(R.z>.25)return c;float F=mix(.12+.2*smoothstep(.5,.95,m),1.,pow(1.-clamp(dot(-V,N),0.,1.),2.6))*m,s=.25+ign(gl_FragCoord.xy)*.3,ps=0.;vec3 h=c;float hit=0.;
  for(int i=0;i<${QL>1?22:14};i++){vec3 q=P+R*s;if(q.z>-.1)break;vec2 u=q.xy*pj/-q.z*.5+.5;if(u.x<0.||u.x>1.||u.y<0.||u.y>1.)break;float e=-q.z-ld(texture2D(d,u).r);if(e>0.&&e<1.2+s*.35){float a=ps,b=s;for(int k=0;k<4;k++){float mid=(a+b)*.5;q=P+R*mid;u=q.xy*pj/-q.z*.5+.5;if(-q.z>ld(texture2D(d,u).r))b=mid;else a=mid;}vec2 ed=smoothstep(vec2(0.),vec2(.12),u)*smoothstep(vec2(1.),vec2(.88),u);h=texture2D(t,u).rgb;hit=ed.x*ed.y;break;}ps=s;s*=1.34;}
  return mix(c,min(h,vec3(12.)),hit*F);}
 void main(){vec4 c4=texture2D(t,vUv);vec3 c=c4.rgb;float z=ld(texture2D(d,vUv).r);if(sr>0.&&c4.a<.97&&z<90.)c=ssr(c,1.-c4.a,z);
  float k=coc(z),ak=abs(k);if(f.y>0.){vec3 s=c;float w=1.;float mr=max(ak,f.w*.35),a0=ign(gl_FragCoord.xy)*6.283;
-  if(ak>.35||f.w>6.)for(int i=0;i<${ND};i++){float r=sqrt((float(i)+.5)/${ND}.),a=a0+float(i)*2.39996;vec2 u=vUv+vec2(cos(a),sin(a))*r*mr/res;float z2=ld(texture2D(d,u).r),k2=coc(z2);vec3 q=min(texture2D(t,u).rgb,vec3(14.));float g=z2>z-.2?min(abs(k2),ak):abs(k2);g=smoothstep(r*mr-1.,r*mr+.5,g);g*=1.+min(dot(q,vec3(.3)),4.)*.35;s+=q*g;w+=g;}
+  if(ak>.35)for(int i=0;i<${ND};i++){float r=sqrt((float(i)+.5)/${ND}.),a=a0+float(i)*2.39996;vec2 u=vUv+vec2(cos(a),sin(a))*r*mr/res;float z2=ld(texture2D(d,u).r),k2=coc(z2);vec3 q=min(texture2D(t,u).rgb,vec3(14.));float g=z2>z-.2?min(abs(k2),ak):abs(k2);g=smoothstep(r*mr-1.,r*mr+.5,g);g*=1.+min(dot(q,vec3(.3)),4.)*.35;s+=q*g;w+=g;}
   c=s/w;}
  vec4 vl=texture2D(v,vUv);gl_FragColor=vec4(c*vl.a+vl.rgb,1.);}`});
  /* --- particules d'air : une boîte qui suit la caméra, tout se passe dans le shader --- */
@@ -69,9 +69,9 @@ void main(){vec4 c4=texture2D(t,vUv);vec3 c=c4.rgb;float z=ld(texture2D(d,vUv).r
     if(RO){const r=RO.m.uniforms;r.h.value=u.h.value;r.am.value.copy(u.am.value);r.sc.value.copy(u.sc.value);RO.image(dt,t,b)}if(TRC)TRC.image(b)}
    sunL.shadow.radius=QL?(ins?16:4):1;
    /* mise au point : la moto en route, l'endroit regardé pendant une visite ; ouverture plus grande à l'arrêt, presque fermée devant une capture */
-   const v=Math.abs(PRD.v),F=o.foyer==null?cam.position.distanceTo(b):o.foyer,A1=(PRD.near>=0&&PRD.capOn?.25:o.plan?1.35:o.foyer!=null?.65:v<1.5?1.5:.8+.25*Math.min(1,v/40))*K.df;if(o.plan!==plP){plP=o.plan;if(o.plan)foc=F}if(o.plan===2)foc=F;foc+=(F-foc)*Math.min(1,dt*3.5);ap+=(A1-ap)*Math.min(1,dt*1.8);
+   const v=Math.abs(PRD.v),F=o.foyer==null?cam.position.distanceTo(b):o.foyer,A1=(PRD.near>=0&&PRD.capOn?.25:o.foyer!=null?.65:v<1.5?1.5:.8+.25*Math.min(1,v/40))*K.df;foc+=(F-foc)*Math.min(1,dt*3.5);ap+=(A1-ap)*Math.min(1,dt*1.8);
    if(K.nu&&!ins&&!RM&&QL)FOGU.uCl.value.y=K.nu;U.cin.value=1;U.gS.value.set(...K.ga[0]);U.gH.value.set(...K.ga[1]);U.gP.value.set(K.ga[2],K.ga[3]);this.vk=ins?0:1;this.y=b.y;this.t=t;this.sv=o.sv;this.hk=si>.05&&!ins},
   /* rendu : renvoie l'image à étalonner */
   rendu(rt,cam,pass,LV){if(!K||!rt.depthTexture||LV>3||window.__nocine)return rt.texture;tailles(rt);const e=cam.projectionMatrix.elements;for(const m of[volM,cinM]){const u=m.uniforms;u.d.value=rt.depthTexture;u.pj.value.set(e[0],e[5]);u.nf.value.set(cam.near,cam.far)}
    const u=volM.uniforms,s=sunL.shadow;if(this.vk&&LV<3&&K.vol){u.sm.value=s.map?s.map.texture:null;u.hs.value=s.map&&this.hk?1:0;u.sM.value.copy(s.matrix);u.iV.value.copy(cam.matrixWorld);u.sd.value.copy(this.sv);if(K.vc){const k=u.sc.value,l=Math.max(k.r,k.g,k.b,.9);k.set(K.vc).multiplyScalar(l)}u.p.value.set(K.dn,K.hh,this.y,K.vol*(window.__vk||1));u.tm.value=RM?0:this.t;pass(volM,null,rV);fltM.uniforms.e.value.set(1/rV.width,1/rV.height);pass(fltM,rV.texture,rW)}else{pass(volM,null,rW);}
-   const q=cinM.uniforms;q.v.value=rW.texture;if(!(this.vk&&LV<3&&K.vol)){u.p.value.set(0,1,0,0);pass(volM,null,rW)}q.res.value.set(rt.width,rt.height);q.up.value.set(0,1,0).transformDirection(cam.matrixWorldInverse);const px=rt.height/1080;q.f.value.set(foc,LV>1?0:5.2*ap*px,.5,(ap>1.2?9:6)*px);q.sr.value=LV>2?0:1;pass(cinM,rt.texture,rE);return rE.texture}}}
+   const q=cinM.uniforms;q.v.value=rW.texture;if(!(this.vk&&LV<3&&K.vol)){u.p.value.set(0,1,0,0);pass(volM,null,rW)}q.res.value.set(rt.width,rt.height);q.up.value.set(0,1,0).transformDirection(cam.matrixWorldInverse);const px=rt.height/1080;q.f.value.set(foc,LV>1?0:3*ap*px,.6,2*px);q.sr.value=LV>2?0:1;pass(cinM,rt.texture,rE);return rE.texture}}}
